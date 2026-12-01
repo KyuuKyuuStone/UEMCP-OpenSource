@@ -10,7 +10,7 @@
 
     Evidence is written to UEMCPBridge/Tests/smoke-runs/smoke-<engine>-<stamp>/.
 
-    The repository sample project (ue_p_text/ue54_text) is always restored:
+    The repository sample project (ue_p_text/UEMCP_TEXT_54) is always restored:
     the .uproject bytes are compared by SHA-256 before/after and the plugin copy
     is deleted, so the working tree is left untouched.
 
@@ -18,7 +18,7 @@
     5.4 or 5.7. Selects the editor binary and the default project.
 
 .PARAMETER ProjectDir
-    Target UE project directory. Defaults: 5.4 -> <repo>/ue_p_text/ue54_text,
+    Target UE project directory. Defaults: 5.4 -> <repo>/ue_p_text/UEMCP_TEXT_54,
     5.7 -> <%USERPROFILE%>/Documents/Unreal Projects/UEMCP_Smoke_Blank (created
     from the TP_BlankBP template on first run).
 
@@ -93,13 +93,13 @@ $PluginSource = [System.IO.Path]::GetFullPath($PluginSource)
 
 if (-not $ProjectDir) {
     if ($EngineVersion -eq '5.4') {
-        $ProjectDir = Join-Path $script:RepoRoot 'ue_p_text\ue54_text'
+        $ProjectDir = Join-Path $script:RepoRoot 'ue_p_text\UEMCP_TEXT_54'
     } else {
         $ProjectDir = Join-Path $env:USERPROFILE 'Documents\Unreal Projects\UEMCP_Smoke_Blank'
     }
 }
 $ProjectDir = [System.IO.Path]::GetFullPath($ProjectDir).TrimEnd('\')
-$repoSampleDir = [System.IO.Path]::GetFullPath((Join-Path $script:RepoRoot 'ue_p_text\ue54_text')).TrimEnd('\')
+$repoSampleDir = [System.IO.Path]::GetFullPath((Join-Path $script:RepoRoot 'ue_p_text\UEMCP_TEXT_54')).TrimEnd('\')
 $isRepoProject = ($ProjectDir -ieq $repoSampleDir)
 
 $state = [ordered]@{

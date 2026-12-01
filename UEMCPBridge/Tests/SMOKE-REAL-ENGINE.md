@@ -10,7 +10,7 @@
 | `ue_probe_run.ps1` | 在 5.4 与 5.7 各跑一次 `probe_ue57.py`，产出逐 API 的 5.4/5.7 对照表 |
 | `ue_common.ps1` | 两个脚本共用的函数（端口探测、发现文件、RPC、进程关闭、清理） |
 
-约束：**一次只开一个引擎实例**；脚本 preflight 会拒绝在有残留 `UnrealEditor*` 进程或 18778–18788 被占用时继续。除仓库自带的 `ue_p_text/ue54_text` 外，不得把插件装进任何用户工程。
+约束：**一次只开一个引擎实例**；脚本 preflight 会拒绝在有残留 `UnrealEditor*` 进程或 18778–18788 被占用时继续。除仓库自带的 `ue_p_text/UEMCP_TEXT_54` 外，不得把插件装进任何用户工程。
 
 ## 1. 本轮实测结论（2026-10-28）
 
@@ -18,7 +18,7 @@
 
 | 引擎 | 工程 | 结果 | 退出码 | Bridge 就绪 | 证据目录（相对本目录） |
 | --- | --- | --- | --- | --- | --- |
-| UE 5.4.4 | `<RepoRoot>/ue_p_text/ue54_text`（仓库样例，跑完已还原） | **PASS** | `0` | 16.4 s | `smoke-runs/smoke-5.4-20261028-175716/` |
+| UE 5.4.4 | `<RepoRoot>/ue_p_text/UEMCP_TEXT_54`（仓库样例，跑完已还原） | **PASS** | `0` | 16.4 s | `smoke-runs/smoke-5.4-20261028-175716/` |
 | UE 5.7.4 | `%USERPROFILE%\Documents\Unreal Projects\UEMCP_Smoke_Blank`（`TP_BlankBP` 新建） | **PASS** | `0` | 22.4 s | `smoke-runs/smoke-5.7-20261028-175743/` |
 | 5.4 + 5.7 探针 | 同上两工程 | **PASS**（各 13/13 必检项） | `0` | — | `smoke-runs/probe-both-20261028-175544/` |
 

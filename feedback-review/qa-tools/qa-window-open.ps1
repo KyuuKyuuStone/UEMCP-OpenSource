@@ -12,7 +12,7 @@ $ErrorActionPreference = 'Continue'
 $repo = 'C:\UE5_P\5.4\UEMCP'
 . (Join-Path $repo 'UEMCPBridge\Tests\ue_common.ps1')
 if (-not $ProjectDir) {
-    if ($EngineVersion -eq '5.4') { $ProjectDir = Join-Path $repo 'ue_p_text\ue54_text' }
+    if ($EngineVersion -eq '5.4') { $ProjectDir = Join-Path $repo 'ue_p_text\UEMCP_TEXT_54' }
     else { $ProjectDir = Join-Path $env:USERPROFILE 'Documents\Unreal Projects\UEMCP_Smoke_Blank' }
 }
 $ProjectDir = [System.IO.Path]::GetFullPath($ProjectDir).TrimEnd('\')

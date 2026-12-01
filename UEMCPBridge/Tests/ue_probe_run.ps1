@@ -17,7 +17,7 @@
     both (default), 5.4 or 5.7.
 
 .PARAMETER ProjectDir54 / ProjectDir57
-    Project to run the probe in. Defaults: the in-repo ue54_text sample and
+    Project to run the probe in. Defaults: the in-repo UEMCP_TEXT_54 sample and
     <%USERPROFILE%>/Documents/Unreal Projects/UEMCP_Smoke_Blank (created from
     the TP_BlankBP template when missing).
 
@@ -52,7 +52,7 @@ $probeScript = Join-Path $script:TestsDir 'probe_ue57.py'
 if (-not (Test-Path -LiteralPath $probeScript)) { throw "probe script not found: $probeScript" }
 
 if (-not $ProjectDir54) {
-    $ProjectDir54 = Join-Path $script:RepoRoot 'ue_p_text\ue54_text'
+    $ProjectDir54 = Join-Path $script:RepoRoot 'ue_p_text\UEMCP_TEXT_54'
 }
 if (-not $ProjectDir57) {
     $ProjectDir57 = Join-Path $env:USERPROFILE 'Documents\Unreal Projects\UEMCP_Smoke_Blank'
