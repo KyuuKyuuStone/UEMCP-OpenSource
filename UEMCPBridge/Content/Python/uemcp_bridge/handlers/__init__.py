@@ -340,6 +340,18 @@ def level_subsystem():
     return unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 
 
+def runtime_lib():
+    """Return the optional C++ helper library, or None when not compiled in.
+
+    The bridge core is pure Python; UEMCPRuntime is an editor-only C++ module
+    that exposes the few engine entry points UE Python lacks on 5.4 (real PIE
+    start, input injection, UMG widget-tree editing). Content-only installs
+    simply do not have it, and callers must degrade gracefully.
+    """
+    unreal = get_unreal()
+    return getattr(unreal, "UEMCPRuntimeLibrary", None)
+
+
 def asset_subsystem():
     unreal = get_unreal()
     return unreal.get_editor_subsystem(unreal.EditorAssetSubsystem)

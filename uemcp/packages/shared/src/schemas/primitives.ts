@@ -54,9 +54,42 @@ export function logQueryInputSchema() {
       since: z.string().max(64).optional(),
       limit: z.number().int().min(1).max(LOG_MAX_LIMIT).default(200),
       offset: z.number().int().min(0).default(0),
+      // 显式日志路径（如打包游戏 Saved/Logs）；缺省读当前工程日志。
+      path: z.string().max(1024).optional(),
+      // 提取致命错误块（Critical error / callstack），忽略 pattern/levels 过滤。
+      crashOnly: z.boolean().optional(),
     })
     .strict();
 }
 
 export const LogQueryInput = logQueryInputSchema();
 export type LogQueryInputT = z.infer<typeof LogQueryInput>;
+
+/** ue_input（§input.inject）：向运行中的 PIE 注入键鼠事件。
+ *  需可选 UEMCPRuntime C++ 模块；写类（allowWrite）。 */
+export const INPUT_ACTIONS = ["key", "mouse_move", "mouse_button"] as const;
+export const INPUT_BUTTONS = ["Left", "Right", "Middle"] as const;
+
+export function inputInjectInputSchema() {
+  return z
+    .object({
+      action: z.enum(INPUT_ACTIONS),
+      key: z.string().min(1).max(40).optional(),
+      pressed: z.boolean().optional(),
+      button: z.enum(INPUT_BUTTONS).optional(),
+      x: z.number().int().optional(),
+      y: z.number().int().optional(),
+    })
+    .strict();
+}
+
+export const InputInjectInput = inputInjectInputSchema();
+export type InputInjectInputT = z.infer<typeof InputInjectInput>;
+
+/** ue_project_check（§project.check）：打包前就绪校验（只读，无参数）。 */
+export function projectCheckInputSchema() {
+  return z.object({}).strict();
+}
+
+export const ProjectCheckInput = projectCheckInputSchema();
+export type ProjectCheckInputT = z.infer<typeof ProjectCheckInput>;

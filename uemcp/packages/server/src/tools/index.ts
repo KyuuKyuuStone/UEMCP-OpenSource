@@ -10,11 +10,13 @@ import { consoleCommandTool } from "./consoleCommand.js";
 import { pythonExecTool } from "./pythonExec.js";
 import { blueprintTool } from "./blueprint.js";
 import { pieControlTool } from "./pieControl.js";
+import { inputInjectTool } from "./inputInject.js";
 import { umgControlTool } from "./umgControl.js";
 import { policyExplainTool } from "./policyExplain.js";
 import { reflectTool } from "./reflect.js";
 import { callFunctionTool } from "./callFunction.js";
 import { logQueryTool } from "./logQuery.js";
+import { projectCheckTool } from "./projectCheck.js";
 
 export const ALL_TOOLS: ToolDef[] = [
   statusTool,
@@ -28,11 +30,13 @@ export const ALL_TOOLS: ToolDef[] = [
   pythonExecTool,
   blueprintTool,
   pieControlTool,
+  inputInjectTool,
   umgControlTool,
   policyExplainTool,
   reflectTool,
   callFunctionTool,
   logQueryTool,
+  projectCheckTool,
 ];
 
 export type { ToolDef } from "./common.js";

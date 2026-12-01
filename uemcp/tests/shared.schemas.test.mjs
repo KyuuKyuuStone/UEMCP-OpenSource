@@ -163,9 +163,9 @@ test("level: READ_ONLY_LEVEL_ACTIONS matches policy.ts narrowing and is disjoint
 
 // ---------- 工具目录 ----------
 
-test("toolNames: full catalog has exactly 16 tools and RPC mapping is total", () => {
-  assert.equal(TOOL_NAMES.length, 16);
-  assert.equal(FULL_TOOL_CATALOG.size, 16);
+test("toolNames: full catalog has exactly 18 tools and RPC mapping is total", () => {
+  assert.equal(TOOL_NAMES.length, 18);
+  assert.equal(FULL_TOOL_CATALOG.size, 18);
   for (const t of TOOL_NAMES) {
     assert.equal(typeof TOOL_RPC_METHOD[t], "string", `missing RPC method for ${t}`);
   }
@@ -238,8 +238,8 @@ const MIN_OK_DATA = {
   ue_editor_status: { policies: { mode: "read-only", write: false, exec: false, destructive: false } },
 };
 
-test("outputs: TOOL_OUTPUT_SCHEMAS covers exactly the 16-tool catalog", () => {
-  assert.equal(new Set(Object.keys(TOOL_OUTPUT_SCHEMAS)).size, 16);
+test("outputs: TOOL_OUTPUT_SCHEMAS covers exactly the 18-tool catalog", () => {
+  assert.equal(new Set(Object.keys(TOOL_OUTPUT_SCHEMAS)).size, 18);
   for (const t of TOOL_NAMES) {
     assert.ok(TOOL_OUTPUT_SCHEMAS[t], `${t} must have an output schema`);
   }

@@ -409,9 +409,46 @@ const LogQueryData = looseObject({
       }),
     )
     .optional(),
+  crash: z
+    .object({
+      startLine: z.number().optional(),
+      block: z.array(z.string()).optional(),
+    })
+    .nullable()
+    .optional(),
 });
 
 export const LogQueryOutput = outputUnion(LogQueryData);
+
+const InputInjectData = looseObject({
+  action: z.string().optional(),
+  injected: z.boolean().optional(),
+  key: z.string().optional(),
+  button: z.string().optional(),
+  pressed: z.boolean().optional(),
+  x: z.number().optional(),
+  y: z.number().optional(),
+});
+
+export const InputInjectOutput = outputUnion(InputInjectData);
+
+const ProjectCheckData = looseObject({
+  projectDir: z.string().optional(),
+  ok: z.boolean().optional(),
+  errorCount: z.number().optional(),
+  warningCount: z.number().optional(),
+  findings: z
+    .array(
+      looseObject({
+        severity: z.string().optional(),
+        code: z.string().optional(),
+        message: z.string().optional(),
+      }),
+    )
+    .optional(),
+});
+
+export const ProjectCheckOutput = outputUnion(ProjectCheckData);
 
 /** 全目录 data schema（供 Server 侧构造 MCP 规范要求的根层级 type:"object" outputSchema，
  *  见 packages/server/src/mcp/outputSchema.ts；新增工具缺 data schema 会编译失败） */
@@ -427,11 +464,13 @@ export const TOOL_OUTPUT_DATA_SCHEMAS: Record<ToolName, z.ZodTypeAny> = {
   ue_python_exec: PythonExecData,
   ue_blueprint: BlueprintData,
   ue_pie_control: PieControlData,
+  ue_input: InputInjectData,
   ue_umg_control: UmgControlData,
   ue_policy_explain: PolicyExplainData,
   ue_reflect: ReflectData,
   ue_call_function: CallFunctionData,
   ue_log_query: LogQueryData,
+  ue_project_check: ProjectCheckData,
 };
 
 /** 全目录 outputSchema（成功/失败双形态 union，parse 级真值供测试使用）。

@@ -66,8 +66,11 @@ def _check_descriptor(failures):
     if "Unreal Engine 5" not in description:
         failures.append("Description does not name the engine family: %r" % description)
 
-    if descriptor.get("Modules") != []:
-        failures.append("Modules must stay empty (pure Python plugin): %r" % descriptor.get("Modules"))
+    # 0.1.8: the plugin is a Python core plus one optional editor-only C++ helper
+    # module (UEMCPRuntime) for engine entry points UE Python lacks on 5.4.
+    modules = descriptor.get("Modules", [])
+    if modules != [{"Name": "UEMCPRuntime", "Type": "Editor", "LoadingPhase": "Default"}]:
+        failures.append("Modules must be exactly the UEMCPRuntime editor helper: %r" % modules)
     if descriptor.get("Type") != "Editor":
         failures.append("Type = %r, expected 'Editor'" % descriptor.get("Type"))
     if descriptor.get("CanContainContent") is not True:

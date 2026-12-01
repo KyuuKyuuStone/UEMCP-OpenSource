@@ -9,10 +9,11 @@ API surface probe-verified on UE 5.7.4 (2026-12-01, live editor):
   ``delete_asset(path)`` — both take the asset *path string*;
 * list: AssetRegistry ``ARFilter(class_names=["WidgetBlueprint"])``.
 
-NOT exposed to engine Python (probe-confirmed): ``widget_tree`` /
-``root_widget`` / ``parent_class`` properties and the ``WidgetTree`` class.
-Node-level widget-tree editing therefore returns ``CAPABILITY_UNAVAILABLE``
-(``umgTreeEdit``), the same boundary as blueprint node editing (P2 C++ module).
+Node-level widget-tree editing (add_widget / remove_widget / set_text /
+list_widgets) is provided by the optional UEMCPRuntime C++ module, because UE
+Python exposes neither the ``WidgetTree`` class nor ``widget_tree`` properties.
+When the module is absent these actions return ``CAPABILITY_UNAVAILABLE``
+(``umgTreeEdit``); asset-level operations remain pure Python.
 """
 
 import re
@@ -24,11 +25,12 @@ from . import (
     get_int,
     get_str,
     get_unreal,
+    runtime_lib,
 )
 
-READ_ACTIONS = {"list", "describe"}
+READ_ACTIONS = {"list", "describe", "list_widgets"}
 WRITE_ACTIONS = {"create", "delete", "compile", "save"}
-TREE_ACTIONS = {"add_widget", "remove_widget", "set_root", "set_widget_property"}
+TREE_ACTIONS = {"add_widget", "remove_widget", "set_text"}
 ALL_ACTIONS = READ_ACTIONS | WRITE_ACTIONS | TREE_ACTIONS
 
 _NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
@@ -174,8 +176,98 @@ def _save(params):
     return HandlerResult({"action": "save", "path": asset_path, "saved": saved})
 
 
+def _require_tree_lib():
+    lib = runtime_lib()
+    if lib is None:
+        raise RpcError(
+            "CAPABILITY_UNAVAILABLE",
+            "UMG widget-tree editing needs the UEMCPRuntime C++ module; "
+            "asset-level operations (create/compile/save/delete) are pure Python",
+            {
+                "capability": "umgTreeEdit",
+                "suggestion": "Build the plugin's Source/UEMCPRuntime module.",
+            },
+        )
+    return lib
+
+
+def _list_widgets(params):
+    asset_path = get_str(params, "assetPath", required=True, max_length=512)
+    _load(asset_path)
+    lib = _require_tree_lib()
+    entries = lib.list_widgets(asset_path)
+    widgets = []
+    for entry in entries:
+        text = str(entry)
+        name, _, class_name = text.partition(":")
+        widgets.append({"name": name, "className": class_name})
+    return HandlerResult(
+        {"action": "list_widgets", "path": asset_path, "widgets": widgets}
+    )
+
+
+def _add_widget(params):
+    asset_path = get_str(params, "assetPath", required=True, max_length=512)
+    class_name = get_str(params, "className", required=True, max_length=256)
+    widget_name = get_str(params, "widgetName", required=True, max_length=64)
+    parent_name = get_str(params, "parentName", default="", max_length=64)
+    if not _NAME_RE.match(widget_name):
+        raise RpcError(
+            "INVALID_ARGUMENT",
+            "widgetName must be a valid identifier",
+            {"issues": [{"path": "widgetName", "code": "invalid_format", "message": widget_name}]},
+        )
+    _load(asset_path)
+    lib = _require_tree_lib()
+    ok = lib.add_widget(asset_path, class_name, widget_name, parent_name)
+    if not ok:
+        raise RpcError(
+            "EXECUTION_ERROR",
+            "add_widget failed (bad class, duplicate name, or missing parent)",
+            {"assetPath": asset_path, "className": class_name, "widgetName": widget_name, "parentName": parent_name},
+        )
+    return HandlerResult(
+        {"action": "add_widget", "path": asset_path, "widgetName": widget_name, "className": class_name, "parentName": parent_name}
+    )
+
+
+def _remove_widget(params):
+    asset_path = get_str(params, "assetPath", required=True, max_length=512)
+    widget_name = get_str(params, "widgetName", required=True, max_length=64)
+    _load(asset_path)
+    lib = _require_tree_lib()
+    ok = lib.remove_widget(asset_path, widget_name)
+    if not ok:
+        raise RpcError(
+            "NOT_FOUND",
+            "Widget not found in tree: %s" % widget_name,
+            {"assetPath": asset_path, "widgetName": widget_name},
+        )
+    return HandlerResult({"action": "remove_widget", "path": asset_path, "widgetName": widget_name})
+
+
+def _set_text(params):
+    asset_path = get_str(params, "assetPath", required=True, max_length=512)
+    widget_name = get_str(params, "widgetName", required=True, max_length=64)
+    text = get_str(params, "text", required=True, max_length=4096)
+    _load(asset_path)
+    lib = _require_tree_lib()
+    ok = lib.set_widget_text(asset_path, widget_name, text)
+    if not ok:
+        raise RpcError(
+            "NOT_FOUND",
+            "TextBlock not found in tree: %s" % widget_name,
+            {"assetPath": asset_path, "widgetName": widget_name},
+        )
+    return HandlerResult({"action": "set_text", "path": asset_path, "widgetName": widget_name, "text": text})
+
+
 def handle(server, params):
-    check_keys(params, {"action", "assetPath", "name", "packagePath", "limit", "offset"})
+    check_keys(
+        params,
+        {"action", "assetPath", "name", "packagePath", "limit", "offset",
+         "className", "widgetName", "parentName", "text"},
+    )
     action = get_str(params, "action", required=True, max_length=32)
     if action not in ALL_ACTIONS:
         raise RpcError(
@@ -192,17 +284,21 @@ def handle(server, params):
                 "origin": "caller",
             },
         )
-    if action in TREE_ACTIONS:
-        raise RpcError(
-            "CAPABILITY_UNAVAILABLE",
-            "UMG widget-tree editing is not exposed to UE Python; "
-            "asset-level operations (create/compile/save/delete) are supported",
-            {
-                "capability": "umgTreeEdit",
-                "action": action,
-                "suggestion": "需要 C++ 辅助模块（P2）",
-            },
-        )
+    # Tree-dependent actions need the optional C++ module; report the capability
+    # boundary before parameter validation so callers learn the boundary even
+    # from a minimal request (consistent with the asset-level contract).
+    if action in TREE_ACTIONS or action == "list_widgets":
+        if runtime_lib() is None:
+            raise RpcError(
+                "CAPABILITY_UNAVAILABLE",
+                "UMG widget-tree editing needs the UEMCPRuntime C++ module; "
+                "asset-level operations (create/compile/save/delete) are pure Python",
+                {
+                    "capability": "umgTreeEdit",
+                    "action": action,
+                    "suggestion": "Build the plugin's Source/UEMCPRuntime module.",
+                },
+            )
     if action == "list":
         return _list(params)
     if action == "describe":
@@ -213,4 +309,12 @@ def handle(server, params):
         return _delete(params)
     if action == "compile":
         return _compile(params)
-    return _save(params)
+    if action == "save":
+        return _save(params)
+    if action == "list_widgets":
+        return _list_widgets(params)
+    if action == "add_widget":
+        return _add_widget(params)
+    if action == "remove_widget":
+        return _remove_widget(params)
+    return _set_text(params)

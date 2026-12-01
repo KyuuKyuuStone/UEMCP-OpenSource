@@ -5,6 +5,7 @@ param(
     [ValidateSet('off', 'full')][string]$Gates = 'off',
     [string]$EngineVersion = '5.7',
     [string]$ProjectDir = '',
+    [string]$EngineRoot = '',
     [int]$LaunchTimeoutSeconds = 480,
     [string]$ExtraArgs = ''
 )
@@ -16,7 +17,11 @@ if (-not $ProjectDir) {
     else { $ProjectDir = Join-Path $env:USERPROFILE 'Documents\Unreal Projects\UEMCP_Smoke_Blank' }
 }
 $ProjectDir = [System.IO.Path]::GetFullPath($ProjectDir).TrimEnd('\')
-$engineRoot = "C:\Program Files\Epic Games\UE_$EngineVersion"
+$engineRoot = if ($EngineRoot) { $EngineRoot } else { "C:\Program Files\Epic Games\UE_$EngineVersion" }
+if (-not (Test-Path (Join-Path $engineRoot 'Engine\Binaries\Win64\UnrealEditor.exe'))) {
+    $alt = "D:\UE\UE_$EngineVersion"
+    if (Test-Path (Join-Path $alt 'Engine\Binaries\Win64\UnrealEditor.exe')) { $engineRoot = $alt }
+}
 $editorExe = Join-Path $engineRoot 'Engine\Binaries\Win64\UnrealEditor.exe'
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $winDir = Join-Path $repo ('feedback-review\logs\qasmoke-window\' + $stamp)

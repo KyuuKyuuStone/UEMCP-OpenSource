@@ -142,6 +142,12 @@ export function summarizeArgs(
       if (args.assetPath !== undefined) summary.assetPath = args.assetPath;
       if (args.name !== undefined) summary.name = args.name;
       if (args.packagePath !== undefined) summary.packagePath = args.packagePath;
+      if (args.widgetName !== undefined) summary.widgetName = args.widgetName;
+      break;
+    case "ue_input":
+      summary.action = args.action;
+      if (args.key !== undefined) summary.key = args.key;
+      if (args.button !== undefined) summary.button = args.button;
       break;
     case "ue_viewport_capture":
       summary.target = args.target;

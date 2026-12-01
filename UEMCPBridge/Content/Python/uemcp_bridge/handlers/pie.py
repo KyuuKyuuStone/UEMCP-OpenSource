@@ -23,6 +23,7 @@ from . import (
     get_int,
     is_pie_running,
     level_subsystem,
+    runtime_lib,
 )
 
 ACTIONS = {"start", "stop", "restart", "status"}
@@ -94,6 +95,22 @@ def _require(subsystem, name, capability, suggestion):
 
 
 def _start_request(subsystem, simulate):
+    # Preferred path: the optional C++ runtime helper exposes real PIE start on
+    # every engine version (UE 5.4 Python lacks EditorRequestBeginPlay).
+    lib = runtime_lib()
+    if lib is not None and callable(getattr(lib, "start_pie", None)):
+        try:
+            if lib.start_pie(bool(simulate)):
+                return
+        except Exception as exc:
+            raise RpcError(
+                "EXECUTION_ERROR",
+                "Failed to start PIE: %s" % exc,
+                {"action": "start", "simulate": simulate, "reason": str(exc)},
+            )
+        # start_pie returned False (already running / no GEditor); fall through
+        # to the subsystem path so the caller still gets a precise error.
+
     if simulate:
         function = _require(
             subsystem,
@@ -106,8 +123,9 @@ def _start_request(subsystem, simulate):
             subsystem,
             "editor_request_begin_play",
             "piePlay",
-            "This editor build exposes only Simulate; retry with simulate=true "
-            "(Play start requires UE 5.7+).",
+            "Real PIE start needs the UEMCPRuntime C++ module (or UE 5.7+ "
+            "Python). Build the plugin's Source/UEMCPRuntime, or retry with "
+            "simulate=true.",
         )
     try:
         function()

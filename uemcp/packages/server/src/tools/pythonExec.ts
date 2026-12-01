@@ -18,7 +18,8 @@ export const pythonExecTool: ToolDef = {
   rpcMethod: "python.exec",
   title: "Execute Python in Editor",
   description:
-    "Execute Python code on the editor game thread. P2: requires --policy full + --allow-exec (server) AND bridge allowExec. Enabling this equals handing the editor process to the caller; avoid infinite loops (timeouts cannot interrupt game-thread code). Audit records code hash only.",
+    "Execute Python code on the editor game thread. P2: requires --policy full + --allow-exec (server) AND bridge allowExec. Enabling this equals handing the editor process to the caller; avoid infinite loops (timeouts cannot interrupt game-thread code). Audit records code hash only. " +
+    "VERSION GUARDRAILS: (1) unreal.Rotator positional args are (Roll, Pitch, Yaw) — the OPPOSITE of C++ FRotator(Pitch, Yaw, Roll); ALWAYS use keywords unreal.Rotator(pitch=..., yaw=..., roll=...) or lights/cameras point the wrong way. (2) UE 5.4 Python lacks MaterialInstanceDynamic.create (use persistent MIC assets + MaterialEditingLibrary) and light classes are DirectionalLight/SkyLight/SkyAtmosphere (no Actor suffix). (3) Editor Python does NOT exist in a packaged game; runtime logic must be C++/Blueprint.",
   timeoutMs: 120000, // 仅作声明上限参考（§2.6）：实际超时 = args.timeoutMs（§5.9 默认 10000）
   schemaFor(_p: PolicyState) {
     return PythonExecInput;

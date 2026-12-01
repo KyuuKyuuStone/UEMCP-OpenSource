@@ -267,6 +267,27 @@ function dispatch(method, params, meta = {}) {
         matched: lines.length,
         truncated: page.length < lines.length - offset,
         lines: page,
+        ...(params.crashOnly ? { crash: { startLine: 240, block: ["Fatal error!", "[Callstack] 0x00007ff6 test()"] } } : {}),
+      });
+    }
+    case "input.inject": {
+      const action = params.action;
+      if (!["key", "mouse_move", "mouse_button"].includes(action))
+        return { __err: rpcErrTemplate("INVALID_ARGUMENT", -32602, `Unknown action: ${action}`) };
+      if (!pieState.running)
+        return { __err: rpcErrTemplate("EDITOR_UNSAFE_STATE", -32009, "Input injection requires a running PIE session") };
+      return ok({ action, injected: true, ...(params.key ? { key: params.key } : {}), ...(params.button ? { button: params.button } : {}), ...(params.x !== undefined ? { x: params.x, y: params.y } : {}) });
+    }
+    case "project.check": {
+      return ok({
+        projectDir: "C:/UEMCP-TestProject",
+        ok: true,
+        errorCount: 0,
+        warningCount: 1,
+        findings: [
+          { severity: "warning", code: "COOK_BASICSHAPES", message: "cook /Engine/BasicShapes" },
+          { severity: "info", code: "RUNTIME_LOGIC_CPP", message: "editor Python does not run in a packaged game" },
+        ],
       });
     }
     case "pie.control": {

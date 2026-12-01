@@ -18,11 +18,13 @@ from .handlers import (
     assets,
     blueprints,
     console,
+    input as input_handler,
     levels,
     logs,
     materials,
     objects,
     pie,
+    project,
     python_exec,
     status,
     umg,
@@ -38,7 +40,8 @@ WRITE_ACTIONS = {
     "material.params": {"set", "create_instance"},
     "blueprint.query": {"compile"},
     "pie.control": {"start", "stop", "restart"},
-    "umg.control": {"create", "delete", "compile", "save"},
+    "input.inject": {"key", "mouse_move", "mouse_button"},
+    "umg.control": {"create", "delete", "compile", "save", "add_widget", "remove_widget", "set_text"},
 }
 
 
@@ -64,10 +67,12 @@ HANDLERS = {
     "python.exec": python_exec.handle,
     "blueprint.query": blueprints.handle,
     "pie.control": pie.handle,
+    "input.inject": input_handler.handle,
     "umg.control": umg.handle,
     "object.reflect": objects.handle_reflect,
     "object.call": objects.handle_call,
     "log.query": logs.handle,
+    "project.check": project.handle,
 }
 
 # These do not touch the unreal API and therefore bypass the game-thread queue.

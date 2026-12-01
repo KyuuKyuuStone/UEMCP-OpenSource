@@ -1,16 +1,22 @@
 {
 	"FileVersion": 3,
-	"Version": 4,
-	"VersionName": "0.1.7",
+	"Version": 5,
+	"VersionName": "0.1.8",
 	"FriendlyName": "UEMCP Bridge",
-	"Description": "Local MCP bridge for Unreal Engine 5 editor automation (pure Python).",
+	"Description": "Local MCP bridge for Unreal Engine 5 editor automation (Python core + optional C++ runtime helpers).",
 	"Category": "Scripting",
 	"CreatedBy": "UEMCP contributors",
 	"CanContainContent": true,
 	"IsBetaVersion": true,
 	"Installed": false,
 	"Type": "Editor",
-	"Modules": [],
+	"Modules": [
+		{
+			"Name": "UEMCPRuntime",
+			"Type": "Editor",
+			"LoadingPhase": "Default"
+		}
+	],
 	"Plugins": [
 		{
 			"Name": "PythonScriptPlugin",

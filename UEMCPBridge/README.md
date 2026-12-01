@@ -1,4 +1,4 @@
-# UEMCP Bridge（UE 5 编辑器侧，v0.1.7）
+# UEMCP Bridge（UE 5 编辑器侧，v0.1.8）
 
 面向 Unreal Engine 5 编辑器的本地 HTTP JSON-RPC 桥接插件，是 UEMCP 双进程架构中的编辑器执行层。纯 Python，无 C++ 模块，不需要编译。
 
@@ -26,7 +26,7 @@ UEMCPBridge/
 │     ├─ errors.py                  # 契约错误码 → JSON-RPC 码/HTTP 状态
 │     ├─ settings.py                # 环境变量 > Saved/UEMCP/bridge-settings.json > 默认
 │     ├─ serialization.py           # UE 类型 → JSON
-│     └─ handlers/                  # 15 个工具对应的 17 个 RPC method
+│     └─ handlers/                  # 17 个工具对应的 19 个 RPC method
 ├─ Tools/stamp_uplugin.py           # 打包时注入 EngineVersion（标准库；仅源码仓库，发行包内不含）
 └─ Tests/                           # 22 个无编辑器自检 + 引擎冒烟/探针
 ```
@@ -133,10 +133,12 @@ curl -s http://127.0.0.1:18778/health
 | `python.exec` | `ue_python_exec` | `allowExec` |
 | `blueprint.query` | `ue_blueprint` | 写动作（compile）需 `allowWrite` |
 | `pie.control` | `ue_pie_control` | `status` 只读；`start`/`stop`/`restart` 需 `allowWrite` |
-| `umg.control` | `ue_umg_control` | `list`/`describe` 只读；`create`/`delete`/`compile`/`save` 需 `allowWrite`；widget-tree 编辑 `CAPABILITY_UNAVAILABLE` |
+| `input.inject` | `ue_input` | `allowWrite`（需 UEMCPRuntime C++ 模块 + 运行中 PIE） |
+| `umg.control` | `ue_umg_control` | `list`/`describe`/`list_widgets` 只读；`create`/`delete`/`compile`/`save`/`add_widget`/`remove_widget`/`set_text` 需 `allowWrite`；树编辑需 UEMCPRuntime C++ 模块 |
 | `object.reflect` | `ue_reflect` | `allowReflection`（0.1.7 起默认关） |
 | `object.call` | `ue_call_function` | `allowWrite` + `allowReflection`（0.1.7 起默认关） |
 | `log.query` | `ue_log_query` | read-only |
+| `project.check` | `ue_project_check` | read-only |
 
 成功响应 `result`：`{"ok":true,"data":{},"warnings":[],"meta":{requestId,durationMs,ueVersion,pluginVersion}}`；失败为 JSON-RPC `error`，`data.errorCode` 使用架构文档 §2.9.3 的字符串码。
 

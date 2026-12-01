@@ -134,7 +134,7 @@ def main():
     # registration + write gate
     if "umg.control" not in rpc.HANDLERS:
         failures.append("rpc: umg.control not registered")
-    if rpc.WRITE_ACTIONS.get("umg.control") != {"create", "delete", "compile", "save"}:
+    if rpc.WRITE_ACTIONS.get("umg.control") != {"create", "delete", "compile", "save", "add_widget", "remove_widget", "set_text"}:
         failures.append("rpc: WRITE_ACTIONS=%r" % rpc.WRITE_ACTIONS.get("umg.control"))
     gate = _expect("PERMISSION_DENIED", lambda: rpc.enforce_gates(_Server(False), "umg.control", {"action": "create"}))
     if isinstance(gate, str):
@@ -190,8 +190,8 @@ def main():
     if isinstance(r, str):
         failures.append("delete missing: %s" % r)
 
-    # tree actions: capability boundary
-    for action in ("add_widget", "remove_widget", "set_root", "set_widget_property"):
+    # tree actions: capability boundary when the C++ module is absent (stub has none)
+    for action in ("add_widget", "remove_widget", "set_text", "list_widgets"):
         r = _expect("CAPABILITY_UNAVAILABLE", lambda a=action: call({"action": a}))
         if isinstance(r, str):
             failures.append("tree %s: %s" % (action, r))

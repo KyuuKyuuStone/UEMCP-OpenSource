@@ -14,7 +14,7 @@ export const logQueryTool: ToolDef = {
   rpcMethod: "log.query",
   title: "Query Editor Log",
   description:
-    "Search the current project's editor log (Saved/Logs/<Project>.log) with an optional regex pattern, level filter (Error/Warning/Log/Display), since timestamp and pagination. Returns matched lines with line numbers. Read-only; restricted to the project's log directory.",
+    "Search the current project's editor log (Saved/Logs/<Project>.log) with an optional regex pattern, level filter (Error/Warning/Log/Display), since timestamp and pagination. Returns matched lines with line numbers. Pass path to read an external .log (e.g. a packaged game's Saved/Logs) and crashOnly=true to extract the fatal-error callstack block. Read-only.",
   timeoutMs: 30000,
   schemaFor() {
     return logQueryInputSchema();

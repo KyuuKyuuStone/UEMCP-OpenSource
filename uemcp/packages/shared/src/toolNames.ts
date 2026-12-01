@@ -10,11 +10,13 @@ export const TOOL_NAMES = [
   "ue_python_exec",
   "ue_blueprint",
   "ue_pie_control",
+  "ue_input",
   "ue_umg_control",
   "ue_policy_explain",
   "ue_reflect",
   "ue_call_function",
   "ue_log_query",
+  "ue_project_check",
 ] as const;
 
 export type ToolName = (typeof TOOL_NAMES)[number];
@@ -36,9 +38,11 @@ export const TOOL_RPC_METHOD: Record<ToolName, string> = {
   ue_python_exec: "python.exec",
   ue_blueprint: "blueprint.query",
   ue_pie_control: "pie.control",
+  ue_input: "input.inject",
   ue_umg_control: "umg.control",
   ue_policy_explain: "policy.explain",
   ue_reflect: "object.reflect",
   ue_call_function: "object.call",
   ue_log_query: "log.query",
+  ue_project_check: "project.check",
 };

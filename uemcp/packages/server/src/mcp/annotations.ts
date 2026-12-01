@@ -61,5 +61,9 @@ export function toolAnnotations(tool: ToolName, mode: PolicyMode): ToolAnnotatio
       return { title: "Call Object Function", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
     case "ue_log_query":
       return { title: "Query Editor Log", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+    case "ue_input":
+      return { title: "Inject PIE Input", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
+    case "ue_project_check":
+      return { title: "Pre-Packaging Check", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
   }
 }
