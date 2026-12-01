@@ -47,13 +47,22 @@ export const statusTool: ToolDef = {
       await auditCall(ctx, { ...auditBase, ok: false, errorCode: error.code, errorDetails: error.details });
       return errResult(error, meta);
     }
-    // §5.1：policies 段为 Server 侧信息（桥接不知道 MCP 策略）；B2 裁决保留此覆盖口径
+    // §5.1：policies 段为 Server 侧信息（桥接不知道 MCP 策略）；B2 裁决保留此覆盖口径。
+    // 桥接侧安全门状态（reflection/disabledByPolicy）是桥自身事实，透传给客户端，
+    // 不与 Server 策略混淆（0.1.7 反射安全门，项目反馈 2026-12）。
     const data = (res.data ?? {}) as Record<string, unknown>;
+    const bridgePolicies = (data.policies ?? {}) as Record<string, unknown>;
     data.policies = {
       mode: ctx.policy.mode,
       write: ctx.policy.mode !== "read-only",
       exec: ctx.policy.mode === "full" && ctx.policy.allowExec,
       destructive: ctx.policy.allowDestructive,
+      ...(typeof bridgePolicies.reflection === "boolean"
+        ? { reflection: bridgePolicies.reflection }
+        : {}),
+      ...(Array.isArray(bridgePolicies.disabledByPolicy)
+        ? { disabledByPolicy: bridgePolicies.disabledByPolicy }
+        : {}),
     };
     // B-3.1/B2：构建身份由 TS 从 watchdog 保留的 /health 实际值注入——
     // 仅连接且字段存在时注入；断连/缺失不注入，绝不以旧缓存冒充现值。

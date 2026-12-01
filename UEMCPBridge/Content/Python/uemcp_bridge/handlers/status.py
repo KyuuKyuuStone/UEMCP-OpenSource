@@ -242,6 +242,13 @@ def handle(server, params):
     if "capabilities" in sections:
         data["capabilities"] = dict(server.capabilities)
     if "policies" in sections:
-        data["policies"] = server.settings.policy_snapshot()
+        # Lazy import: rpc imports this module, so a top-level import would
+        # be circular.  Policy transparency (feedback 2026-12): expose the
+        # full disabled-by-policy boundary plus env override names in one read.
+        from .. import rpc as _rpc
+
+        snapshot = server.settings.policy_snapshot()
+        snapshot["disabledByPolicy"] = _rpc.policy_disabled_methods(server.settings)
+        data["policies"] = snapshot
 
     return HandlerResult(data, warnings)

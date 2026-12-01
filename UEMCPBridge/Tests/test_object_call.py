@@ -177,6 +177,9 @@ from uemcp_bridge.handlers import objects  # noqa: E402
 
 class _Settings(object):
     allow_write = True
+    # Reflection gate open: this suite targets the blacklist / write gate,
+    # not the allowReflection gate (covered by test_reflection_gate.py).
+    allow_reflection = True
 
 
 class _Server(object):

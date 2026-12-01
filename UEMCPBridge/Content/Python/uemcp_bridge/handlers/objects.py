@@ -32,6 +32,15 @@ _CAPTURE_LOG_MAX_TEXT = 500
 _CAPTURE_LOG_MAX_MS = 200
 _BLOCKED_EXACT = ("exec", "eval", "execfile", "compile", "__import__", "python", "py")
 _BLOCKED_PREFIXES = ("python_", "py_", "subprocess", "exec_", "runpython", "execpython")
+# Functions known to return transient / non-managed UObjects (e.g. a temporary
+# StaticMeshDescription).  Serializing such a return can corrupt C++ pointer
+# state and crash the editor with a delayed access violation on UE 5.7.
+# These stay blocked even when allowReflection=true (project feedback 2026-12:
+# two editor crashes traced to get_static_mesh_description).
+_TRANSIENT_UIO_FUNCTIONS = (
+    "get_static_mesh_description",
+    "create_static_mesh_description",
+)
 _CAMEL_RE_1 = re.compile(r"(.)([A-Z][a-z]+)")
 _CAMEL_RE_2 = re.compile(r"([a-z0-9])([A-Z])")
 
@@ -433,6 +442,18 @@ def handle_call(server, params):
                 "blocked": True,
                 "reason": "blacklisted_name",
                 "matchedRule": matched_rule,
+            },
+        )
+    if name in _TRANSIENT_UIO_FUNCTIONS:
+        raise RpcError(
+            "PERMISSION_DENIED",
+            "Function returns a transient UObject and is permanently blocked; "
+            "calling it can crash the editor with a delayed access violation",
+            {
+                "function": name,
+                "blocked": True,
+                "reason": "transient_uobject",
+                "matchedRule": "transient:%s" % name,
             },
         )
 

@@ -5,8 +5,9 @@ Covers: Pixel Streaming capture fast-fail + capabilities.pixelStreaming probe,
 envOverrides presence semantics / policy_snapshot additions /
 UEMCP_BRIDGE_SEARCH_TIMEOUT_MS, asset.search maxNodes validation + BFS seed
 cap + budget truncation warnings + relationsTruncated + SEARCH_TIMEOUT
-positive timeoutMs, and the request-level JSONL log (10 keys, sanitization,
-HTTP-rejection coverage, 5 MiB-style rotation via a shrunk threshold).
+positive timeoutMs, and the request-level JSONL log (11 keys, sanitization,
+HTTP-rejection coverage, gate-rejection audit trail, 5 MiB-style rotation via
+a shrunk threshold).
 """
 
 import json
@@ -205,6 +206,8 @@ def check_settings_source(failures):
             failures.append("settings: policy.source=%r" % policy.get("source"))
         if "console" not in policy:
             failures.append("settings: policy.console missing")
+        if policy.get("reflection") is not False:
+            failures.append("settings: policy.reflection=%r, expected False" % policy.get("reflection"))
         if policy.get("envOverrides") != []:
             failures.append("settings: envOverrides=%r, expected []" % policy.get("envOverrides"))
         os.environ["UEMCP_BRIDGE_SEARCH_TIMEOUT_MS"] = "23456"
@@ -403,9 +406,15 @@ def check_request_log(failures):
         status2, _ = _rpc(server.port, server.token, method="bridge.ping", request_id=32)
         status3, _ = _rpc(server.port, server.token, method="no.such.method", request_id=33)
         status4, _ = _rpc(server.port, server.token, request_id=34, with_token=False)
-        if status1 != 200 or status2 != 200 or status4 != 401:
+        # Gate rejection (0.1.7): object.reflect with allowReflection=false
+        # must leave an audit record carrying the gate name.
+        status5, _ = _rpc(
+            server.port, server.token, method="object.reflect",
+            params={"target": "NoSuchTarget"}, request_id=35,
+        )
+        if status1 != 200 or status2 != 200 or status4 != 401 or status5 != 403:
             failures.append(
-                "reqlog: statuses=%r" % [status1, status2, status3, status4]
+                "reqlog: statuses=%r" % [status1, status2, status3, status4, status5]
             )
         # The 401 rejection response is written to the socket before the server
         # thread appends its audit record, so poll briefly instead of reading once.
@@ -419,20 +428,20 @@ def check_request_log(failures):
             except OSError:
                 raw = ""
             records = [json.loads(line) for line in raw.splitlines() if line.strip()]
-            if len(records) >= 4:
+            if len(records) >= 5:
                 break
             time.sleep(0.02)
-        if len(records) != 4:
-            failures.append("reqlog: records=%d, expected 4" % len(records))
+        if len(records) != 5:
+            failures.append("reqlog: records=%d, expected 5" % len(records))
             return
         expected_keys = {
             "ts", "requestId", "method", "ok", "errorCode", "httpStatus",
-            "durationMs", "queuedMs", "origin", "stage",
+            "durationMs", "queuedMs", "origin", "stage", "gate",
         }
         for index, record in enumerate(records):
             if set(record) != expected_keys:
                 failures.append("reqlog[%d]: keys=%r" % (index, sorted(record)))
-        first, second, third, fourth = records
+        first, second, third, fourth, fifth = records
         if first.get("ok") is not True or first.get("errorCode") is not None:
             failures.append("reqlog: success record=%r" % first)
         if first.get("httpStatus") != 200 or first.get("queuedMs") != 0:
@@ -451,6 +460,12 @@ def check_request_log(failures):
             failures.append("reqlog: rejection record=%r" % fourth)
         if fourth.get("origin") != "caller" or fourth.get("stage") != "http":
             failures.append("reqlog: rejection origin/stage=%r" % fourth)
+        if first.get("gate") is not None:
+            failures.append("reqlog: success gate=%r, expected None" % first.get("gate"))
+        if fifth.get("ok") is not False or fifth.get("errorCode") != "PERMISSION_DENIED":
+            failures.append("reqlog: gate-rejection record=%r" % fifth)
+        if fifth.get("gate") != "bridge.allowReflection":
+            failures.append("reqlog: gate-rejection gate=%r" % fifth.get("gate"))
         for banned in ("SECRET_CODE_MARKER", server.token, '"params"', '"message"', '"code"'):
             if banned in raw:
                 failures.append("reqlog: banned content leaked: %r" % banned[:24])
@@ -464,11 +479,18 @@ def check_request_log(failures):
                 return
             for index in range(3):
                 _rpc(server.port, server.token, request_id=40 + index)
+            # The response is written before the server thread appends its
+            # audit record; poll for the rotated file instead of reading once.
+            rotate_deadline = time.monotonic() + 5.0
+            while time.monotonic() < rotate_deadline:
+                if os.path.isfile(log_path + ".1"):
+                    break
+                time.sleep(0.02)
             if not os.path.isfile(log_path + ".1"):
                 failures.append("reqlog: rotation file .1 missing")
         finally:
             server_mod._RPC_LOG_MAX_BYTES = original_max
-        print("REQUEST_LOG records=4 keys=10 sanitized=ok rotation=ok")
+        print("REQUEST_LOG records=5 keys=11 sanitized=ok gate-audit=ok rotation=ok")
     finally:
         server.stop()
         rpc.HANDLERS.pop("test.logprobe", None)

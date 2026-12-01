@@ -9,7 +9,7 @@ import json
 import os
 from pathlib import Path
 
-PLUGIN_VERSION = "0.1.6"
+PLUGIN_VERSION = "0.1.7"
 BRIDGE_PROTOCOL = 1
 
 DEFAULT_PORT = 18778
@@ -76,6 +76,7 @@ class Settings(object):
         "allow_write",
         "allow_exec",
         "allow_console",
+        "allow_reflection",
         "console_allowlist",
         "max_queue_size",
         "request_timeout_ms",
@@ -94,6 +95,7 @@ class Settings(object):
         allow_write=False,
         allow_exec=False,
         allow_console=False,
+        allow_reflection=False,
         console_allowlist=DEFAULT_CONSOLE_ALLOWLIST,
         max_queue_size=DEFAULT_MAX_QUEUE_SIZE,
         request_timeout_ms=DEFAULT_REQUEST_TIMEOUT_MS,
@@ -109,6 +111,11 @@ class Settings(object):
         self.allow_write = bool(allow_write)
         self.allow_exec = bool(allow_exec)
         self.allow_console = bool(allow_console)
+        # Generic UE reflection (object.call / object.reflect) can crash the
+        # editor on UE 5.7: a bad class name or a transient UObject return can
+        # corrupt C++ state and surface as a delayed access violation that
+        # Python cannot catch.  Keep it off unless explicitly opted in.
+        self.allow_reflection = bool(allow_reflection)
         self.console_allowlist = tuple(console_allowlist)
         self.max_queue_size = max_queue_size
         self.request_timeout_ms = request_timeout_ms
@@ -156,6 +163,9 @@ class Settings(object):
         )
         allow_console = _as_bool(
             pick("allowConsole", "UEMCP_BRIDGE_ALLOW_CONSOLE", False), False
+        )
+        allow_reflection = _as_bool(
+            pick("allowReflection", "UEMCP_BRIDGE_ALLOW_REFLECTION", False), False
         )
 
         allowlist = data.get("consoleAllowlist", DEFAULT_CONSOLE_ALLOWLIST)
@@ -235,6 +245,7 @@ class Settings(object):
             allow_write=allow_write,
             allow_exec=allow_exec,
             allow_console=allow_console,
+            allow_reflection=allow_reflection,
             console_allowlist=allowlist,
             max_queue_size=max_queue_size,
             request_timeout_ms=request_timeout_ms,
@@ -258,6 +269,7 @@ class Settings(object):
             "write": self.allow_write,
             "exec": self.allow_exec,
             "console": self.allow_console,
+            "reflection": self.allow_reflection,
             "destructive": False,
             "source": self.source,
             "envOverrides": list(self.env_overrides),

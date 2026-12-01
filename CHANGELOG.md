@@ -4,6 +4,22 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.7] - 2026-12-01
+
+### Added
+
+- Reflection safety gate (project feedback 2026-12, Datengxia UE 5.7 editor crashes): `allowReflection` defaults to **false** (`settings.py`, env `UEMCP_BRIDGE_ALLOW_REFLECTION` / project JSON `allowReflection` opt-in). `object.call` / `object.reflect` are rejected at the rpc gate with `PERMISSION_DENIED` + `gate=bridge.allowReflection` when disabled. Callers relying on generic reflection must opt in explicitly after upgrading.
+- Permanent transient-UObject blacklist in `handlers/objects.py` (`get_static_mesh_description`, `create_static_mesh_description`): blocked even with `allowReflection=true` (`reason=transient_uobject`, `matchedRule=transient:<name>`), closing the delayed access-violation crash path.
+- Policy transparency: `policy_snapshot` gains `reflection` (8 keys); `editor.status` `policies` section gains `disabledByPolicy` (method + gate reason list); the TS `ue_editor_status` tool passes bridge-side `reflection` / `disabledByPolicy` through while keeping the server-side policy override (B2).
+- Gate-rejection audit trail: request-level JSONL log gains a `gate` field (11 keys), still excluding params / source / token.
+- Marketplace plugin icon: `UEMCPBridge/Resources/Icon128.png` (+ 1328 master), 3D owl-on-glass-cube mascot.
+- New offline self-check `Tests/test_reflection_gate.py` (21 total).
+
+### Changed
+
+- Version bump 0.1.6 → 0.1.7: `settings.PLUGIN_VERSION`, `.uplugin VersionName`, plugin README title, `SERVER_VERSION`, `packages/server/package.json`.
+- Self-check hardening: `test_uplugin_metadata` skips the EngineVersion-absent assertion on stamped release copies; `test_bridge_fixes` rotation assertion polls instead of reading once.
+
 ## [0.1.6] - 2026-11-18
 
 ### Changed

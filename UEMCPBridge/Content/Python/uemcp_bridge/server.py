@@ -512,6 +512,9 @@ class _RequestHandler(BaseHTTPRequestHandler):
                 "queuedMs": meta.get("queuedMs") if isinstance(meta, dict) else None,
                 "origin": details.get("origin"),
                 "stage": details.get("stage"),
+                # Gate name for policy rejections (audit trail, feedback
+                # 2026-12): short identifier only, never params or secrets.
+                "gate": str(details.get("gate"))[:64] if details.get("gate") else None,
             }
             line = json.dumps(record, ensure_ascii=False)
             _log("rpc_request %s" % line)

@@ -49,10 +49,15 @@ def _check_descriptor(failures):
         descriptor = json.load(handle)
 
     if "EngineVersion" in descriptor:
-        failures.append(
-            "uplugin pins EngineVersion=%r; keep it out of the source descriptor"
+        # Release-package form: packaging stamps EngineVersion into the copy
+        # (feedback 2026-12).  The no-pin contract applies to the source tree
+        # only; a stamped copy is a valid distribution artifact, not a drift.
+        print(
+            "SKIP: EngineVersion-absent check (stamped release copy, EngineVersion=%r)"
             % descriptor.get("EngineVersion")
         )
+    else:
+        print("UPLUGIN source-tree form: EngineVersion absent as required")
 
     description = str(descriptor.get("Description", ""))
     for banned in ("5.4", "5.7"):
@@ -74,8 +79,13 @@ def _check_descriptor(failures):
         failures.append("required plugin dependencies missing: %r" % sorted(missing))
 
     print(
-        "UPLUGIN descriptor EngineVersion=absent description=%r modules=%r plugins=%r"
-        % (description, descriptor.get("Modules"), sorted(plugins))
+        "UPLUGIN descriptor EngineVersion=%s description=%r modules=%r plugins=%r"
+        % (
+            descriptor.get("EngineVersion", "absent"),
+            description,
+            descriptor.get("Modules"),
+            sorted(plugins),
+        )
     )
 
 

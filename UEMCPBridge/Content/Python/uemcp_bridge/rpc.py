@@ -93,6 +93,48 @@ def enforce_gates(server, method, params):
             "Python execution is disabled (allowExec=false)",
             {"gate": "bridge.allowExec"},
         )
+    # ``object.call``/``object.reflect`` invoke arbitrary UE reflection from
+    # Python.  On UE 5.7 a bad class path or a transient UObject return can
+    # corrupt C++ state and crash the editor with a delayed access violation
+    # that Python cannot catch.  Gate both behind an explicit opt-in so an
+    # accidental reflection call can never take down the editor again.
+    if method in ("object.call", "object.reflect") and not server.settings.allow_reflection:
+        raise RpcError(
+            "PERMISSION_DENIED",
+            "Generic UE reflection is disabled (allowReflection=false); it can "
+            "crash the editor on UE 5.7. Enable it only for deliberate diagnostics.",
+            {"gate": "bridge.allowReflection", "method": method},
+        )
+
+
+def policy_disabled_methods(settings):
+    """List RPC methods blocked by the current policy, with the gate reason.
+
+    Policy transparency (project feedback 2026-12): callers must be able to
+    see the whole boundary in one read instead of probing gates by trial and
+    error.  Pure data, no unreal access; used by ``editor.status``.
+    """
+    disabled = []
+    if not settings.allow_write:
+        for method in sorted(WRITE_METHODS):
+            disabled.append({"method": method, "gate": "bridge.allowWrite"})
+        for method in sorted(WRITE_ACTIONS):
+            disabled.append(
+                {
+                    "method": method,
+                    "gate": "bridge.allowWrite",
+                    "actions": sorted(WRITE_ACTIONS[method]),
+                }
+            )
+    if not settings.allow_console:
+        disabled.append({"method": "console.command", "gate": "bridge.allowConsole"})
+    if not settings.allow_exec:
+        disabled.append({"method": "python.exec", "gate": "bridge.allowExec"})
+    if not settings.allow_reflection:
+        for method in ("object.call", "object.reflect"):
+            if not any(item["method"] == method for item in disabled):
+                disabled.append({"method": method, "gate": "bridge.allowReflection"})
+    return disabled
 
 
 _MAX_TRACEBACK_CHARS = 8000
