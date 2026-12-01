@@ -137,6 +137,12 @@ export function summarizeArgs(
       summary.waitReadyMs = args.waitReadyMs;
       summary.simulate = args.simulate === true;
       break;
+    case "ue_umg_control":
+      summary.action = args.action;
+      if (args.assetPath !== undefined) summary.assetPath = args.assetPath;
+      if (args.name !== undefined) summary.name = args.name;
+      if (args.packagePath !== undefined) summary.packagePath = args.packagePath;
+      break;
     case "ue_viewport_capture":
       summary.target = args.target;
       summary.returnMode = args.returnMode;

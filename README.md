@@ -26,7 +26,7 @@ UEMCP 是**客户端无关**的 Unreal Engine 5.4/5.7 编辑器 MCP（Model Cont
 
 ---
 
-### 特性（15 个工具）
+### 特性（16 个工具）
 
 | 工具 | 用途 | 默认可见 |
 |---|---|---|
@@ -39,9 +39,10 @@ UEMCP 是**客户端无关**的 Unreal Engine 5.4/5.7 编辑器 MCP（Model Cont
 | `ue_viewport_capture` | 截取关卡视口或 PIE 画面（PNG/JPEG）；`activateWindow`（**默认 false**，不传则不置前）开启后置前并校验前台，失败**立即** `EDITOR_UNSAFE_STATE` 而非干等超时；返回**绝对路径** + `sha256` + `stats`（可自判空图） | 是 |
 | `ue_blueprint` | 查询蓝图结构（父类/生成类/类型/命名图）；触发编译（变量与节点数受引擎限制，见已知限制） | 是 |
 | `ue_pie_control` | 启停 PIE：`start`/`stop`/`restart`/`status`，可选 `simulate`；**不再需要 `--allow-exec`**（写动作走 `allowWrite`） | 是（只读下仅 `status`） |
+| `ue_umg_control` | UMG WidgetBlueprint 资产级生命周期：`list`/`describe`/`create`/`delete`/`compile`/`save`；widget-tree 节点编辑返回 `CAPABILITY_UNAVAILABLE`（引擎 Python 不暴露，P2 C++） | 是（只读下仅 `list`/`describe`） |
 | `ue_policy_explain` | 列出每个工具在当前策略下是否可见及原因（`server.policy` / `--allow-console` / `--allow-exec`） | 是 |
-| `ue_reflect` | 反射任意对象/关卡 Actor 上**可调用的函数清单**（名字、参数个数），替代「grep 源码才知道有哪些命令」 | 是 |
-| `ue_call_function` | **按名调用任意 `BlueprintCallable` 函数**，JSON 传参；有返回值直接回，`void` 返回 `returnedVoid:true` 并可用 `captureLog:true` 拿调用窗口日志（`logLines`）；通用能力，不需要使用者改自己的框架 | standard 起（需 Bridge `allowWrite`） |
+| `ue_reflect` | 反射任意对象/关卡 Actor 上**可调用的函数清单**（名字、参数个数），替代「grep 源码才知道有哪些命令」（0.1.7 起 Bridge `allowReflection` 默认关） | 是 |
+| `ue_call_function` | **按名调用任意 `BlueprintCallable` 函数**，JSON 传参；有返回值直接回，`void` 返回 `returnedVoid:true` 并可用 `captureLog:true` 拿调用窗口日志（`logLines`）；通用能力，不需要使用者改自己的框架（0.1.7 起另需 Bridge `allowReflection`） | standard 起（需 Bridge `allowWrite`） |
 | `ue_log_query` | 按正则/级别/时间窗检索编辑器日志，返回命中行与行号；只能读本工程 `Saved/Logs/`。级别规则：显式 `: Error:`/`: Warning:` 等段优先，`LogXxx:` 隐式行视为 `Log`，无法判定则 `level=null`（不计入 levels 过滤，带 `unclassified` 计数） | 是 |
 | `ue_console_command` | 执行控制台命令（白名单限制） | **默认隐藏** |
 | `ue_python_exec` | 在编辑器游戏线程执行 Python（无沙箱） | **默认隐藏** |
@@ -268,7 +269,7 @@ UE 侧自检（无需引擎的 20 个脚本 + 需引擎的 4 个）见 [UEMCPBri
 ├─ UEMCPBridge/        # UE 5.4/5.7 纯 Python 插件（桥接 + 自测脚本）
 ├─ uemcp/              # MCP Server（pnpm workspace：packages/shared + packages/server）
 │  ├─ packages/shared/ # 工具名、zod Schema、错误码（@uemcp/shared）
-│  ├─ packages/server/ # CLI、传输、发现、策略、审计、15 工具（@uemcp/server）
+│  ├─ packages/server/ # CLI、传输、发现、策略、审计、16 工具（@uemcp/server）
 │  ├─ scripts/         # smoke.mjs、mock-bridge.mjs、start/stop-server.ps1
 │  └─ tests/           # node --test 单测与黑盒
 ├─ LICENSE             # MIT
@@ -327,7 +328,7 @@ UEMCP is a **client-agnostic** MCP (Model Context Protocol) service for the Unre
 
 ---
 
-### Features (15 tools)
+### Features (16 tools)
 
 | Tool | What it does | Visible by default |
 |---|---|---|
@@ -340,9 +341,10 @@ UEMCP is a **client-agnostic** MCP (Model Context Protocol) service for the Unre
 | `ue_viewport_capture` | Capture the level viewport or the PIE frame (PNG/JPEG); `activateWindow` (**default false** — no activation unless requested) restores and verifies the foreground window and fails **fast** with `EDITOR_UNSAFE_STATE` instead of waiting for the timeout; the result carries an **absolute path** + `sha256` + `stats` (self-detect blank frames) | Yes |
 | `ue_blueprint` | Inspect Blueprint structure (parent class, generated class, type, named graphs); trigger a compile (variables and node counts are engine-limited, see known limitations) | Yes |
 | `ue_pie_control` | Control Play-In-Editor: `start` / `stop` / `restart` / `status`, optional `simulate`; **no longer needs `--allow-exec`** (write actions use `allowWrite`) | Yes (read-only: `status` only) |
+| `ue_umg_control` | UMG WidgetBlueprint asset lifecycle: `list` / `describe` / `create` / `delete` / `compile` / `save`; widget-tree node editing returns `CAPABILITY_UNAVAILABLE` (not exposed to engine Python, P2 C++) | Yes (read-only: `list` / `describe` only) |
 | `ue_policy_explain` | List every tool's visibility under the current policy and why (`server.policy` / `--allow-console` / `--allow-exec`) | Yes |
-| `ue_reflect` | Reflect the **callable functions** exposed by any object or level actor (names, parameter counts) — replaces "grep the source to find out which commands exist" | Yes |
-| `ue_call_function` | **Call any `BlueprintCallable` function by name** with JSON arguments; non-void functions return their return value, `void` functions return `returnedVoid:true` and accept `captureLog:true` to also receive the in-call log window (`logLines`). Generic: requires no change to your own framework | standard and above (needs bridge `allowWrite`) |
+| `ue_reflect` | Reflect the **callable functions** exposed by any object or level actor (names, parameter counts) — replaces "grep the source to find out which commands exist" (bridge `allowReflection` default off since 0.1.7) | Yes |
+| `ue_call_function` | **Call any `BlueprintCallable` function by name** with JSON arguments; non-void functions return their return value, `void` functions return `returnedVoid:true` and accept `captureLog:true` to also receive the in-call log window (`logLines`). Generic: requires no change to your own framework (also needs bridge `allowReflection` since 0.1.7) | standard and above (needs bridge `allowWrite`) |
 | `ue_log_query` | Search the editor log by regex / level / time window and return matched lines with line numbers; restricted to this project's `Saved/Logs/`. Level rule: explicit `: Error:` / `: Warning:` segments win, implicit `LogXxx:` lines count as `Log`, otherwise `level=null` (excluded from `levels` filtering; reported via `unclassified`) | Yes |
 | `ue_console_command` | Run console commands (allowlist-restricted) | **Hidden** |
 | `ue_python_exec` | Run Python on the editor game thread (no sandbox) | **Hidden** |
@@ -569,7 +571,7 @@ UE-side self-checks (20 scripts that need no engine, plus 4 that require one) ar
 ├─ UEMCPBridge/        # UE 5.4/5.7 pure-Python plugin (bridge + self-tests)
 ├─ uemcp/              # MCP server (pnpm workspace: packages/shared + packages/server)
 │  ├─ packages/shared/ # tool names, zod schemas, error codes (@uemcp/shared)
-│  ├─ packages/server/ # CLI, transports, discovery, policy, audit, 15 tools (@uemcp/server)
+│  ├─ packages/server/ # CLI, transports, discovery, policy, audit, 16 tools (@uemcp/server)
 │  ├─ scripts/         # smoke.mjs, mock-bridge.mjs, start/stop-server.ps1
 │  └─ tests/           # node --test unit and black-box tests
 ├─ LICENSE             # MIT

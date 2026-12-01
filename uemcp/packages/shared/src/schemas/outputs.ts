@@ -292,6 +292,39 @@ const PieControlData = looseObject({
 
 export const PieControlOutput = outputUnion(PieControlData);
 
+// ---------- ue_umg_control（§umg.control；data 形态与 Bridge 契约对齐） ----------
+
+const UmgControlData = looseObject({
+  action: z
+    .enum([
+      "list",
+      "describe",
+      "create",
+      "delete",
+      "compile",
+      "save",
+      "add_widget",
+      "remove_widget",
+      "set_root",
+      "set_widget_property",
+    ])
+    .optional(),
+  total: z.number().optional(),
+  returned: z.number().optional(),
+  truncated: z.boolean().optional(),
+  widgets: z.array(looseObject({})).optional(),
+  path: z.string().optional(),
+  name: z.string().optional(),
+  packageName: z.string().optional(),
+  className: z.string().optional(),
+  generatedClass: z.string().nullable().optional(),
+  deleted: z.boolean().optional(),
+  compiled: z.boolean().optional(),
+  saved: z.boolean().optional(),
+});
+
+export const UmgControlOutput = outputUnion(UmgControlData);
+
 // ---------- ue_policy_explain（纯服务端信息，data 为可见性矩阵 + bridge 状态） ----------
 
 const PolicyExplainData = looseObject({
@@ -394,6 +427,7 @@ export const TOOL_OUTPUT_DATA_SCHEMAS: Record<ToolName, z.ZodTypeAny> = {
   ue_python_exec: PythonExecData,
   ue_blueprint: BlueprintData,
   ue_pie_control: PieControlData,
+  ue_umg_control: UmgControlData,
   ue_policy_explain: PolicyExplainData,
   ue_reflect: ReflectData,
   ue_call_function: CallFunctionData,

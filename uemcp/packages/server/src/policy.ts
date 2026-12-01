@@ -7,6 +7,7 @@ import {
   READ_ONLY_LEVEL_ACTIONS,
   READ_ONLY_MATERIAL_ACTIONS,
   READ_ONLY_PIE_ACTIONS,
+  READ_ONLY_UMG_ACTIONS,
 } from "@uemcp/shared";
 
 export interface PolicyState {
@@ -32,6 +33,8 @@ export function isToolVisible(tool: ToolName, p: PolicyState): boolean {
       return true; // P0/P1 混合工具恒注册（read-only 收窄 Schema）
     case "ue_pie_control":
       return true; // 恒注册（read-only 收窄为 status；写动作另有 policy/allowWrite 双门）
+    case "ue_umg_control":
+      return true; // 恒注册（read-only 收窄为 list/describe；写动作双门，同 pie）
     case "ue_policy_explain":
       return true; // 纯只读信息工具恒可见（无副作用、无 RPC）
     case "ue_reflect":
@@ -65,6 +68,8 @@ export function narrowedActions(
       return READ_ONLY_BLUEPRINT_ACTIONS;
     case "ue_pie_control":
       return READ_ONLY_PIE_ACTIONS;
+    case "ue_umg_control":
+      return READ_ONLY_UMG_ACTIONS;
     default:
       return undefined;
   }

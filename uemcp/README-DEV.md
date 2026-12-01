@@ -139,11 +139,11 @@ smoke 自行完成：临时 HOME → 启动 mock bridge（写 `~/.uemcp/bridge.j
 ## 6. 实现契约要点（与架构文档的对应）
 
 - **错误模型（§2.9）**：工具失败一律 HTTP 200 + `isError:true` + `structuredContent.error`（`content[0].text` 以 `"<CODE>: <message>"` 开头）；信封/未知工具 400 + `-32602 INVALID_PARAMS`；未知 method 404 + `-32601`；非法 JSON 400 + `-32700`；会话 404 + `-32001`。为此**未使用** SDK `registerTool`（其 zod 自动校验无法携带 structuredContent.error），改用低层 `setRequestHandler` 自控 tools/call 与 tools/list 路由（`src/mcp/registerTools.ts`）。
-- **策略（§5.0.3/§5.11/D12）**：注册全部 15 个工具（handler 内做策略门）；tools/list 按策略过滤（read-only=11、standard=13、full+双开关=15）；read-only 下 4 个混合工具（blueprint/level/material/pie）注册收窄 schema（zod 层拒绝写 action → INVALID_ARGUMENT；handler 二次校验 → PERMISSION_DENIED gate=server.policy）。
+- **策略（§5.0.3/§5.11/D12）**：注册全部 16 个工具（handler 内做策略门）；tools/list 按策略过滤（read-only=12、standard=14、full+双开关=16）；read-only 下 5 个混合工具（blueprint/level/material/pie/umg）注册收窄 schema（zod 层拒绝写 action → INVALID_ARGUMENT；handler 二次校验 → PERMISSION_DENIED gate=server.policy）。
 - **确认（§6.3/D11）**：delete/save_all/open 丢弃未保存内容 → elicitation 优先（未实测，见 §7），否则 `--allow-destructive`；console/exec 由各自开关兼作策略级确认（审计 confirmationMode=policy + confirmationSwitch）。
 - **发现（§2.4）**：--bridge-url > --project（bridges/<sha1-16>.json）> ~/.uemcp/bridge.json > 默认 18778；校验 schemaVersion/pid 存活/GET /health（app=uemcp-bridge、pid、startedAt 一致）；陈旧逐级跳过；调用失败自动重发现一次（token 轮换自愈）。--project 匹配的平台语义：Windows 大小写不敏感、POSIX 大小写敏感（复审 Minor-3）。
 - **viewport.capture 内联（§5.7 + 主管裁决）**：桥接仅返回文件路径；Server 读文件（同机）base64 编码，≤8 MiB 输出 image 内容块，超限/无路径/读失败降级 file + `IMAGE_TOO_LARGE_FOR_INLINE`；桥接若返回 `base64Data` 则优先（向前兼容）。
-- **审计（§6.5）**：`~/.uemcp/audit/YYYY-MM-DD.jsonl`（UEMCP_AUDIT_DIR 可覆盖，文件创建 mode 0600、目录 mode 0700）；**全部 15 工具记录**（0.1.5 第二批起含只读工具，主管裁决 B-3.7 统一覆盖）；python 仅 codeSha256/codeLength/mode——**永不记录源码**（审查 Major-3：已删除 --audit-python-source 开关，传旧参数报 Unknown option 并退出）；console 记全文；记录附桥接 origin/stage、policySnapshot（ts mode/source/allow* + bridge policies/rateLimit）、schemaVersion 与连接态构建身份（instanceId/buildHash/buildTime/sourcePath）；写失败不阻塞、连续第 3 次 stderr 显式告警（状态跃迁一次）且 `/health` 标 `auditDegraded:true`；保留 30 天为固定 RETENTION_DAYS（B-3.5 裁决，不可配置），启动清理过期文件；stdio 为单会话，审计记录不含 sessionId（仅 HTTP 传输有 Mcp-Session-Id）。
+- **审计（§6.5）**：`~/.uemcp/audit/YYYY-MM-DD.jsonl`（UEMCP_AUDIT_DIR 可覆盖，文件创建 mode 0600、目录 mode 0700）；**全部 16 工具记录**（0.1.5 第二批起含只读工具，主管裁决 B-3.7 统一覆盖）；python 仅 codeSha256/codeLength/mode——**永不记录源码**（审查 Major-3：已删除 --audit-python-source 开关，传旧参数报 Unknown option 并退出）；console 记全文；记录附桥接 origin/stage、policySnapshot（ts mode/source/allow* + bridge policies/rateLimit）、schemaVersion 与连接态构建身份（instanceId/buildHash/buildTime/sourcePath）；写失败不阻塞、连续第 3 次 stderr 显式告警（状态跃迁一次）且 `/health` 标 `auditDegraded:true`；保留 30 天为固定 RETENTION_DAYS（B-3.5 裁决，不可配置），启动清理过期文件；stdio 为单会话，审计记录不含 sessionId（仅 HTTP 传输有 Mcp-Session-Id）。
 - **速率限制（§6.7，审查 Major-6）**：HTTP 层每会话令牌桶 20 req/s、突发 40；超限协议层 429 + `-32012 RATE_LIMITED`（无 result）；stdio 不适用；会话结束清桶。
 - **桥接重试（审查 Major-4）**：`bridge.call` 仅对显式 `retriable:true` 的只读/幂等方法（status/actor.query/asset.search/viewport.capture/只读 action）在 BRIDGE_UNAVAILABLE 时自动重发现重试一次；写方法（actor.edit/level 写 action/material set/blueprint compile/console/python）不自动重试，直接返回可重试错误并提示确认后重发。HTTP 401（token 被拒）按 BRIDGE_UNAVAILABLE 处理以触发重发现。
 - **工具级超时（审查 Major-1）**：`ToolDef.timeoutMs` 已消费（blueprint 60s / viewport.capture 20s——第二批对齐 shared 侧 timeoutMs 上限，且桥接 `capabilities.pixelStreaming=false` 时直接 CAPTURE_FAILED gate=server.capability.pixelStreaming 不转发 / 其余 30s / python.exec 用户 timeoutMs 与 30s 取大），client 统一 clamp 上限 120s（§2.6）。
@@ -165,7 +165,7 @@ uemcp/packages/server/package.json  tsconfig.json  tsup.config.ts
   src/mcp/{buildServer,registerTools,annotations}.ts
   src/transports/{http,stdio}.ts
   src/bridge/{discovery,client,watchdog}.ts
-  src/tools/*.ts（common + 15 工具 + index）
+  src/tools/*.ts（common + 16 工具 + index）
 ```
 
 ## 8. 未覆盖项 / 风险 / 待架构确认

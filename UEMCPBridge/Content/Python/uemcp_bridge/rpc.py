@@ -25,6 +25,7 @@ from .handlers import (
     pie,
     python_exec,
     status,
+    umg,
 )
 from .handlers import viewport as viewport_handler
 
@@ -37,6 +38,7 @@ WRITE_ACTIONS = {
     "material.params": {"set", "create_instance"},
     "blueprint.query": {"compile"},
     "pie.control": {"start", "stop", "restart"},
+    "umg.control": {"create", "delete", "compile", "save"},
 }
 
 
@@ -62,6 +64,7 @@ HANDLERS = {
     "python.exec": python_exec.handle,
     "blueprint.query": blueprints.handle,
     "pie.control": pie.handle,
+    "umg.control": umg.handle,
     "object.reflect": objects.handle_reflect,
     "object.call": objects.handle_call,
     "log.query": logs.handle,

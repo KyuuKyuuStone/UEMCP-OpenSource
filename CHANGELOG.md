@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 - Permanent transient-UObject blacklist in `handlers/objects.py` (`get_static_mesh_description`, `create_static_mesh_description`): blocked even with `allowReflection=true` (`reason=transient_uobject`, `matchedRule=transient:<name>`), closing the delayed access-violation crash path.
 - Policy transparency: `policy_snapshot` gains `reflection` (8 keys); `editor.status` `policies` section gains `disabledByPolicy` (method + gate reason list); the TS `ue_editor_status` tool passes bridge-side `reflection` / `disabledByPolicy` through while keeping the server-side policy override (B2).
 - Gate-rejection audit trail: request-level JSONL log gains a `gate` field (11 keys), still excluding params / source / token.
+- UMG tool `ue_umg_control` / `umg.control` (17 RPC methods, 16 MCP tools): WidgetBlueprint asset lifecycle `list` / `describe` / `create` / `delete` / `compile` / `save`, probe-verified on UE 5.7.4. Write actions gated by `allowWrite`; read-only policy narrows to `list`/`describe`. Widget-tree node editing (`add_widget` etc.) returns `CAPABILITY_UNAVAILABLE` (`umgTreeEdit`) — `widget_tree` / `parent_class` are not exposed to engine Python (live probe evidence); same P2 C++ boundary as blueprint node editing.
 - Marketplace plugin icon: `UEMCPBridge/Resources/Icon128.png` (+ 1328 master), 3D owl-on-glass-cube mascot.
 - New offline self-check `Tests/test_reflection_gate.py` (21 total).
 

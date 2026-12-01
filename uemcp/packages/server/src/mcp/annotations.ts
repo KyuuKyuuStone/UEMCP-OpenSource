@@ -43,6 +43,10 @@ export function toolAnnotations(tool: ToolName, mode: PolicyMode): ToolAnnotatio
       return ro
         ? { title: "Blueprint Query", readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false }
         : { title: "Blueprint Query / Compile", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
+    case "ue_umg_control":
+      return ro
+        ? { title: "UMG Widget Blueprints (read-only actions)", readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false }
+        : { title: "UMG Widget Blueprint Control", readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false };
     case "ue_pie_control":
       // 契约（2026-10-30）：readOnlyHint=false / destructiveHint=false / idempotentHint=false；
       // read-only 下仅剩 status，与混合工具口径一致 readOnlyHint=true。
