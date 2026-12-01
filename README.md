@@ -271,22 +271,18 @@ UE 侧自检（无需引擎的 20 个脚本 + 需引擎的 4 个）见 [UEMCPBri
 │  ├─ packages/server/ # CLI、传输、发现、策略、审计、15 工具（@uemcp/server）
 │  ├─ scripts/         # smoke.mjs、mock-bridge.mjs、start/stop-server.ps1
 │  └─ tests/           # node --test 单测与黑盒
-├─ docs/               # 架构设计 v0.2.0、裁决记录、测试计划与报告、代码审查报告
 ├─ LICENSE             # MIT
 └─ HANDOFF.md          # 接手者指南（含完整快速开始与发布清单）
 ```
 
 ### 文档索引
 
+> 旧 `docs/` 中文文档（架构设计 v0.2.0、路线图、裁决补充、测试计划/报告、代码审查报告）已于 0.1.7 清理退役；现行契约以 `UEMCPBridge/README.md`、`uemcp/README-DEV.md` 与 `CHANGELOG.md` 为准，历史取证见 `feedback-review/`。
+
 | 文档 | 内容 |
 |---|---|
-| [docs/UEMCP-架构设计.md](docs/UEMCP-架构设计.md) | 架构基线 v0.2.0：端口/发现/错误模型/安全模型 + MVP 10 工具 Schema（现共 15 工具，0.1.1–0.1.5 新增 5 个以 `uemcp/packages/shared/src/toolNames.ts` 为准） |
-| [docs/UEMCP-路线图.md](docs/UEMCP-路线图.md) | 路线图：已做 / 在做 / 计划 / 明确不做（每条含原因与替代方案） |
-| [docs/UEMCP-架构裁决补充.md](docs/UEMCP-架构裁决补充.md) | 7 项关键决策记录（错误码表/确认流/端口策略等） |
 | [uemcp/README-DEV.md](uemcp/README-DEV.md) | 开发者文档：构建/运行/部署/自测/实现契约/已知限制 |
 | [UEMCPBridge/README.md](UEMCPBridge/README.md) | UE 侧：安装/配置/安全/RPC 方法表/自测 |
-| [docs/UEMCP-测试执行报告.md](docs/UEMCP-测试执行报告.md) | 实测结论与覆盖范围 |
-| [docs/UEMCP-代码审查报告.md](docs/UEMCP-代码审查报告.md) | 两轮审查记录 |
 | [HANDOFF.md](HANDOFF.md) | 接手者指南（项目状态/已知限制/发布清单/待办） |
 
 ### 常见使用坑（升级与排错必读）
@@ -576,22 +572,18 @@ UE-side self-checks (20 scripts that need no engine, plus 4 that require one) ar
 │  ├─ packages/server/ # CLI, transports, discovery, policy, audit, 15 tools (@uemcp/server)
 │  ├─ scripts/         # smoke.mjs, mock-bridge.mjs, start/stop-server.ps1
 │  └─ tests/           # node --test unit and black-box tests
-├─ docs/               # architecture v0.2.0, decisions, test plan and report, code review
 ├─ LICENSE             # MIT
 └─ HANDOFF.md          # maintainer guide (quick start and release checklist)
 ```
 
 ### Documentation
 
+> The legacy CN `docs/` set (architecture v0.2.0, roadmap, decisions, test plan/report, code review) was retired in 0.1.7; current contracts live in `UEMCPBridge/README.md`, `uemcp/README-DEV.md` and `CHANGELOG.md`, with historical evidence under `feedback-review/`.
+
 | Document | Contents |
 |---|---|
-| [docs/UEMCP-架构设计.md](docs/UEMCP-架构设计.md) | Architecture baseline v0.2.0: ports, discovery, error model, schemas for the 10 MVP tools, security model (the server now ships 15 tools — see `shared/src/toolNames.ts` for the five added since) |
-| [docs/UEMCP-路线图.md](docs/UEMCP-路线图.md) | Roadmap: done / in progress / planned / explicitly out of scope (each with a reason and an alternative) |
-| [docs/UEMCP-架构裁决补充.md](docs/UEMCP-架构裁决补充.md) | Seven key decisions (error-code table, confirmation flow, port policy, …) |
 | [uemcp/README-DEV.md](uemcp/README-DEV.md) | Developer guide: build, run, deploy, self-tests, implementation contracts, known limitations |
 | [UEMCPBridge/README.md](UEMCPBridge/README.md) | UE side: install, configuration, security, RPC method table, self-tests |
-| [docs/UEMCP-测试执行报告.md](docs/UEMCP-测试执行报告.md) | Test results and coverage |
-| [docs/UEMCP-代码审查报告.md](docs/UEMCP-代码审查报告.md) | Two rounds of code review |
 | [HANDOFF.md](HANDOFF.md) | Maintainer guide (status, known limitations, release checklist, TODO) |
 
 ### Common pitfalls (must-read before upgrading)
