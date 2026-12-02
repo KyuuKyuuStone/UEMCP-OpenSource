@@ -20,6 +20,8 @@
 
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "Slate/SceneViewport.h"
+#include "Widgets/SViewport.h"
 #include "GameFramework/Actor.h"
 #include "Components/SceneComponent.h"
 #include "Blueprint/UserWidget.h"
@@ -246,29 +248,60 @@ bool UUEMCPRuntimeLibrary::CompileWidgetBlueprint(const FString& BlueprintPath)
 }
 
 // ---------------------------------------------------------------------------
-// PIE viewport capture (real game backbuffer, not the editor level viewport)
+// PIE viewport capture.
+//
+// In-editor PIE composites the scene + UMG through Slate, so reading the raw
+// FViewport backbuffer yields a blank/white surface.  The correct surface is
+// the PIE viewport's Slate widget: FSlateApplication::TakeScreenshot renders
+// that widget (scene texture + game-layer/UMG overlay) exactly as displayed.
+// Fall back to ReadPixels only when the widget is unavailable.
 // ---------------------------------------------------------------------------
 
 bool UUEMCPRuntimeLibrary::CapturePIEViewport(const FString& FilePath, int32& OutWidth, int32& OutHeight)
 {
 	OutWidth = 0;
 	OutHeight = 0;
-	if (!GEngine || !GEngine->GameViewport || !GEngine->GameViewport->Viewport)
+	FViewport* Viewport = GEditor ? GEditor->GetPIEViewport() : nullptr;
+	if (!Viewport && GEngine && GEngine->GameViewport)
+	{
+		Viewport = GEngine->GameViewport->Viewport;
+	}
+	if (!Viewport)
 	{
 		return false;
 	}
-	FViewport* Viewport = GEngine->GameViewport->Viewport;
-	const FIntPoint Size = Viewport->GetSizeXY();
-	if (Size.X <= 0 || Size.Y <= 0)
-	{
-		return false;
-	}
+
 	TArray<FColor> Pixels;
-	if (!Viewport->ReadPixels(Pixels))
+	FIntPoint Size(0, 0);
+	bool bGotPixels = false;
+
+	// Preferred: render the PIE viewport's Slate widget (scene + UMG as shown).
+	if (Viewport->IsSlateViewport() && FSlateApplication::IsInitialized())
 	{
-		return false;
+		FSceneViewport* SceneViewport = static_cast<FSceneViewport*>(Viewport);
+		TSharedPtr<SViewport> Widget = SceneViewport->GetViewportWidget().Pin();
+		if (Widget.IsValid())
+		{
+			FIntVector ShotSize(0, 0, 0);
+			if (FSlateApplication::Get().TakeScreenshot(Widget.ToSharedRef(), Pixels, ShotSize))
+			{
+				Size = FIntPoint(ShotSize.X, ShotSize.Y);
+				bGotPixels = Size.X > 0 && Size.Y > 0 && Pixels.Num() == Size.X * Size.Y;
+			}
+		}
 	}
-	if (Pixels.Num() != Size.X * Size.Y)
+
+	// Fallback: raw backbuffer read (valid for standalone / new-window PIE).
+	if (!bGotPixels)
+	{
+		Size = Viewport->GetSizeXY();
+		if (Size.X <= 0 || Size.Y <= 0)
+		{
+			return false;
+		}
+		bGotPixels = Viewport->ReadPixels(Pixels) && Pixels.Num() == Size.X * Size.Y;
+	}
+	if (!bGotPixels)
 	{
 		return false;
 	}

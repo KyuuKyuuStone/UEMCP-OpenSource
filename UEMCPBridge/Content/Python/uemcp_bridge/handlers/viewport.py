@@ -554,10 +554,11 @@ def _capture_pie_native(target_path, width, height, image_format, return_mode,
     """Capture the real PIE backbuffer via the C++ helper (0.2.0 P0 fix).
 
     ``take_high_res_screenshot`` reads the editor level viewport and returns a
-    black frame for ``target=pie``; the C++ ``CapturePIEViewport`` reads
-    ``GEngine->GameViewport->Viewport->ReadPixels`` instead.  Returns a
-    ``HandlerResult`` on success, or ``None`` when the helper is unavailable /
-    fails so the caller can fall back to the legacy automation path.
+    black frame for ``target=pie``; the C++ ``CapturePIEViewport`` instead
+    screenshots the PIE viewport's Slate widget (scene + UMG as displayed).
+    Returns a ``HandlerResult`` on success, or ``None`` when the helper is
+    unavailable / fails so the caller can fall back to the legacy automation
+    path.
     """
     lib = runtime_lib()
     if lib is None or not hasattr(lib, "capture_pie_viewport"):
