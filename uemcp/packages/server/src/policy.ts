@@ -6,6 +6,7 @@ import {
   READ_ONLY_BLUEPRINT_ACTIONS,
   READ_ONLY_LEVEL_ACTIONS,
   READ_ONLY_MATERIAL_ACTIONS,
+  READ_ONLY_MATERIAL_GRAPH_ACTIONS,
   READ_ONLY_PIE_ACTIONS,
   READ_ONLY_UMG_ACTIONS,
 } from "@uemcp/shared";
@@ -29,6 +30,7 @@ export function isToolVisible(tool: ToolName, p: PolicyState): boolean {
       return true; // P0 恒可见
     case "ue_level_control":
     case "ue_material_params":
+    case "ue_material_graph":
     case "ue_blueprint":
       return true; // P0/P1 混合工具恒注册（read-only 收窄 Schema）
     case "ue_pie_control":
@@ -40,6 +42,7 @@ export function isToolVisible(tool: ToolName, p: PolicyState): boolean {
     case "ue_reflect":
     case "ue_log_query":
     case "ue_project_check":
+    case "ue_runtime_query":
       return true; // 通用只读原语恒可见
     case "ue_call_function":
     case "ue_input":
@@ -66,6 +69,8 @@ export function narrowedActions(
       return READ_ONLY_LEVEL_ACTIONS;
     case "ue_material_params":
       return READ_ONLY_MATERIAL_ACTIONS;
+    case "ue_material_graph":
+      return READ_ONLY_MATERIAL_GRAPH_ACTIONS;
     case "ue_blueprint":
       return READ_ONLY_BLUEPRINT_ACTIONS;
     case "ue_pie_control":

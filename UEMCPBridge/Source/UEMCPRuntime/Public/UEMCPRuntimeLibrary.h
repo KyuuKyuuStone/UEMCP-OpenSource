@@ -2,6 +2,8 @@
 
 #include "CoreMinimal.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
+#include "Materials/Material.h"
+#include "Materials/MaterialExpression.h"
 #include "UEMCPRuntimeLibrary.generated.h"
 
 /**
@@ -66,4 +68,50 @@ public:
 	/** Recompile a WidgetBlueprint after tree edits. */
 	UFUNCTION(BlueprintCallable, Category = "UEMCP|UMG")
 	static bool CompileWidgetBlueprint(const FString& BlueprintPath);
+
+	// ---- PIE viewport capture (reads the real game backbuffer) ----
+
+	/**
+	 * Capture the running PIE/game viewport backbuffer to a PNG file.
+	 * Returns false when no game viewport exists. OutWidth/OutHeight receive
+	 * the actual captured pixel size (the native backbuffer size).
+	 */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|Capture")
+	static bool CapturePIEViewport(const FString& FilePath, int32& OutWidth, int32& OutHeight);
+
+	// ---- PIE-aware runtime queries (read live PlayWorld state) ----
+
+	/** List actors in the running PIE world as "name:class:label:x,y,z" strings. */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|Runtime")
+	static TArray<FString> QueryRuntimeActors(const FString& ClassFilter);
+
+	/** Dump one runtime actor (by name) as transform + component lines. */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|Runtime")
+	static TArray<FString> GetRuntimeActorState(const FString& ActorName);
+
+	/** List live UUserWidget instances in the PIE world as "name:class:visibility". */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|Runtime")
+	static TArray<FString> ListRuntimeWidgets();
+
+	/** List the widget tree of a live UUserWidget (by name) as "name:class". */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|Runtime")
+	static TArray<FString> GetRuntimeWidgetTree(const FString& WidgetName);
+
+	// ---- Material graph introspection (reads protected Expressions) ----
+
+	/** List a material's nodes as "index:Class:Name" strings. */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|Material")
+	static TArray<FString> GetMaterialExpressions(UMaterial* Material);
+
+	/** Find a material expression by object name (nullptr when absent). */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|Material")
+	static UMaterialExpression* GetMaterialExpressionByName(UMaterial* Material, const FString& Name);
+
+	/** Input pin names of a material expression (e.g. TextureSample -> "UVs"). */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|Material")
+	static TArray<FString> GetExpressionInputPins(UMaterialExpression* Expression);
+
+	/** Output pin names of a material expression. */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|Material")
+	static TArray<FString> GetExpressionOutputPins(UMaterialExpression* Expression);
 };

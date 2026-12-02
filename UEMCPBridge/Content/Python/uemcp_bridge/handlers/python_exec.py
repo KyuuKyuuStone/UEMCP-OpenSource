@@ -3,6 +3,16 @@
 The gate check (``allowExec``) happens in ``rpc.py`` before the job is queued.
 Execution cannot be interrupted: the request timeout only bounds the HTTP
 wait, matching the architecture contract.
+
+Stdout reliability (0.2.0, Fighter2D feedback P0): UE's Python plugin routes
+the builtin ``print`` through its own output device, so a plain
+``contextlib.redirect_stdout`` frequently captures nothing for multi-line
+scripts.  To make capture deterministic we inject a ``print`` into the exec
+globals that writes straight into our buffer (name resolution finds it before
+the builtin), *and* keep the ``sys.stdout``/``sys.stderr`` redirect for code
+that writes through ``sys`` directly.  A ``resultExpression`` is still the
+most reliable way to return a value; when neither stdout nor a result is
+produced the response carries a hint instead of a silent empty string.
 """
 
 import contextlib
@@ -21,6 +31,30 @@ def _truncate(text):
     if len(text) <= _MAX_CAPTURE_CHARS:
         return text
     return text[:_MAX_CAPTURE_CHARS] + "\n...[truncated]"
+
+
+def _make_print(buffer):
+    """A ``print`` replacement that always lands in ``buffer``.
+
+    Mirrors the builtin signature (``sep``/``end``/``file``/``flush``) so user
+    code behaves identically; ``file`` is honoured when it is a real stream,
+    otherwise output goes to the capture buffer.
+    """
+
+    def _print(*args, **kwargs):
+        sep = kwargs.get("sep", " ")
+        end = kwargs.get("end", "\n")
+        target = kwargs.get("file", None)
+        text = sep.join(str(a) for a in args) + end
+        if target is not None and hasattr(target, "write"):
+            try:
+                target.write(text)
+                return
+            except Exception:
+                pass
+        buffer.write(text)
+
+    return _print
 
 
 def handle(server, params):
@@ -45,9 +79,19 @@ def handle(server, params):
         )
 
     unreal = get_unreal()
-    scope = {"__name__": "__uemcp__", "unreal": unreal}
     stdout = io.StringIO()
     stderr = io.StringIO()
+    # ``print`` is injected into the exec globals so capture does not depend on
+    # how UE wires sys.stdout.  ``uemcp`` exposes idempotent asset/material
+    # helpers for scene-building scripts (see helpers.py).
+    from .. import helpers as _helpers
+
+    scope = {
+        "__name__": "__uemcp__",
+        "unreal": unreal,
+        "print": _make_print(stdout),
+        "uemcp": _helpers,
+    }
     started = time.monotonic()
     value = None
 
@@ -61,6 +105,27 @@ def handle(server, params):
                     value = eval(
                         compile(result_expression, "<uemcp-result>", "eval"), scope
                     )
+    except SyntaxError as exc:
+        # eval mode only accepts a single expression; imports/statements must
+        # use exec.  Give an actionable message instead of a bare traceback.
+        hint = (
+            "mode='eval' accepts a single expression only (no import/assignment/"
+            "statements). Use mode='exec' for multi-line code, optionally with "
+            "resultExpression to return a value."
+            if mode == "eval"
+            else "Syntax error in submitted code."
+        )
+        detail = traceback.format_exc()
+        raise RpcError(
+            "PYTHON_ERROR",
+            "%s: %s" % (exc.__class__.__name__, exc.msg),
+            {
+                "traceback": _truncate(detail),
+                "origin": "caller",
+                "stage": "python.exec",
+                "hint": hint,
+            },
+        )
     except Exception:
         detail = traceback.format_exc()
         raise RpcError(
@@ -87,6 +152,14 @@ def handle(server, params):
     out_text = _truncate(stdout.getvalue()) if capture_output else ""
     err_text = _truncate(stderr.getvalue()) if capture_output else ""
 
+    warnings = []
+    if capture_output and not out_text and serialized is None and mode == "exec":
+        warnings.append(
+            "NO_OUTPUT: code produced no captured stdout and no result. "
+            "Pass resultExpression to return a value, or write diagnostics to a "
+            "file under Saved/ and read it back."
+        )
+
     return HandlerResult(
         {
             "mode": mode,
@@ -95,5 +168,6 @@ def handle(server, params):
             "stderr": err_text,
             "durationMs": duration_ms,
             "timedOut": False,
-        }
+        },
+        warnings,
     )

@@ -65,5 +65,11 @@ export function toolAnnotations(tool: ToolName, mode: PolicyMode): ToolAnnotatio
       return { title: "Inject PIE Input", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
     case "ue_project_check":
       return { title: "Pre-Packaging Check", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+    case "ue_runtime_query":
+      return { title: "Query PIE Runtime State", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+    case "ue_material_graph":
+      return ro
+        ? { title: "Material Graph (read-only actions)", readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false }
+        : { title: "Material Graph Introspection / Connect", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
   }
 }

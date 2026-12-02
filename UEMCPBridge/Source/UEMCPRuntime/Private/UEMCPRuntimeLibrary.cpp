@@ -18,6 +18,18 @@
 #include "Components/TextBlock.h"
 #include "Kismet2/KismetEditorUtilities.h"
 
+#include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
+#include "GameFramework/Actor.h"
+#include "Components/SceneComponent.h"
+#include "Blueprint/UserWidget.h"
+#include "Components/Widget.h"
+#include "UObject/UObjectIterator.h"
+#include "Misc/FileHelper.h"
+#include "IImageWrapper.h"
+#include "IImageWrapperModule.h"
+#include "Modules/ModuleManager.h"
+
 // ---------------------------------------------------------------------------
 // PIE control
 // ---------------------------------------------------------------------------
@@ -231,4 +243,269 @@ bool UUEMCPRuntimeLibrary::CompileWidgetBlueprint(const FString& BlueprintPath)
 	}
 	FKismetEditorUtilities::CompileBlueprint(WB);
 	return true;
+}
+
+// ---------------------------------------------------------------------------
+// PIE viewport capture (real game backbuffer, not the editor level viewport)
+// ---------------------------------------------------------------------------
+
+bool UUEMCPRuntimeLibrary::CapturePIEViewport(const FString& FilePath, int32& OutWidth, int32& OutHeight)
+{
+	OutWidth = 0;
+	OutHeight = 0;
+	if (!GEngine || !GEngine->GameViewport || !GEngine->GameViewport->Viewport)
+	{
+		return false;
+	}
+	FViewport* Viewport = GEngine->GameViewport->Viewport;
+	const FIntPoint Size = Viewport->GetSizeXY();
+	if (Size.X <= 0 || Size.Y <= 0)
+	{
+		return false;
+	}
+	TArray<FColor> Pixels;
+	if (!Viewport->ReadPixels(Pixels))
+	{
+		return false;
+	}
+	if (Pixels.Num() != Size.X * Size.Y)
+	{
+		return false;
+	}
+	// FColor is BGRA in memory; the PNG encoder expects RGBA.
+	TArray<uint8> Raw;
+	Raw.SetNumUninitialized(Pixels.Num() * 4);
+	for (int32 i = 0; i < Pixels.Num(); ++i)
+	{
+		const FColor& C = Pixels[i];
+		Raw[i * 4 + 0] = C.R;
+		Raw[i * 4 + 1] = C.G;
+		Raw[i * 4 + 2] = C.B;
+		Raw[i * 4 + 3] = C.A;
+	}
+	IImageWrapperModule& Module =
+		FModuleManager::LoadModuleChecked<IImageWrapperModule>(FName("ImageWrapper"));
+	TSharedPtr<IImageWrapper> Wrapper = Module.CreateImageWrapper(EImageFormat::PNG);
+	if (!Wrapper.IsValid())
+	{
+		return false;
+	}
+	if (!Wrapper->SetRaw(Raw.GetData(), Raw.Num(), Size.X, Size.Y, ERGBFormat::RGBA, 8))
+	{
+		return false;
+	}
+	const TArray64<uint8>& Compressed = Wrapper->GetCompressed(100);
+	if (!FFileHelper::SaveArrayToFile(Compressed, *FilePath))
+	{
+		return false;
+	}
+	OutWidth = Size.X;
+	OutHeight = Size.Y;
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+// PIE-aware runtime queries
+// ---------------------------------------------------------------------------
+
+static UWorld* GetPlayWorld()
+{
+	return GEditor ? GEditor->PlayWorld : nullptr;
+}
+
+TArray<FString> UUEMCPRuntimeLibrary::QueryRuntimeActors(const FString& ClassFilter)
+{
+	TArray<FString> Out;
+	UWorld* World = GetPlayWorld();
+	if (!World)
+	{
+		return Out;
+	}
+	for (TObjectIterator<AActor> It; It; ++It)
+	{
+		AActor* Actor = *It;
+		if (!Actor || Actor->GetWorld() != World)
+		{
+			continue;
+		}
+		const FString ClassName = Actor->GetClass()->GetName();
+		if (!ClassFilter.IsEmpty() && !ClassName.Contains(ClassFilter))
+		{
+			continue;
+		}
+		const FVector Loc = Actor->GetActorLocation();
+		Out.Add(FString::Printf(TEXT("%s:%s:%s:%.1f,%.1f,%.1f"),
+			*Actor->GetName(), *ClassName, *Actor->GetActorLabel(),
+			Loc.X, Loc.Y, Loc.Z));
+	}
+	return Out;
+}
+
+TArray<FString> UUEMCPRuntimeLibrary::GetRuntimeActorState(const FString& ActorName)
+{
+	TArray<FString> Out;
+	UWorld* World = GetPlayWorld();
+	if (!World)
+	{
+		return Out;
+	}
+	for (TObjectIterator<AActor> It; It; ++It)
+	{
+		AActor* Actor = *It;
+		if (!Actor || Actor->GetWorld() != World || Actor->GetName() != ActorName)
+		{
+			continue;
+		}
+		const FVector Loc = Actor->GetActorLocation();
+		const FRotator Rot = Actor->GetActorRotation();
+		const FVector Scale = Actor->GetActorScale3D();
+		Out.Add(FString::Printf(TEXT("location:%.2f,%.2f,%.2f"), Loc.X, Loc.Y, Loc.Z));
+		Out.Add(FString::Printf(TEXT("rotation:%.2f,%.2f,%.2f"), Rot.Pitch, Rot.Yaw, Rot.Roll));
+		Out.Add(FString::Printf(TEXT("scale:%.2f,%.2f,%.2f"), Scale.X, Scale.Y, Scale.Z));
+		TArray<UActorComponent*> Components;
+		Actor->GetComponents(Components);
+		for (UActorComponent* Comp : Components)
+		{
+			if (!Comp)
+			{
+				continue;
+			}
+			FString Line = FString::Printf(TEXT("component:%s:%s"),
+				*Comp->GetName(), *Comp->GetClass()->GetName());
+			if (USceneComponent* Scene = Cast<USceneComponent>(Comp))
+			{
+				const FVector Rel = Scene->GetRelativeLocation();
+				Line += FString::Printf(TEXT(":rel=%.1f,%.1f,%.1f"), Rel.X, Rel.Y, Rel.Z);
+			}
+			Out.Add(Line);
+		}
+		break;
+	}
+	return Out;
+}
+
+TArray<FString> UUEMCPRuntimeLibrary::ListRuntimeWidgets()
+{
+	TArray<FString> Out;
+	UWorld* World = GetPlayWorld();
+	if (!World)
+	{
+		return Out;
+	}
+	for (TObjectIterator<UUserWidget> It; It; ++It)
+	{
+		UUserWidget* Widget = *It;
+		if (!Widget || Widget->GetWorld() != World)
+		{
+			continue;
+		}
+		Out.Add(FString::Printf(TEXT("%s:%s:%d"),
+			*Widget->GetName(), *Widget->GetClass()->GetName(),
+			static_cast<int32>(Widget->GetVisibility())));
+	}
+	return Out;
+}
+
+TArray<FString> UUEMCPRuntimeLibrary::GetRuntimeWidgetTree(const FString& WidgetName)
+{
+	TArray<FString> Out;
+	UWorld* World = GetPlayWorld();
+	if (!World)
+	{
+		return Out;
+	}
+	for (TObjectIterator<UUserWidget> It; It; ++It)
+	{
+		UUserWidget* Widget = *It;
+		if (!Widget || Widget->GetWorld() != World || Widget->GetName() != WidgetName)
+		{
+			continue;
+		}
+		if (Widget->WidgetTree)
+		{
+			Widget->WidgetTree->ForEachWidget([&Out](UWidget* W)
+			{
+				if (W)
+				{
+					Out.Add(FString::Printf(TEXT("%s:%s"),
+						*W->GetName(), *W->GetClass()->GetName()));
+				}
+			});
+		}
+		break;
+	}
+	return Out;
+}
+
+// ---------------------------------------------------------------------------
+// Material graph introspection
+// ---------------------------------------------------------------------------
+
+TArray<FString> UUEMCPRuntimeLibrary::GetMaterialExpressions(UMaterial* Material)
+{
+	TArray<FString> Out;
+	if (!Material)
+	{
+		return Out;
+	}
+	auto Expressions = Material->GetExpressions();
+	for (int32 i = 0; i < Expressions.Num(); ++i)
+	{
+		UMaterialExpression* Expr = Expressions[i].Get();
+		if (!Expr)
+		{
+			continue;
+		}
+		Out.Add(FString::Printf(TEXT("%d:%s:%s"),
+			i, *Expr->GetClass()->GetName(), *Expr->GetName()));
+	}
+	return Out;
+}
+
+UMaterialExpression* UUEMCPRuntimeLibrary::GetMaterialExpressionByName(UMaterial* Material, const FString& Name)
+{
+	if (!Material)
+	{
+		return nullptr;
+	}
+	for (UMaterialExpression* Expr : Material->GetExpressions())
+	{
+		if (Expr && Expr->GetName() == Name)
+		{
+			return Expr;
+		}
+	}
+	return nullptr;
+}
+
+TArray<FString> UUEMCPRuntimeLibrary::GetExpressionInputPins(UMaterialExpression* Expression)
+{
+	TArray<FString> Out;
+	if (!Expression)
+	{
+		return Out;
+	}
+	auto Inputs = Expression->GetInputsView();
+	for (int32 i = 0; i < Inputs.Num(); ++i)
+	{
+		const FName Name = Expression->GetInputName(i);
+		Out.Add(Name.IsNone() ? FString::Printf(TEXT("Input%d"), i) : Name.ToString());
+	}
+	return Out;
+}
+
+TArray<FString> UUEMCPRuntimeLibrary::GetExpressionOutputPins(UMaterialExpression* Expression)
+{
+	TArray<FString> Out;
+	if (!Expression)
+	{
+		return Out;
+	}
+	TArray<FExpressionOutput>& Outputs = Expression->GetOutputs();
+	for (int32 i = 0; i < Outputs.Num(); ++i)
+	{
+		const FName Name = Outputs[i].OutputName;
+		Out.Add(Name.IsNone() ? FString::Printf(TEXT("Output%d"), i) : Name.ToString());
+	}
+	return Out;
 }

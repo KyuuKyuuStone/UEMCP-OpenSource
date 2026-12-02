@@ -5,6 +5,8 @@ import { actorEditTool } from "./actorEdit.js";
 import { levelControlTool } from "./levelControl.js";
 import { assetSearchTool } from "./assetSearch.js";
 import { materialParamsTool } from "./materialParams.js";
+import { materialGraphTool } from "./materialGraph.js";
+import { runtimeQueryTool } from "./runtimeQuery.js";
 import { viewportCaptureTool } from "./viewportCapture.js";
 import { consoleCommandTool } from "./consoleCommand.js";
 import { pythonExecTool } from "./pythonExec.js";
@@ -25,6 +27,8 @@ export const ALL_TOOLS: ToolDef[] = [
   levelControlTool,
   assetSearchTool,
   materialParamsTool,
+  materialGraphTool,
+  runtimeQueryTool,
   viewportCaptureTool,
   consoleCommandTool,
   pythonExecTool,

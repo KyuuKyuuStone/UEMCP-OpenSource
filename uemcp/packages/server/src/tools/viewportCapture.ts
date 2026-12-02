@@ -32,7 +32,7 @@ export const viewportCaptureTool: ToolDef = {
   rpcMethod: "viewport.capture",
   title: "Capture Viewport Screenshot",
   description:
-    "Capture the level viewport or PIE as PNG/JPEG. activateWindow=true brings the editor window to the foreground first (mitigates UE throttling when unfocused; Windows only, returns an activation block) and defaults to false. returnMode=image inlines base64 (<= 8 MiB, read from the captured file on this machine) otherwise falls back to file path with a warning. Screenshots are written to <Project>/Saved/UEMCP/captures/ and audited.",
+    "Capture the level viewport or PIE as PNG/JPEG. activateWindow=true brings the editor window to the foreground first (mitigates UE throttling when unfocused; Windows only, returns an activation block) and defaults to false. returnMode=image inlines base64 (<= 8 MiB, read from the captured file on this machine) otherwise falls back to file path with a warning. Screenshots are written to <Project>/Saved/UEMCP/captures/ and audited. 0.2.0: target=pie reads the real game backbuffer via the UEMCPRuntime C++ module (CapturePIEViewport), fixing the black-frame bug; it always writes PNG at the native viewport size and adds a PIE_NATIVE_BACKBUFFER warning. Without the C++ module it falls back to the legacy automation screenshot path.",
   timeoutMs: 20000, // B-3.3：45000→20000（裁决）；schema max 同步 20000，default 15000 不变
   schemaFor(_p: PolicyState) {
     return ViewportCaptureInput;

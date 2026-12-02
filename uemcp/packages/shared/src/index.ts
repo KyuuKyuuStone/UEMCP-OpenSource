@@ -7,6 +7,8 @@ export * from "./schemas/actors.js";
 export * from "./schemas/levels.js";
 export * from "./schemas/assets.js";
 export * from "./schemas/materials.js";
+export * from "./schemas/materialGraph.js";
+export * from "./schemas/runtime.js";
 export * from "./schemas/viewport.js";
 export * from "./schemas/console.js";
 export * from "./schemas/python.js";

@@ -29,6 +29,7 @@ from . import (
     is_pie_running,
     resolve_actor,
     rotator,
+    runtime_lib,
     selector,
     vec3,
 )
@@ -548,6 +549,72 @@ def _finalize_file(target_path, started_at):
     return None, False
 
 
+def _capture_pie_native(target_path, width, height, image_format, return_mode,
+                        activate_window, activation_info, capture_warnings):
+    """Capture the real PIE backbuffer via the C++ helper (0.2.0 P0 fix).
+
+    ``take_high_res_screenshot`` reads the editor level viewport and returns a
+    black frame for ``target=pie``; the C++ ``CapturePIEViewport`` reads
+    ``GEngine->GameViewport->Viewport->ReadPixels`` instead.  Returns a ``Done``
+    on success, or ``None`` when the helper is unavailable / fails so the caller
+    can fall back to the legacy automation path.
+    """
+    lib = runtime_lib()
+    if lib is None or not hasattr(lib, "capture_pie_viewport"):
+        return None
+    try:
+        result = lib.capture_pie_viewport(target_path)
+    except Exception:
+        return None
+    # UFUNCTION(bool, int32& OutW, int32& OutH) -> (ok, outW, outH)
+    ok = False
+    actual_w, actual_h = width, height
+    if isinstance(result, tuple):
+        ok = bool(result[0])
+        if len(result) >= 3:
+            actual_w = int(result[1]) or width
+            actual_h = int(result[2]) or height
+    else:
+        ok = bool(result)
+    if not ok or not os.path.isfile(target_path) or os.path.getsize(target_path) == 0:
+        return None
+
+    warnings = list(capture_warnings)
+    warnings.append("PIE_NATIVE_BACKBUFFER: captured via UEMCPRuntime game-viewport ReadPixels")
+    if image_format != "png":
+        warnings.append("FORMAT_MISMATCH: native PIE capture always writes PNG")
+    try:
+        sha256 = _sha256_file(target_path)
+        mtime = _mtime_iso(target_path)
+        byte_count = int(os.path.getsize(target_path))
+    except OSError as exc:
+        raise RpcError(
+            "CAPTURE_FAILED",
+            "Cannot hash screenshot file: %s" % exc,
+            {"target": "pie", "reason": str(exc)},
+        )
+    stats = _png_stats(target_path)
+    data = {
+        "path": os.path.abspath(target_path),
+        "targetPath": os.path.abspath(target_path),
+        "isPath": True,
+        "partial": False,
+        "width": actual_w,
+        "height": actual_h,
+        "format": "png",
+        "bytes": byte_count,
+        "sha256": sha256,
+        "mtime": mtime,
+        "stats": stats,
+        "capturedAt": datetime.datetime.now(datetime.timezone.utc)
+        .isoformat()
+        .replace("+00:00", "Z"),
+        "returnMode": return_mode,
+        "activation": _activation_payload(activate_window, activation_info),
+    }
+    return Done(HandlerResult(data, warnings))
+
+
 def handle(server, params):
     check_keys(
         params,
@@ -671,6 +738,16 @@ def handle(server, params):
     extension = "jpg" if image_format == "jpeg" else "png"
     filename = "%s.%s" % (uuid.uuid4().hex, extension)
     target_path = os.path.join(capture_dir, filename)
+
+    # PIE: prefer the native game-backbuffer capture (fixes the black frame).
+    if target == "pie":
+        native_path = os.path.join(capture_dir, "%s.png" % uuid.uuid4().hex)
+        native = _capture_pie_native(
+            native_path, width, height, image_format, return_mode,
+            activate_window, activation_info, capture_warnings,
+        )
+        if native is not None:
+            return native
 
     saved_camera = None
     try:

@@ -209,6 +209,40 @@ const MaterialParamsData = looseObject({
 
 export const MaterialParamsOutput = outputUnion(MaterialParamsData);
 
+// ---------- ue_material_graph（material.graph，0.2.0） ----------
+
+const MaterialGraphData = looseObject({
+  materialPath: z.string().optional(),
+  count: z.number().optional(),
+  nodes: z.array(looseObject({})).optional(),
+  expressionName: z.string().optional(),
+  inputs: z.array(z.string()).optional(),
+  outputs: z.array(z.string()).optional(),
+  connected: z.boolean().optional(),
+  fromExpression: z.string().optional(),
+  toExpression: z.string().optional(),
+  outputName: z.string().optional(),
+  inputName: z.string().optional(),
+});
+
+export const MaterialGraphOutput = outputUnion(MaterialGraphData);
+
+// ---------- ue_runtime_query（runtime.query，0.2.0） ----------
+
+const RuntimeQueryData = looseObject({
+  count: z.number().optional(),
+  actors: z.array(looseObject({})).optional(),
+  widgets: z.array(looseObject({})).optional(),
+  name: z.string().optional(),
+  widgetName: z.string().optional(),
+  location: looseObject({}).optional(),
+  rotation: looseObject({}).optional(),
+  scale: looseObject({}).optional(),
+  components: z.array(z.string()).optional(),
+});
+
+export const RuntimeQueryOutput = outputUnion(RuntimeQueryData);
+
 // ---------- §5.7 ue_viewport_capture ----------
 
 const ViewportCaptureData = looseObject({
@@ -459,6 +493,8 @@ export const TOOL_OUTPUT_DATA_SCHEMAS: Record<ToolName, z.ZodTypeAny> = {
   ue_level_control: LevelControlData,
   ue_asset_search: AssetSearchData,
   ue_material_params: MaterialParamsData,
+  ue_material_graph: MaterialGraphData,
+  ue_runtime_query: RuntimeQueryData,
   ue_viewport_capture: ViewportCaptureData,
   ue_console_command: ConsoleCommandData,
   ue_python_exec: PythonExecData,

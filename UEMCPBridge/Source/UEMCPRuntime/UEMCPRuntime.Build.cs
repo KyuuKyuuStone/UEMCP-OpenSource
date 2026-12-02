@@ -15,6 +15,10 @@ public class UEMCPRuntime : ModuleRules
 			"Slate",
 			"SlateCore",
 			"UMG",
+			"ImageWrapper",
+			"RenderCore",
+			"RHI",
+			"Projects",
 		});
 
 		// Editor-only module: GEditor / RequestPlaySession / WidgetBlueprint editing.

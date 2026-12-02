@@ -1,4 +1,4 @@
-# UEMCP Bridge（UE 5 编辑器侧，v0.1.8）
+# UEMCP Bridge（UE 5 编辑器侧，v0.2.0）
 
 面向 Unreal Engine 5 编辑器的本地 HTTP JSON-RPC 桥接插件，是 UEMCP 双进程架构中的编辑器执行层。纯 Python，无 C++ 模块，不需要编译。
 
@@ -26,9 +26,9 @@ UEMCPBridge/
 │     ├─ errors.py                  # 契约错误码 → JSON-RPC 码/HTTP 状态
 │     ├─ settings.py                # 环境变量 > Saved/UEMCP/bridge-settings.json > 默认
 │     ├─ serialization.py           # UE 类型 → JSON
-│     └─ handlers/                  # 17 个工具对应的 19 个 RPC method
+│     └─ handlers/                  # 19 个工具对应的 21 个 RPC method
 ├─ Tools/stamp_uplugin.py           # 打包时注入 EngineVersion（标准库；仅源码仓库，发行包内不含）
-└─ Tests/                           # 22 个无编辑器自检 + 引擎冒烟/探针
+└─ Tests/                           # 23 个无编辑器自检 + 引擎冒烟/探针
 ```
 
 > **发行包（zip）与源码仓库的差异**：发行包内含 `UEMCPBridge.uplugin`（打包时已注入 `EngineVersion` 与版本化 `Description`）、`Content/`、`README.md`、`LICENSE`（MIT 全文）、`COMPAT-UE57.md`（5.7 兼容核查表）与 `Tests/`（`*.py` 自检脚本及 `Tests/SMOKE-REAL-ENGINE.md` 真机验证说明；不含 `*.ps1` 执行器与 `smoke-runs/` 运行产物）。`Tools/` 与 `Tests/*.ps1` **仅在源码仓库中提供**（not included in the archive）：`Tools/stamp_uplugin.py` 由维护者在打包时执行，`ue_smoke_run.ps1` / `ue_probe_run.ps1` / `ue_common.ps1` 是维护者的一键真机执行器，二者均不随包分发；下文凡引用上述文件之处，均指源码仓库中的副本。发行包内的 `Tests/*.py` 自检可在解包后直接运行（第 19 项 `test_uplugin_metadata.py` 依赖 `Tools/`，请在源码检出中运行）。
@@ -128,6 +128,8 @@ curl -s http://127.0.0.1:18778/health
 | `level.control` | `ue_level_control` | 写动作需 `allowWrite` |
 | `asset.search` | `ue_asset_search` | read-only |
 | `material.params` | `ue_material_params` | 写动作需 `allowWrite` |
+| `material.graph` | `ue_material_graph` | `nodes`/`pins` 只读；`connect` 需 `allowWrite`；introspection 需 UEMCPRuntime C++ 模块 |
+| `runtime.query` | `ue_runtime_query` | read-only（需 UEMCPRuntime C++ 模块 + 运行中 PIE） |
 | `viewport.capture` | `ue_viewport_capture` | read-only |
 | `console.command` | `ue_console_command` | `allowConsole` |
 | `python.exec` | `ue_python_exec` | `allowExec` |
@@ -174,7 +176,7 @@ curl -s http://127.0.0.1:18778/health
 
 1. 启动编辑器后看 `GET /health`：`ueVersion` 应为 `5.4.x` 或 `5.7.x`，`capabilities` 含 `screenshot` / `blueprintCompile` / `pieControl`，并出现 `rateLimit`；
 2. 同一响应里核对可追溯字段：`pluginVersion`（应等于 `.uplugin` 的 `VersionName`，本版为 `0.1.7`）、`buildHash`（插件 Python 全量 sha256）、`buildTime`、`sourcePath`（**实际加载的插件目录**，用于排除「备份目录顶替」）、`instanceId`；
-3. 跑 §10.2 的 22 个无编辑器自检，全部 exit 0；
+3. 跑 §10.2 的 23 个无编辑器自检，全部 exit 0；
 4. 需要引擎的用例按 §10.1 跑 `smoke_bridge.py`（看到 `SMOKE_RESULT PASS`）与 `probe_ue57.py`（看到 `RESULT PASS`，报告写入 `<YourProject>/Saved/UEMCP/probe_ue57.json`）。
 
 ## 9. 已知限制
@@ -213,7 +215,7 @@ curl -s http://127.0.0.1:18778/health
 - `smoke_bridge.py`：启动 HTTP 层（同步 dispatcher，commandlet 无 Slate tick），自检 `/health`、`bridge.ping`、错误 token（401）、执行门（`EXEC_DISABLED`）、写门（`PERMISSION_DENIED`）、参数校验路径（`INVALID_ARGUMENT` → HTTP 400 / -32602 / `details.issues`），随后保持监听 `SMOKE_HOLD_SECONDS`（默认 12 秒）供外部 curl。判定：`SMOKE_RESULT PASS`。
 - `probe_ue57.py`：默认只读，输出各 `unreal.*` API 的可用性与取值到 `Saved/UEMCP/probe_ue57.json`；`--live-actors`、`--capture`、`--console` 会创建编辑器状态，仅在一次性测试工程使用；可加 `--blueprint /Game/<BP>`、`--material /Game/<MI>`。判定：`RESULT PASS`。
 
-### 10.2 无需编辑器的 22 个自检
+### 10.2 无需编辑器的 23 个自检
 
 用引擎自带 Python（UE 5.4.4 / 5.7.4 均为 3.11.8）逐个执行，也可用任意 Python 3.11+：
 
@@ -224,7 +226,7 @@ Get-ChildItem "<RepoRoot>\UEMCPBridge\Tests" -Filter *.py |
   ForEach-Object { & $py $_.FullName; "exit=$LASTEXITCODE  $($_.Name)" }
 ```
 
-预期 22 个脚本全部 `exit=0`：
+预期 23 个脚本全部 `exit=0`：
 
 | # | 脚本 | 覆盖 |
 | --- | --- | --- |
@@ -250,8 +252,9 @@ Get-ChildItem "<RepoRoot>\UEMCPBridge\Tests" -Filter *.py |
 | 20 | `test_viewport_capture.py` | 截图能力探测与 `FORMAT_MISMATCH` 降级 |
 | 21 | `test_reflection_gate.py` | `allowReflection` 默认关 + 临时 UObject 黑名单 + 策略透明化 |
 | 22 | `test_umg.py` | `umg.control` 资产级生命周期 + widget-tree 能力边界 + 写门 |
+| 23 | `test_020_fixes.py` | 0.2.0 修复：python.exec stdout 捕获/eval 提示/无输出警告、console 白名单透明化 + LiveCoding、helpers 幂等创建/save 兼容/purge |
 
-22 个无编辑器自检在本批复核中全部 exit 0（CPython 3.14）；0.1.5 首发时的 16 个曾在 UE 5.4.4 自带 Python 3.11.8 上实跑。需要引擎的 4 个脚本（`smoke_bridge.py`、`probe_ue57.py`、`probe_transform.py`、`probe_defect4_verify.py`）待与 QA 用 5.7 工程联跑。
+23 个无编辑器自检在本批复核中全部 exit 0（CPython 3.14）；0.1.5 首发时的 16 个曾在 UE 5.4.4 自带 Python 3.11.8 上实跑。需要引擎的 4 个脚本（`smoke_bridge.py`、`probe_ue57.py`、`probe_transform.py`、`probe_defect4_verify.py`）待与 QA 用 5.7 工程联跑。
 
 一键真机验证（自动装插件、启动编辑器、采集 8 个 RPC、关闭并还原工程）：
 

@@ -4,6 +4,32 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-02
+
+Driven by the Fighter2D field report (`06-Fighter2D实战问题与插件优化.md`): the bottleneck was the runtime-verification loop (black PIE screenshots, empty stdout, unreadable runtime state) and silent material/asset API failures.
+
+### Added
+
+- **PIE-native viewport capture (P0)**: `UEMCPRuntimeLibrary::CapturePIEViewport` reads the real game backbuffer (`GEngine->GameViewport->Viewport->ReadPixels`) and writes PNG; `viewport.capture target=pie` prefers it (fixes the all-black frame), reports the native size and a `PIE_NATIVE_BACKBUFFER` warning, and falls back to the legacy automation path when the C++ module is absent.
+- **PIE-aware runtime queries (P1)**: new `runtime.query` RPC / `ue_runtime_query` tool with actions `actors` / `actor_state` / `widgets` / `widget_tree`, backed by new C++ helpers (`QueryRuntimeActors`, `GetRuntimeActorState`, `ListRuntimeWidgets`, `GetRuntimeWidgetTree`). Reads live PlayWorld actors/components/UMG so runtime bugs no longer require the "C++ UE_LOG → package → read packaged log" loop. Read-only; `CAPABILITY_UNAVAILABLE` without the C++ module, `PIE_NOT_RUNNING` outside PIE.
+- **Material graph introspection + validated connect (P1)**: new `material.graph` RPC / `ue_material_graph` tool with actions `nodes` / `pins` / `connect`. C++ helpers (`GetMaterialExpressions`, `GetMaterialExpressionByName`, `GetExpressionInputPins`, `GetExpressionOutputPins`) read the protected `Expressions` array and pin names; `connect` raises on an unknown pin instead of the engine's silent `False` (the "UVs" vs "UV" sprite-sheet bug). `connect` is a write action.
+- **`uemcp` helper module injected into `python.exec` (P1)**: `load_or_create_asset` (idempotent — never `None` for an existing/in-memory asset), `save_asset` (accepts a path or UObject, always uses the `EditorAssetSubsystem` instance), `delete_asset` / `purge` (delete + best-effort GC), and `material_expressions` / `expression_pins` / `connect` (readable graph + validated connect). Degrades gracefully without the C++ module.
+- New offline self-check `Tests/test_020_fixes.py` (23 total).
+
+### Changed
+
+- **python.exec stdout reliability (P0)**: a `print` replacement is injected into the exec globals so multi-line output is captured deterministically regardless of how UE wires `sys.stdout`; `eval` + import now returns an actionable hint (use `exec`); a `NO_OUTPUT` warning is emitted when neither stdout nor a result is produced.
+- **Console whitelist transparency (P2)**: `COMMAND_NOT_ALLOWED` details now carry `reason`, the full `allowlist`, `permanentlyDenied` and a hint; `LiveCoding.Compile` is allowlisted by default (`livecoding` prefix) so C++ hot-reload no longer requires killing the editor.
+- Version bump 0.1.8 → 0.2.0: `settings.PLUGIN_VERSION`, `.uplugin VersionName`/`Version` (6), plugin README title, `SERVER_VERSION`, `packages/server/package.json`. Tool catalog 18 → 20 (`ue_material_graph`, `ue_runtime_query`); RPC methods 19 → 21.
+- Tool-description guardrails: `ue_python_exec` documents eval/exec, reliable print, the `uemcp` helpers and PIE editor-world=None; `ue_viewport_capture` documents the PIE-native backbuffer path; `ue_material_graph` documents the `UVs` pin name.
+
+### Fixed
+
+- PIE `viewport.capture` returning `uniqueColors=1, isBlack=true` while the OS screenshot was correct.
+- `python.exec` multi-line scripts returning `stdout:""`.
+- `create_asset` returning `None` for already-existing assets (now load-or-create via `uemcp`).
+- Material `connect_material_expressions` failing silently on a wrong pin name.
+
 ## [0.1.7] - 2026-12-01
 
 ### Added

@@ -76,10 +76,28 @@ def handle(server, params):
         )
 
     if not _is_allowed(command, server.settings.console_allowlist):
+        first = _first_token(command)
+        permanently_denied = first in PERMANENTLY_DENIED
         raise RpcError(
             "COMMAND_NOT_ALLOWED",
             "Console command is not allowed: %s" % command,
-            {"command": command},
+            {
+                "command": command,
+                "origin": "caller",
+                "reason": (
+                    "permanently_denylisted" if permanently_denied
+                    else "not_in_allowlist"
+                ),
+                "allowlist": list(server.settings.console_allowlist),
+                "permanentlyDenied": sorted(PERMANENTLY_DENIED),
+                "hint": (
+                    "This command is permanently denied for safety."
+                    if permanently_denied else
+                    "Only allowlisted prefixes run. Add the prefix to "
+                    "bridge-settings.json consoleAllowlist (restart to apply), "
+                    "or use an allowed command. LiveCoding.Compile is allowed."
+                ),
+            },
         )
 
     if world_context == "pie":
