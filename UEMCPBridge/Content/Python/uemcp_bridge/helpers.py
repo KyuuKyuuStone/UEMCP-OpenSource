@@ -256,7 +256,7 @@ def connect(from_expression, output_name, to_expression, input_name):
         try:
             detail = " Available target inputs: %s" % expression_pins(to_expression)["inputs"]
         except Exception:
-            detail = " (Hint: TextureSample's UV input pin is named 'UVs'.)"
+            detail = " (Pin names are class-dependent: TextureSample='UVs', TextureSampleParameter2D='Coordinates'.)"
         raise RuntimeError(
             "connect_material_expressions returned False for output='%s' input='%s'.%s"
             % (output_name, input_name, detail)

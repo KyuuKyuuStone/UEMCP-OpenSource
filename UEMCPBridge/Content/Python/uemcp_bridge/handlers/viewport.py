@@ -555,9 +555,9 @@ def _capture_pie_native(target_path, width, height, image_format, return_mode,
 
     ``take_high_res_screenshot`` reads the editor level viewport and returns a
     black frame for ``target=pie``; the C++ ``CapturePIEViewport`` reads
-    ``GEngine->GameViewport->Viewport->ReadPixels`` instead.  Returns a ``Done``
-    on success, or ``None`` when the helper is unavailable / fails so the caller
-    can fall back to the legacy automation path.
+    ``GEngine->GameViewport->Viewport->ReadPixels`` instead.  Returns a
+    ``HandlerResult`` on success, or ``None`` when the helper is unavailable /
+    fails so the caller can fall back to the legacy automation path.
     """
     lib = runtime_lib()
     if lib is None or not hasattr(lib, "capture_pie_viewport"):
@@ -612,7 +612,7 @@ def _capture_pie_native(target_path, width, height, image_format, return_mode,
         "returnMode": return_mode,
         "activation": _activation_payload(activate_window, activation_info),
     }
-    return Done(HandlerResult(data, warnings))
+    return HandlerResult(data, warnings)
 
 
 def handle(server, params):

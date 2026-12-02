@@ -20,7 +20,7 @@ export const materialGraphTool: ToolDef = {
   rpcMethod: "material.graph",
   title: "Material Graph Introspection / Connect",
   description:
-    "Read a material's node graph and pin names, and connect expressions with validation. action 'nodes' lists expressions (index/class/name); 'pins' lists input/output pin names for expressionName; 'connect' links fromExpression.outputName -> toExpression.inputName and raises on an unknown pin instead of a silent False. NOTE: a TextureSample's UV input pin is named 'UVs' (not 'UV'/'Coordinates'). Node/pin introspection needs the UEMCPRuntime C++ module; 'connect' is a write action.",
+    "Read a material's node graph and pin names, and connect expressions with validation. action 'nodes' lists expressions (index/class/name); 'pins' lists input/output pin names for expressionName; 'connect' links fromExpression.outputName -> toExpression.inputName and raises on an unknown pin instead of a silent False. Pin names are class-dependent: MaterialExpressionTextureSample's UV input is 'UVs', TextureSampleParameter2D's is 'Coordinates' — always read 'pins' first. Node/pin introspection needs the UEMCPRuntime C++ module and editor context (asset load returns None during PIE, so run outside PIE); 'connect' is a write action.",
   timeoutMs: 30000,
   schemaFor(p: PolicyState) {
     return materialGraphInputSchema(narrowedActions(materialGraphTool.name, p) ?? undefined);

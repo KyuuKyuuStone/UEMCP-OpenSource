@@ -127,8 +127,14 @@ def handle(server, params):
             if input_name and to_pins["inputs"] and input_name not in to_pins["inputs"]:
                 raise RpcError(
                     "INVALID_ARGUMENT",
-                    "Unknown input pin '%s' (TextureSample's UV pin is 'UVs')" % input_name,
-                    {"expressionName": to_name, "availableInputs": to_pins["inputs"]},
+                    "Unknown input pin '%s' on %s; available inputs: %s"
+                    % (input_name, to_name, to_pins["inputs"]),
+                    {
+                        "expressionName": to_name,
+                        "availableInputs": to_pins["inputs"],
+                        "hint": "Pin names are class-dependent: MaterialExpressionTextureSample "
+                                "uses 'UVs'; TextureSampleParameter2D uses 'Coordinates'.",
+                    },
                 )
 
         unreal = get_unreal()
@@ -140,7 +146,7 @@ def handle(server, params):
             try:
                 detail["availableInputs"] = _pins(to_expr)["inputs"]
             except Exception:
-                detail["hint"] = "TextureSample's UV input pin is named 'UVs'."
+                detail["hint"] = "Pin names are class-dependent (TextureSample='UVs', TextureSampleParameter2D='Coordinates')."
             raise RpcError(
                 "EXECUTION_ERROR",
                 "connect_material_expressions returned False (output='%s', input='%s')"
