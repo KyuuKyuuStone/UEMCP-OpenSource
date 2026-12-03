@@ -53,7 +53,7 @@ def call(method, params=None):
 # 失败: resp["error"]  = {"code":...,"data":{"errorCode":...,"details":{...}}}
 ```
 
-## 3. 工具目录（20 个）与 0.2.0 新增
+## 3. 工具目录（22 个）与 0.2.0 新增
 
 | 工具 | 用途 |
 | --- | --- |
@@ -63,8 +63,10 @@ def call(method, params=None):
 | ue_asset_search | 资产检索+依赖 |
 | ue_material_params | 材质实例参数 list/get/set/create_instance |
 | **ue_material_graph** 🆕 | 材质节点图 nodes/pins + 校验式 connect |
-| **ue_runtime_query** 🆕 | PIE 运行时 actors/actor_state/widgets/widget_tree |
-| ue_viewport_capture | 截图；**target=pie 现为真实游戏画面(含UMG)** 🆕修复 |
+| **ue_animation_inspect** 🆕 | 动画资产 introspection：AnimSequence/Skeleton/BlendSpace/AnimMontage（帧数/帧率/notifies/骨骼树/轴/采样/section/slot 需 C++ 模块，缺失给原因码） |
+| **ue_animation_blueprint** 🆕 | AnimBlueprint introspection：targetSkeleton + AnimGraph 节点/状态机（需 C++ 模块）；variables 受保护给原因码 |
+| **ue_runtime_query** 🆕 | PIE 运行时 actors/actor_state/widgets/widget_tree/**animation**（动画状态：AnimInstance/蒙太奇+位置+速率+section/曲线/状态机当前状态） |
+| ue_viewport_capture | 截图；**target=pie 现为真实游戏画面(含UMG)** 🆕修复；返回 `captureTarget` 窗口标识 🆕 |
 | ue_console_command | 白名单控制台（LiveCoding.Compile 已放行） |
 | ue_python_exec | 编辑器 Python（注入 `uemcp` 助手） |
 | ue_blueprint | 蓝图查询/编译 |
@@ -92,6 +94,26 @@ pie.control {action:stop}
 - **重要诊断**：截图与玩家所见一致。若 `runtime.query widgets` 显示某 widget visibility=Visible，但截图**和 OS 截屏都**看不到它，
   说明该 widget 从未真正 `AddToViewport`（游戏侧问题），**不是插件截图缺陷**。先用 OS 截屏对照再归因。
 - 渲染类 bug（整张精灵表、黑背景、角色叠原点）现在**编辑器内即可定位**，不必反复打包。
+
+### 4.1 动画读子系统（Batch 2，P0-1）
+
+动画「资产侧」与「运行时侧」分开读，受保护字段由 UEMCPRuntime C++ 模块补全；**缺模块时返回 `unavailable` 原因码 + 警告，绝不静默空成功**。
+
+```
+# 资产侧（非 PIE）：先确认动画资产本身是否正确
+animation.inspect {assetPath:"/Game/Anim/Run.Run"}        # 帧数/帧率/notifies/骨骼轨道/曲线/rootMotion
+animation.inspect {assetPath:"/Game/Anim/Hero_Skeleton"}  # 骨骼树（index/name/parentIndex）
+animation.blueprint {blueprintPath:"/Game/ABP_Hero"}      # AnimGraph 节点 + 状态机状态列表
+
+# 运行时侧（PIE 中）：角色当前到底在播什么
+runtime.query {action:"animation", actorName:"Hero"}      # 每个 SkeletalMeshComponent：
+                                                          # animInstanceClass / montage(path,position,playRate,section)
+                                                          # curves(name,value) / states(machineIndex,state)
+```
+- `animation.inspect` 支持 AnimSequence/BlendSpace/AnimMontage/Skeleton；其它类报 `UNSUPPORTED_ANIM_CLASS`。
+- `animation.blueprint` 的 `variables` 在引擎 Python 受保护，返回 `variablesUnavailable=NEW_VARIABLES_PROTECTED_IN_ENGINE_PYTHON`（不是空列表冒充成功）。
+- `runtime.query animation` 的**状态机当前状态**（`GetCurrentStateName`）是 Python 读不到、必须 C++ 的关键字段——诊断「角色卡在 Idle/动画不切换」直接看它。
+- 无 C++ 模块时：Python 可达字段（playLength/skeleton/targetSkeleton）仍返回，其余带 `CPP_MODULE_UNAVAILABLE` 原因码。
 
 ## 5. python.exec 助手与护栏（重要）
 
@@ -140,11 +162,15 @@ pie.control {action:stop}
 - `CAPABILITY_UNAVAILABLE`：缺 C++ 模块（编译 UEMCPRuntime）或 headless/PixelStreaming。
 - `COMMAND_NOT_ALLOWED`：details 里有 allowlist 与原因；把前缀加进 bridge-settings 的 consoleAllowlist（重启生效）。
 - `MATERIAL_NOT_FOUND` 在 PIE 中：见 §5，退出 PIE 再读材质。
+- `UNSUPPORTED_ANIM_CLASS`：animation.inspect 只支持 AnimSequence/BlendSpace/AnimMontage/Skeleton；details.supported 列出可用类。
+- `NOT_AN_ANIM_BLUEPRINT`：animation.blueprint 的目标不是 AnimBlueprint；details.class 给出实际类。
+- 动画 `unavailable` 原因码（非错误，随成功返回）：`CPP_MODULE_UNAVAILABLE`（缺 C++ 模块）、`ANIM_DATA_MODEL_UNAVAILABLE`、`ANIM_GRAPH_NOT_FOUND`、`NEW_VARIABLES_PROTECTED_IN_ENGINE_PYTHON`——见 §4.1。
 
 ## 7. 离线自检（不启动编辑器即可跑）
 
-`UEMCPBridge/Tests/` 下 `check_*.py` + `test_*.py` 共 24 个，任意 Python 3.11+ 逐个执行应全部 exit 0。
-其中 `test_020_round2.py` 锁定第二轮修复（材质回读、atomic 真回滚、PIE 截图尺寸/UMG/world、status PIE 关卡、Niagara 保存护栏、UMG 不自动编译+根护栏、log 级别提示）。
+`UEMCPBridge/Tests/` 下 `check_*.py` + `test_*.py` 共 28 个，任意 Python 3.11+ 逐个执行应全部 exit 0。
+其中 `test_020_round2.py` 锁定第二轮修复（材质回读、atomic 真回滚、PIE 截图尺寸/UMG/world、status PIE 关卡、Niagara 保存护栏、UMG 不自动编译+根护栏、log 级别提示）；
+`test_animation.py` 锁定 Batch2 动画读子系统（inspect/blueprint 降级原因码 + runtime animation 解析）；`test_pie_capture_identity.py` 锁定 P2-12 截图窗口标识。
 真机冒烟见 `Tests/SMOKE-REAL-ENGINE.md`。
 
 ---

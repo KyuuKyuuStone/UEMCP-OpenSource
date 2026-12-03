@@ -15,6 +15,7 @@ from .errors import (
 from .handlers import HandlerResult
 from .handlers import (
     actors,
+    animation,
     assets,
     blueprints,
     console,
@@ -66,6 +67,8 @@ HANDLERS = {
     "asset.search": assets.handle,
     "material.params": materials.handle,
     "material.graph": material_graph.handle,
+    "animation.inspect": animation.handle_inspect,
+    "animation.blueprint": animation.handle_blueprint,
     "runtime.query": runtime.handle,
     "viewport.capture": viewport_handler.handle,
     "console.command": console.handle,

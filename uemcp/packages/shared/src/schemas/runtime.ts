@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** ue_runtime_query（runtime.query，0.2.0）：PIE 运行时只读探针。 */
-export const RUNTIME_ACTIONS = ["actors", "actor_state", "widgets", "widget_tree"] as const;
+export const RUNTIME_ACTIONS = ["actors", "actor_state", "widgets", "widget_tree", "animation"] as const;
 
 export function runtimeInputSchema() {
   return z

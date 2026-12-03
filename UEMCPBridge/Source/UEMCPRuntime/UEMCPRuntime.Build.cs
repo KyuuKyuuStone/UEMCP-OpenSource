@@ -28,6 +28,9 @@ public class UEMCPRuntime : ModuleRules
 			"UMGEditor",
 			"BlueprintGraph",
 			"KismetCompiler",
+			// Animation introspection (Batch 2): UAnimationGraph / state-machine
+			// graph / anim-state nodes live in the editor AnimGraph module.
+			"AnimGraph",
 		});
 	}
 }

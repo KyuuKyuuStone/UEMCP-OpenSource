@@ -239,6 +239,46 @@ const MaterialGraphData = looseObject({
 
 export const MaterialGraphOutput = outputUnion(MaterialGraphData);
 
+// ---------- ue_animation_inspect（animation.inspect，0.2.0 Batch 2） ----------
+
+const AnimationInspectData = looseObject({
+  assetPath: z.string().optional(),
+  class: z.string().optional(),
+  playLength: z.number().optional(),
+  skeleton: z.string().nullable().optional(),
+  numFrames: z.number().optional(),
+  frameRate: z.number().optional(),
+  boneTrackCount: z.number().optional(),
+  floatCurveCount: z.number().optional(),
+  notifyCount: z.number().optional(),
+  rootMotion: z.boolean().optional(),
+  notifies: z.array(looseObject({})).optional(),
+  boneCount: z.number().optional(),
+  bones: z.array(looseObject({})).optional(),
+  axes: z.array(looseObject({})).optional(),
+  samples: z.array(looseObject({})).optional(),
+  sections: z.array(looseObject({})).optional(),
+  slots: z.array(z.string()).optional(),
+  unavailable: z.array(looseObject({})).optional(),
+});
+
+export const AnimationInspectOutput = outputUnion(AnimationInspectData);
+
+// ---------- ue_animation_blueprint（animation.blueprint，0.2.0 Batch 2） ----------
+
+const AnimationBlueprintData = looseObject({
+  blueprintPath: z.string().optional(),
+  targetSkeleton: z.string().nullable().optional(),
+  animGraphNodes: z.array(looseObject({})).optional(),
+  nodeCount: z.number().optional(),
+  stateMachines: z.array(looseObject({})).optional(),
+  variables: z.array(looseObject({})).optional(),
+  variablesUnavailable: z.string().optional(),
+  unavailable: z.array(looseObject({})).optional(),
+});
+
+export const AnimationBlueprintOutput = outputUnion(AnimationBlueprintData);
+
 // ---------- ue_runtime_query（runtime.query，0.2.0） ----------
 
 const RuntimeQueryData = looseObject({
@@ -247,10 +287,13 @@ const RuntimeQueryData = looseObject({
   widgets: z.array(looseObject({})).optional(),
   name: z.string().optional(),
   widgetName: z.string().optional(),
+  actorName: z.string().optional(),
   location: looseObject({}).optional(),
   rotation: looseObject({}).optional(),
   scale: looseObject({}).optional(),
   components: z.array(z.string()).optional(),
+  // action="animation"（Batch 2）：每个 SkeletalMeshComponent 的动画状态
+  meshes: z.array(looseObject({})).optional(),
 });
 
 export const RuntimeQueryOutput = outputUnion(RuntimeQueryData);
@@ -277,6 +320,11 @@ const ViewportCaptureData = looseObject({
   }).optional(),
   // 向前兼容：桥接直接返回 base64 时（tools/viewportCapture.ts CaptureData）
   base64Data: z.string().optional(),
+  // P2-12：被截 PIE 窗口/视口标识（"viewport=WxH;title=<窗口标题>"），多编辑器时确认目标
+  captureTarget: z.string().optional(),
+  pieWorldPath: z.string().optional(),
+  captureMethod: z.string().optional(),
+  containsUMG: z.boolean().optional(),
 });
 
 export const ViewportCaptureOutput = outputUnion(ViewportCaptureData);
@@ -506,6 +554,8 @@ export const TOOL_OUTPUT_DATA_SCHEMAS: Record<ToolName, z.ZodTypeAny> = {
   ue_asset_search: AssetSearchData,
   ue_material_params: MaterialParamsData,
   ue_material_graph: MaterialGraphData,
+  ue_animation_inspect: AnimationInspectData,
+  ue_animation_blueprint: AnimationBlueprintData,
   ue_runtime_query: RuntimeQueryData,
   ue_viewport_capture: ViewportCaptureData,
   ue_console_command: ConsoleCommandData,

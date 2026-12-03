@@ -6,6 +6,8 @@ import { levelControlTool } from "./levelControl.js";
 import { assetSearchTool } from "./assetSearch.js";
 import { materialParamsTool } from "./materialParams.js";
 import { materialGraphTool } from "./materialGraph.js";
+import { animationInspectTool } from "./animationInspect.js";
+import { animationBlueprintTool } from "./animationBlueprint.js";
 import { runtimeQueryTool } from "./runtimeQuery.js";
 import { viewportCaptureTool } from "./viewportCapture.js";
 import { consoleCommandTool } from "./consoleCommand.js";
@@ -28,6 +30,8 @@ export const ALL_TOOLS: ToolDef[] = [
   assetSearchTool,
   materialParamsTool,
   materialGraphTool,
+  animationInspectTool,
+  animationBlueprintTool,
   runtimeQueryTool,
   viewportCaptureTool,
   consoleCommandTool,

@@ -6,6 +6,12 @@
 #include "Materials/MaterialExpression.h"
 #include "UEMCPRuntimeLibrary.generated.h"
 
+class UAnimSequence;
+class USkeleton;
+class UBlendSpace;
+class UAnimMontage;
+class UEdGraph;
+
 /**
  * Editor-only helpers exposed to UE Python for the entry points the engine
  * does not bind on UE 5.4. All functions are safe to call when PIE is not
@@ -134,4 +140,48 @@ public:
 	/** Output pin names of a material expression. */
 	UFUNCTION(BlueprintCallable, Category = "UEMCP|Material")
 	static TArray<FString> GetExpressionOutputPins(UMaterialExpression* Expression);
+
+	// ---- Animation introspection (Batch 2, read-only) ----
+	// Each returns "key:value" or "a:b:c" record lines; empty when the asset is
+	// null or the data is unavailable. Python combines these with the fields it
+	// can already read (play length / skeleton / montage / curves) and reports a
+	// reason code for anything still unavailable.
+
+	/** AnimSequence metadata: numFrames/frameRate/playLength/rootMotion/notifyCount/curveCount/boneTrackCount. */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|Animation")
+	static TArray<FString> GetAnimSequenceInfo(UAnimSequence* Sequence);
+
+	/** AnimSequence notifies as "time:name:class" lines. */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|Animation")
+	static TArray<FString> GetAnimNotifies(UAnimSequence* Sequence);
+
+	/** Skeleton bone tree as "index:name:parentIndex" lines. */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|Animation")
+	static TArray<FString> GetSkeletonBoneTree(USkeleton* Skeleton);
+
+	/** BlendSpace axes + samples as "axis:..." / "sample:x,y:anim" lines. */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|Animation")
+	static TArray<FString> GetBlendSpaceInfo(UBlendSpace* BlendSpace);
+
+	/** AnimMontage sections + slots as "section:name:start:end" / "slot:name:group" lines. */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|Animation")
+	static TArray<FString> GetMontageInfo(UAnimMontage* Montage);
+
+	/** AnimGraph (or any UEdGraph) nodes as "index:class:name:title" lines. */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|Animation")
+	static TArray<FString> GetAnimGraphNodes(UEdGraph* Graph);
+
+	/** State-machine states reachable from an AnimGraph as "machine:state" lines. */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|Animation")
+	static TArray<FString> GetAnimStateMachines(UEdGraph* Graph);
+
+	/** Live PIE actor animation state: animInstance class, current montage, current state-machine state names. */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|Animation")
+	static TArray<FString> GetRuntimeAnimState(const FString& ActorName);
+
+	// ---- PIE viewport identity (P2-12 capture observability) ----
+
+	/** Describe the window/viewport a PIE capture targets ("hwnd=..;title=..;viewport=.."). */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|Capture")
+	static FString GetPIEViewportIdentity();
 };

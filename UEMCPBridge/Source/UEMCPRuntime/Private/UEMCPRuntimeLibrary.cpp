@@ -36,6 +36,29 @@
 #include "InputKeyEventArgs.h"
 #endif
 
+// Animation introspection (Batch 2)
+#include "Animation/AnimSequence.h"
+#include "Animation/AnimationAsset.h"
+#include "Animation/Skeleton.h"
+#include "ReferenceSkeleton.h"
+#include "Animation/BlendSpace.h"
+#include "Animation/AnimMontage.h"
+#include "Animation/AnimInstance.h"
+#include "Animation/AnimTypes.h"
+#include "Animation/AnimNotifies/AnimNotifyState.h"
+#include "Animation/AnimCurveTypes.h"
+#include "Animation/AnimClassInterface.h"
+#include "Animation/AnimNode_StateMachine.h"
+#include "Animation/AnimData/IAnimationDataModel.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "EdGraph/EdGraph.h"
+#include "EdGraph/EdGraphNode.h"
+#include "AnimationGraph.h"
+#include "AnimationStateMachineGraph.h"
+#include "AnimStateNode.h"
+#include "AnimGraphNode_StateMachine.h"
+#include "AnimGraphNode_StateMachineBase.h"
+
 // ---------------------------------------------------------------------------
 // PIE control
 // ---------------------------------------------------------------------------
@@ -710,4 +733,277 @@ TArray<FString> UUEMCPRuntimeLibrary::GetExpressionOutputPins(UMaterialExpressio
 		Out.Add(Name.IsNone() ? FString::Printf(TEXT("Output%d"), i) : Name.ToString());
 	}
 	return Out;
+}
+
+// ---------------------------------------------------------------------------
+// Animation introspection (Batch 2, read-only)
+// ---------------------------------------------------------------------------
+
+TArray<FString> UUEMCPRuntimeLibrary::GetAnimSequenceInfo(UAnimSequence* Sequence)
+{
+	TArray<FString> Out;
+	if (!Sequence)
+	{
+		return Out;
+	}
+	Out.Add(FString::Printf(TEXT("playLength:%.4f"), Sequence->GetPlayLength()));
+	Out.Add(FString::Printf(TEXT("rootMotion:%d"), Sequence->HasRootMotion() ? 1 : 0));
+	Out.Add(FString::Printf(TEXT("notifyCount:%d"), Sequence->Notifies.Num()));
+	if (USkeleton* Skel = Sequence->GetSkeleton())
+	{
+		Out.Add(FString::Printf(TEXT("skeleton:%s"), *Skel->GetPathName()));
+	}
+	// UE5 animation data lives behind the data-model interface; frames/rate/
+	// curves/bone-tracks are not direct UAnimSequence members anymore.
+	if (IAnimationDataModel* Model = Sequence->GetDataModelInterface().GetInterface())
+	{
+		Out.Add(FString::Printf(TEXT("numFrames:%d"), Model->GetNumberOfFrames()));
+		Out.Add(FString::Printf(TEXT("frameRate:%.4f"), Model->GetFrameRate().AsDecimal()));
+		Out.Add(FString::Printf(TEXT("boneTrackCount:%d"), Model->GetNumBoneTracks()));
+		Out.Add(FString::Printf(TEXT("floatCurveCount:%d"), Model->GetFloatCurves().Num()));
+	}
+	else
+	{
+		Out.Add(TEXT("dataModel:unavailable"));
+	}
+	return Out;
+}
+
+TArray<FString> UUEMCPRuntimeLibrary::GetAnimNotifies(UAnimSequence* Sequence)
+{
+	TArray<FString> Out;
+	if (!Sequence)
+	{
+		return Out;
+	}
+	for (const FAnimNotifyEvent& Notify : Sequence->Notifies)
+	{
+		FString NotifyClass = TEXT("AnimNotify");
+		if (Notify.Notify)
+		{
+			NotifyClass = Notify.Notify->GetClass()->GetName();
+		}
+		else if (Notify.NotifyStateClass)
+		{
+			NotifyClass = Notify.NotifyStateClass.Get()->GetName();
+		}
+		Out.Add(FString::Printf(TEXT("%.4f:%s:%s"),
+			Notify.GetTime(), *Notify.NotifyName.ToString(), *NotifyClass));
+	}
+	return Out;
+}
+
+TArray<FString> UUEMCPRuntimeLibrary::GetSkeletonBoneTree(USkeleton* Skeleton)
+{
+	TArray<FString> Out;
+	if (!Skeleton)
+	{
+		return Out;
+	}
+	const FReferenceSkeleton& Ref = Skeleton->GetReferenceSkeleton();
+	const TArray<FMeshBoneInfo>& Info = Ref.GetRefBoneInfo();
+	for (int32 i = 0; i < Info.Num(); ++i)
+	{
+		Out.Add(FString::Printf(TEXT("%d:%s:%d"), i, *Info[i].Name.ToString(), Info[i].ParentIndex));
+	}
+	return Out;
+}
+
+TArray<FString> UUEMCPRuntimeLibrary::GetBlendSpaceInfo(UBlendSpace* BlendSpace)
+{
+	TArray<FString> Out;
+	if (!BlendSpace)
+	{
+		return Out;
+	}
+	for (int32 i = 0; i < 2; ++i)
+	{
+		const FBlendParameter& Param = BlendSpace->GetBlendParameter(i);
+		Out.Add(FString::Printf(TEXT("axis:%d:%s:%.3f:%.3f"), i, *Param.DisplayName, Param.Min, Param.Max));
+	}
+	for (const FBlendSample& Sample : BlendSpace->GetBlendSamples())
+	{
+		const FString AnimPath = Sample.Animation ? Sample.Animation->GetPathName() : FString(TEXT("none"));
+		Out.Add(FString::Printf(TEXT("sample:%.3f,%.3f:%s"), Sample.SampleValue.X, Sample.SampleValue.Y, *AnimPath));
+	}
+	return Out;
+}
+
+TArray<FString> UUEMCPRuntimeLibrary::GetMontageInfo(UAnimMontage* Montage)
+{
+	TArray<FString> Out;
+	if (!Montage)
+	{
+		return Out;
+	}
+	for (int32 i = 0; i < Montage->GetNumSections(); ++i)
+	{
+		const FCompositeSection& Section = Montage->CompositeSections[i];
+		Out.Add(FString::Printf(TEXT("section:%s:%.4f"), *Section.SectionName.ToString(), Section.GetTime()));
+	}
+	for (const FSlotAnimationTrack& Track : Montage->SlotAnimTracks)
+	{
+		Out.Add(FString::Printf(TEXT("slot:%s"), *Track.SlotName.ToString()));
+	}
+	return Out;
+}
+
+TArray<FString> UUEMCPRuntimeLibrary::GetAnimGraphNodes(UEdGraph* Graph)
+{
+	TArray<FString> Out;
+	if (!Graph)
+	{
+		return Out;
+	}
+	for (int32 i = 0; i < Graph->Nodes.Num(); ++i)
+	{
+		UEdGraphNode* Node = Graph->Nodes[i];
+		if (!Node)
+		{
+			continue;
+		}
+		const FString Title = Node->GetNodeTitle(ENodeTitleType::FullTitle).ToString();
+		Out.Add(FString::Printf(TEXT("%d:%s:%s:%s"),
+			i, *Node->GetClass()->GetName(), *Node->GetName(), *Title));
+	}
+	return Out;
+}
+
+TArray<FString> UUEMCPRuntimeLibrary::GetAnimStateMachines(UEdGraph* Graph)
+{
+	TArray<FString> Out;
+	if (!Graph)
+	{
+		return Out;
+	}
+	for (UEdGraphNode* Node : Graph->Nodes)
+	{
+		UAnimGraphNode_StateMachineBase* Machine = Cast<UAnimGraphNode_StateMachineBase>(Node);
+		if (!Machine)
+		{
+			continue;
+		}
+		const FString MachineName = Machine->GetStateMachineName();
+		UAnimationStateMachineGraph* MachineGraph = Machine->EditorStateMachineGraph;
+		if (!MachineGraph)
+		{
+			continue;
+		}
+		for (UEdGraphNode* StateNode : MachineGraph->Nodes)
+		{
+			UAnimStateNode* State = Cast<UAnimStateNode>(StateNode);
+			if (State)
+			{
+				Out.Add(FString::Printf(TEXT("%s:%s"), *MachineName, *State->GetStateName()));
+			}
+		}
+	}
+	return Out;
+}
+
+TArray<FString> UUEMCPRuntimeLibrary::GetRuntimeAnimState(const FString& ActorName)
+{
+	TArray<FString> Out;
+	UWorld* World = GEditor ? GEditor->PlayWorld : nullptr;
+	if (!World)
+	{
+		return Out;
+	}
+	for (TObjectIterator<AActor> It; It; ++It)
+	{
+		AActor* Actor = *It;
+		if (!Actor || Actor->GetWorld() != World || Actor->GetName() != ActorName)
+		{
+			continue;
+		}
+		TArray<USkeletalMeshComponent*> Comps;
+		Actor->GetComponents<USkeletalMeshComponent>(Comps);
+		for (USkeletalMeshComponent* Mesh : Comps)
+		{
+			if (!Mesh)
+			{
+				continue;
+			}
+			UAnimInstance* Anim = Mesh->GetAnimInstance();
+			if (!Anim)
+			{
+				Out.Add(FString::Printf(TEXT("noAnimInstance:%s"), *Mesh->GetName()));
+				continue;
+			}
+			Out.Add(FString::Printf(TEXT("animInstance:%s:%s"), *Mesh->GetName(), *Anim->GetClass()->GetName()));
+			if (UAnimMontage* Montage = Anim->GetCurrentActiveMontage())
+			{
+				Out.Add(FString::Printf(TEXT("montage:%s:%s"), *Mesh->GetName(), *Montage->GetPathName()));
+				Out.Add(FString::Printf(TEXT("montagePosition:%s:%.4f"), *Mesh->GetName(), Anim->Montage_GetPosition(Montage)));
+				Out.Add(FString::Printf(TEXT("montagePlayRate:%s:%.4f"), *Mesh->GetName(), Anim->Montage_GetPlayRate(Montage)));
+				Out.Add(FString::Printf(TEXT("montageSection:%s:%s"), *Mesh->GetName(), *Anim->Montage_GetCurrentSection(Montage).ToString()));
+			}
+			TArray<FName> CurveNames;
+			Anim->GetActiveCurveNames(EAnimCurveType::AttributeCurve, CurveNames);
+			for (const FName& CurveName : CurveNames)
+			{
+				Out.Add(FString::Printf(TEXT("curve:%s:%s:%.4f"), *Mesh->GetName(), *CurveName.ToString(), Anim->GetCurveValue(CurveName)));
+			}
+			// GetCurrentStateName(MachineIndex) reverse-indexes AnimNodeProperties,
+			// which holds EVERY anim node (not just state machines) and only
+			// checkSlow-validates the struct type (disabled in Development). Probing
+			// blind indices reinterprets a non-state-machine node as
+			// FAnimNode_StateMachine and crashes with an access violation (live-caught
+			// on UE 5.7). Enumerate the real state-machine properties and derive each
+			// one's MachineIndex from the same array the engine uses.
+			if (IAnimClassInterface* AnimClass = IAnimClassInterface::GetFromClass(Anim->GetClass()))
+			{
+				const TArray<FStructProperty*>& NodeProps = AnimClass->GetAnimNodeProperties();
+				const int32 NumProps = NodeProps.Num();
+				for (int32 i = 0; i < NumProps; ++i)
+				{
+					const FStructProperty* Prop = NodeProps[i];
+					if (Prop && Prop->Struct && Prop->Struct->IsChildOf(FAnimNode_StateMachine::StaticStruct()))
+					{
+						const int32 MachineIndex = NumProps - 1 - i; // engine reverse indexing
+						const FName State = Anim->GetCurrentStateName(MachineIndex);
+						if (!State.IsNone())
+						{
+							Out.Add(FString::Printf(TEXT("state:%s:%d:%s"), *Mesh->GetName(), MachineIndex, *State.ToString()));
+						}
+					}
+				}
+			}
+		}
+		break;
+	}
+	return Out;
+}
+
+// ---------------------------------------------------------------------------
+// PIE viewport identity (P2-12 capture observability)
+// ---------------------------------------------------------------------------
+
+FString UUEMCPRuntimeLibrary::GetPIEViewportIdentity()
+{
+	FViewport* Viewport = GEditor ? GEditor->GetPIEViewport() : nullptr;
+	if (!Viewport && GEngine && GEngine->GameViewport)
+	{
+		Viewport = GEngine->GameViewport->Viewport;
+	}
+	if (!Viewport)
+	{
+		return TEXT("viewport=none");
+	}
+	const FIntPoint Size = Viewport->GetSizeXY();
+	FString Identity = FString::Printf(TEXT("viewport=%dx%d"), Size.X, Size.Y);
+	if (Viewport->IsSlateViewport() && FSlateApplication::IsInitialized())
+	{
+		FSceneViewport* SceneViewport = static_cast<FSceneViewport*>(Viewport);
+		TSharedPtr<SViewport> Widget = SceneViewport->GetViewportWidget().Pin();
+		if (Widget.IsValid())
+		{
+			TSharedPtr<SWindow> Window = FSlateApplication::Get().FindWidgetWindow(Widget.ToSharedRef());
+			if (Window.IsValid())
+			{
+				Identity += FString::Printf(TEXT(";title=%s"), *Window->GetTitle().ToString());
+			}
+		}
+	}
+	return Identity;
 }

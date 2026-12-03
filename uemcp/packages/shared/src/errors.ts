@@ -65,6 +65,8 @@ export const TOOL_ERROR_CODES = [
   "CAPABILITY_UNAVAILABLE",
   "COMMAND_NOT_ALLOWED",
   "CONFIRMATION_DENIED",
+  "UNSUPPORTED_ANIM_CLASS",
+  "NOT_AN_ANIM_BLUEPRINT",
 ] as const;
 
 export type ToolErrorCode = (typeof TOOL_ERROR_CODES)[number];
@@ -122,6 +124,8 @@ export const TOOL_ERROR_TABLE: Record<ToolErrorCode, ToolErrorMeta> = {
   CAPABILITY_UNAVAILABLE: { bridgeJsonRpc: -32016, bridgeHttp: 501, retryable: false },
   COMMAND_NOT_ALLOWED: { bridgeJsonRpc: -32017, bridgeHttp: 403, retryable: false },
   CONFIRMATION_DENIED: { bridgeJsonRpc: -32018, bridgeHttp: 403, retryable: false },
+  UNSUPPORTED_ANIM_CLASS: { bridgeJsonRpc: -32045, bridgeHttp: 400, retryable: false },
+  NOT_AN_ANIM_BLUEPRINT: { bridgeJsonRpc: -32046, bridgeHttp: 400, retryable: false },
 };
 
 export function isToolErrorCode(code: string): code is ToolErrorCode {

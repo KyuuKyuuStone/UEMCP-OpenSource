@@ -67,6 +67,8 @@ ERROR_TABLE = {
     "COMPILE_FAILED": (-32042, 500, False),
     "EXEC_DISABLED": (-32043, 403, False),
     "ACTOR_NOT_FOUND": (-32044, 404, False),
+    "UNSUPPORTED_ANIM_CLASS": (-32045, 400, False),
+    "NOT_AN_ANIM_BLUEPRINT": (-32046, 400, False),
 }
 
 # JSON-RPC envelope-level codes (not tool errors).

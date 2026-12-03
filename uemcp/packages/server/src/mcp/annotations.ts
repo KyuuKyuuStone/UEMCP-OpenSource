@@ -71,5 +71,9 @@ export function toolAnnotations(tool: ToolName, mode: PolicyMode): ToolAnnotatio
       return ro
         ? { title: "Material Graph (read-only actions)", readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false }
         : { title: "Material Graph Introspection / Connect", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
+    case "ue_animation_inspect":
+      return { title: "Inspect Animation Asset", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+    case "ue_animation_blueprint":
+      return { title: "Inspect Animation Blueprint", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
   }
 }

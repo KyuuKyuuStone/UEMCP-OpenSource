@@ -27,6 +27,10 @@ import {
   PythonExecInput,
   TOOL_OUTPUT_SCHEMAS,
   callFunctionInputSchema,
+  AnimationInspectInput,
+  AnimationBlueprintInput,
+  ANIMATION_BLUEPRINT_INCLUDE,
+  RUNTIME_ACTIONS,
 } from "../packages/shared/dist/index.js";
 
 // ---------- ue_viewport_capture schema ----------
@@ -163,9 +167,9 @@ test("level: READ_ONLY_LEVEL_ACTIONS matches policy.ts narrowing and is disjoint
 
 // ---------- 工具目录 ----------
 
-test("toolNames: full catalog has exactly 20 tools and RPC mapping is total", () => {
-  assert.equal(TOOL_NAMES.length, 20);
-  assert.equal(FULL_TOOL_CATALOG.size, 20);
+test("toolNames: full catalog has exactly 22 tools and RPC mapping is total", () => {
+  assert.equal(TOOL_NAMES.length, 22);
+  assert.equal(FULL_TOOL_CATALOG.size, 22);
   for (const t of TOOL_NAMES) {
     assert.equal(typeof TOOL_RPC_METHOD[t], "string", `missing RPC method for ${t}`);
   }
@@ -238,8 +242,8 @@ const MIN_OK_DATA = {
   ue_editor_status: { policies: { mode: "read-only", write: false, exec: false, destructive: false } },
 };
 
-test("outputs: TOOL_OUTPUT_SCHEMAS covers exactly the 20-tool catalog", () => {
-  assert.equal(new Set(Object.keys(TOOL_OUTPUT_SCHEMAS)).size, 20);
+test("outputs: TOOL_OUTPUT_SCHEMAS covers exactly the 22-tool catalog", () => {
+  assert.equal(new Set(Object.keys(TOOL_OUTPUT_SCHEMAS)).size, 22);
   for (const t of TOOL_NAMES) {
     assert.ok(TOOL_OUTPUT_SCHEMAS[t], `${t} must have an output schema`);
   }
@@ -301,4 +305,39 @@ test("outputs: READ_ONLY_* action constants exist for the three mixed tools (nar
   assert.deepEqual([...READ_ONLY_LEVEL_ACTIONS].sort(), ["get_current", "list_dirty"]);
   assert.deepEqual([...READ_ONLY_MATERIAL_ACTIONS].sort(), ["get", "list"]);
   assert.deepEqual([...READ_ONLY_BLUEPRINT_ACTIONS].sort(), ["query"]);
+});
+
+// ---------- 动画读子系统（Batch 2，P0-1） ----------
+
+test("animation: inspect requires assetPath and is strict", () => {
+  assert.equal(AnimationInspectInput.safeParse({ assetPath: "/Game/Anim/Run.Run" }).success, true);
+  assert.equal(AnimationInspectInput.safeParse({}).success, false, "assetPath required");
+  assert.equal(AnimationInspectInput.safeParse({ assetPath: "/Game/A.A", extra: 1 }).success, false, "strict");
+});
+
+test("animation: blueprint include enum matches handler set and defaults optional", () => {
+  assert.deepEqual([...ANIMATION_BLUEPRINT_INCLUDE].sort(), ["nodes", "skeleton", "stateMachines", "variables"]);
+  assert.equal(AnimationBlueprintInput.safeParse({ blueprintPath: "/Game/ABP.ABP" }).success, true);
+  assert.equal(
+    AnimationBlueprintInput.safeParse({ blueprintPath: "/Game/ABP.ABP", include: ["nodes", "stateMachines"] }).success,
+    true,
+  );
+  assert.equal(
+    AnimationBlueprintInput.safeParse({ blueprintPath: "/Game/ABP.ABP", include: ["bogus"] }).success,
+    false,
+    "unknown include value rejected",
+  );
+});
+
+test("animation: RPC mapping + runtime animation action registered", () => {
+  assert.equal(TOOL_RPC_METHOD.ue_animation_inspect, "animation.inspect");
+  assert.equal(TOOL_RPC_METHOD.ue_animation_blueprint, "animation.blueprint");
+  assert.ok(RUNTIME_ACTIONS.includes("animation"), "runtime.query must accept action=animation");
+});
+
+test("animation: new error codes have documented meta and unique jsonRpc", () => {
+  assert.deepEqual(TOOL_ERROR_TABLE.UNSUPPORTED_ANIM_CLASS, { bridgeJsonRpc: -32045, bridgeHttp: 400, retryable: false });
+  assert.deepEqual(TOOL_ERROR_TABLE.NOT_AN_ANIM_BLUEPRINT, { bridgeJsonRpc: -32046, bridgeHttp: 400, retryable: false });
+  assert.equal(isToolErrorCode("UNSUPPORTED_ANIM_CLASS"), true);
+  assert.equal(toolCodeFromJsonRpc(-32045), "UNSUPPORTED_ANIM_CLASS");
 });

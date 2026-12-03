@@ -43,6 +43,8 @@ export function isToolVisible(tool: ToolName, p: PolicyState): boolean {
     case "ue_log_query":
     case "ue_project_check":
     case "ue_runtime_query":
+    case "ue_animation_inspect":
+    case "ue_animation_blueprint":
       return true; // 通用只读原语恒可见
     case "ue_call_function":
     case "ue_input":

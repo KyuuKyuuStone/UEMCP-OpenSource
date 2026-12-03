@@ -619,6 +619,14 @@ def _capture_pie_native(target_path, width, height, image_format, return_mode,
             pie_world_path = str(world.get_path_name())
     except Exception:
         pie_world_path = ""
+    # P2-12: identify the exact window/viewport captured (size + window title)
+    # so callers can confirm the right PIE window when several editors are open.
+    capture_target = ""
+    if hasattr(lib, "get_pie_viewport_identity"):
+        try:
+            capture_target = str(lib.get_pie_viewport_identity() or "")
+        except Exception:
+            capture_target = ""
     try:
         sha256 = _sha256_file(target_path)
         mtime = _mtime_iso(target_path)
@@ -649,6 +657,7 @@ def _capture_pie_native(target_path, width, height, image_format, return_mode,
         "containsUMG": contains_umg,
         "captureMethod": method,
         "pieWorldPath": pie_world_path,
+        "captureTarget": capture_target,
         "activation": _activation_payload(activate_window, activation_info),
     }
     return HandlerResult(data, warnings)

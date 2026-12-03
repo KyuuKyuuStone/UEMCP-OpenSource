@@ -26,7 +26,7 @@ UEMCP 是**客户端无关**的 Unreal Engine 5.4/5.7 编辑器 MCP（Model Cont
 
 ---
 
-### 特性（20 个工具）
+### 特性（22 个工具）
 
 | 工具 | 用途 | 默认可见 |
 |---|---|---|
@@ -45,7 +45,9 @@ UEMCP 是**客户端无关**的 Unreal Engine 5.4/5.7 编辑器 MCP（Model Cont
 | `ue_call_function` | **按名调用任意 `BlueprintCallable` 函数**，JSON 传参；有返回值直接回，`void` 返回 `returnedVoid:true` 并可用 `captureLog:true` 拿调用窗口日志（`logLines`）；通用能力，不需要使用者改自己的框架（0.1.7 起另需 Bridge `allowReflection`） | standard 起（需 Bridge `allowWrite`） |
 | `ue_log_query` | 按正则/级别/时间窗检索编辑器日志，返回命中行与行号；只能读本工程 `Saved/Logs/`。级别规则：显式 `: Error:`/`: Warning:` 等段优先，`LogXxx:` 隐式行视为 `Log`，无法判定则 `level=null`（不计入 levels 过滤，带 `unclassified` 计数）。`pattern` 是整行正则，按级别过滤请用 `levels`（含级别词的 pattern 会回提示） | 是 |
 | `ue_material_graph` | 材质节点图 introspection（`nodes`/`pins`）+ `connect` 连线（写动作，未知引脚报错而非静默 False）；引脚名随表达式类不同（TextureSample=`UVs`、TextureSampleParameter2D=`Coordinates`），先读 `pins`；introspection 需 C++ 模块且在 PIE 外运行 | 是（read-only 收窄为 `nodes`/`pins`） |
-| `ue_runtime_query` | 读取 PIE 运行时状态：`actors`/`actor_state`/`widgets`/`widget_tree`（需 UEMCPRuntime C++ 模块 + 运行中的 PIE；只读） | 是 |
+| `ue_animation_inspect` | 动画资产只读 introspection：AnimSequence（playLength/skeleton + C++ 补全帧数/帧率/骨骼轨道/曲线/notifies/rootMotion）、Skeleton（骨骼树）、BlendSpace（轴/采样）、AnimMontage（section/slot）；受保护字段需 UEMCPRuntime C++ 模块，缺失返回 `unavailable` 原因码 + 警告（绝不静默空成功）；不支持的类报 `UNSUPPORTED_ANIM_CLASS`；只读，PIE 外运行 | 是 |
+| `ue_animation_blueprint` | AnimBlueprint 只读 introspection：targetSkeleton（Python）+ AnimGraph 节点列表/状态机状态（需 C++ 模块）+ variables（引擎 Python 受保护，返回原因码而非空列表）；`include` 选 skeleton/nodes/stateMachines/variables；非 AnimBlueprint 报 `NOT_AN_ANIM_BLUEPRINT`；只读 | 是 |
+| `ue_runtime_query` | 读取 PIE 运行时状态：`actors`/`actor_state`/`widgets`/`widget_tree`/`animation`（动画动作读每个 SkeletalMeshComponent 的 AnimInstance 类/当前蒙太奇+位置+播放速率+section/活动曲线/状态机当前状态；需 UEMCPRuntime C++ 模块 + 运行中的 PIE；只读） | 是 |
 | `ue_input` | 向运行中的 PIE 注入按键/鼠标（`key`/`mouse_move`/`mouse_button`），驱动玩法与 UMG 按钮做自动化试玩（需 C++ 模块 + PIE + Bridge `allowWrite`） | standard 起 |
 | `ue_project_check` | 打包前只读就绪校验：默认地图/GameMode 配置、代码引用引擎资产的 cook 目录覆盖（BasicShapes/EngineFonts）、需烘焙光照的静态灯、编辑器 Python 不入包提醒；按 severity（error/warning/info）返回 findings | 是 |
 | `ue_console_command` | 执行控制台命令（白名单限制） | **默认隐藏** |
@@ -332,7 +334,7 @@ UEMCP is a **client-agnostic** MCP (Model Context Protocol) service for the Unre
 
 ---
 
-### Features (20 tools)
+### Features (22 tools)
 
 | Tool | What it does | Visible by default |
 |---|---|---|
@@ -351,7 +353,9 @@ UEMCP is a **client-agnostic** MCP (Model Context Protocol) service for the Unre
 | `ue_call_function` | **Call any `BlueprintCallable` function by name** with JSON arguments; non-void functions return their return value, `void` functions return `returnedVoid:true` and accept `captureLog:true` to also receive the in-call log window (`logLines`). Generic: requires no change to your own framework (also needs bridge `allowReflection` since 0.1.7) | standard and above (needs bridge `allowWrite`) |
 | `ue_log_query` | Search the editor log by regex / level / time window and return matched lines with line numbers; restricted to this project's `Saved/Logs/`. Level rule: explicit `: Error:` / `: Warning:` segments win, implicit `LogXxx:` lines count as `Log`, otherwise `level=null` (excluded from `levels` filtering; reported via `unclassified`). `pattern` is a whole-line regex — use `levels` for verbosity filtering (a pattern containing level words returns a hint) | Yes |
 | `ue_material_graph` | Material node-graph introspection (`nodes` / `pins`) plus `connect` wiring (a write action that raises on an unknown pin instead of a silent False); pin names are class-dependent (TextureSample=`UVs`, TextureSampleParameter2D=`Coordinates`) so read `pins` first; introspection needs the C++ module and must run outside PIE | Yes (read-only narrows to `nodes` / `pins`) |
-| `ue_runtime_query` | Read live PIE runtime state: `actors` / `actor_state` / `widgets` / `widget_tree` (needs the UEMCPRuntime C++ module and a running PIE session; read-only) | Yes |
+| `ue_animation_inspect` | Read-only animation asset introspection: AnimSequence (playLength/skeleton plus C++-only numFrames/frameRate/boneTracks/curves/notifies/rootMotion), Skeleton (bone tree), BlendSpace (axes/samples), AnimMontage (sections/slots); protected fields need the UEMCPRuntime C++ module and otherwise carry an `unavailable` reason code + warning (never a silent empty success); unsupported classes raise `UNSUPPORTED_ANIM_CLASS`; read-only, run outside PIE | Yes |
+| `ue_animation_blueprint` | Read-only AnimBlueprint introspection: targetSkeleton (Python) plus AnimGraph node list / state-machine states (need the C++ module) and variables (protected in engine Python — reported with a reason code, not a hollow empty list); `include` selects skeleton/nodes/stateMachines/variables; non-AnimBlueprint assets raise `NOT_AN_ANIM_BLUEPRINT`; read-only | Yes |
+| `ue_runtime_query` | Read live PIE runtime state: `actors` / `actor_state` / `widgets` / `widget_tree` / `animation` (the animation action reads each SkeletalMeshComponent's AnimInstance class, current montage + position + play rate + section, active curves and live state-machine states; needs the UEMCPRuntime C++ module and a running PIE session; read-only) | Yes |
 | `ue_input` | Inject key / mouse events into a running PIE session (`key` / `mouse_move` / `mouse_button`) to drive gameplay and UMG buttons for automated playtesting (needs the C++ module + PIE + bridge `allowWrite`) | standard and above |
 | `ue_project_check` | Read-only pre-packaging readiness check: default map / GameMode config, cook-directory coverage for code-referenced engine assets (BasicShapes/EngineFonts), static-mobility lights that need built lighting, and a reminder that editor Python does not run in a packaged game; findings carry severity (error/warning/info) | Yes |
 | `ue_console_command` | Run console commands (allowlist-restricted) | **Hidden** |
@@ -579,7 +583,7 @@ UE-side self-checks (20 scripts that need no engine, plus 4 that require one) ar
 ├─ UEMCPBridge/        # UE 5.4/5.7 pure-Python plugin (bridge + self-tests)
 ├─ uemcp/              # MCP server (pnpm workspace: packages/shared + packages/server)
 │  ├─ packages/shared/ # tool names, zod schemas, error codes (@uemcp/shared)
-│  ├─ packages/server/ # CLI, transports, discovery, policy, audit, 20 tools (@uemcp/server)
+│  ├─ packages/server/ # CLI, transports, discovery, policy, audit, 22 tools (@uemcp/server)
 │  ├─ scripts/         # smoke.mjs, mock-bridge.mjs, start/stop-server.ps1
 │  └─ tests/           # node --test unit and black-box tests
 ├─ LICENSE             # MIT

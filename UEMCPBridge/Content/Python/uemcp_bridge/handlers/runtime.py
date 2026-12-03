@@ -17,7 +17,7 @@ from . import (
     runtime_lib,
 )
 
-ACTIONS = {"actors", "actor_state", "widgets", "widget_tree"}
+ACTIONS = {"actors", "actor_state", "widgets", "widget_tree", "animation"}
 
 
 def _require_lib():
@@ -117,5 +117,44 @@ def handle(server, params):
             name, _, cls = row.partition(":")
             nodes.append({"name": name, "class": cls})
         return HandlerResult({"widgetName": widget_name, "count": len(nodes), "widgets": nodes})
+
+    if action == "animation":
+        if not actor_name:
+            raise RpcError(
+                "INVALID_ARGUMENT",
+                "actorName is required for action 'animation'",
+                {"issues": [{"path": "actorName", "code": "required", "message": "is required"}]},
+            )
+        rows = [str(r) for r in (lib.get_runtime_anim_state(actor_name) or [])]
+        if not rows:
+            raise RpcError(
+                "ACTOR_NOT_FOUND",
+                "Runtime actor not found (or no skeletal mesh): %s" % actor_name,
+                {"actorName": actor_name},
+            )
+        meshes = {}
+        for row in rows:
+            parts = row.split(":")
+            kind = parts[0]
+            mesh = meshes.setdefault(parts[1], {"component": parts[1], "states": [], "curves": []})
+            if kind == "animInstance" and len(parts) >= 3:
+                mesh["animInstanceClass"] = parts[2]
+            elif kind == "noAnimInstance":
+                mesh["animInstanceClass"] = None
+            elif kind == "montage" and len(parts) >= 3:
+                mesh.setdefault("montage", {})["path"] = ":".join(parts[2:])
+            elif kind == "montagePosition" and len(parts) >= 3:
+                mesh.setdefault("montage", {})["position"] = float(parts[2])
+            elif kind == "montagePlayRate" and len(parts) >= 3:
+                mesh.setdefault("montage", {})["playRate"] = float(parts[2])
+            elif kind == "montageSection" and len(parts) >= 3:
+                mesh.setdefault("montage", {})["section"] = parts[2]
+            elif kind == "curve" and len(parts) >= 4:
+                mesh["curves"].append({"name": parts[2], "value": float(parts[3])})
+            elif kind == "state" and len(parts) >= 4:
+                mesh["states"].append({"machineIndex": int(parts[2]), "state": parts[3]})
+        return HandlerResult(
+            {"actorName": actor_name, "count": len(meshes), "meshes": list(meshes.values())}
+        )
 
     raise RpcError("INVALID_ARGUMENT", "Unsupported action: %s" % action, {})
