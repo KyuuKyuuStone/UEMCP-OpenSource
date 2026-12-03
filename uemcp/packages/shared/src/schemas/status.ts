@@ -5,7 +5,7 @@ export const StatusInput = z
   .object({
     sections: z
       .array(
-        z.enum(["editor", "level", "selection", "viewport", "capabilities", "policies"]),
+        z.enum(["editor", "level", "selection", "viewport", "capabilities", "policies", "instances"]),
       )
       .default(["editor", "level", "selection", "capabilities"]),
     selectionLimit: z.number().int().min(0).max(200).default(20),

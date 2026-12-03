@@ -21,7 +21,7 @@ from . import (
     vec_dict,
 )
 
-ALL_SECTIONS = {"editor", "level", "selection", "viewport", "capabilities", "policies"}
+ALL_SECTIONS = {"editor", "level", "selection", "viewport", "capabilities", "policies", "instances"}
 DEFAULT_SECTIONS = ["editor", "level", "selection", "capabilities"]
 
 
@@ -258,5 +258,13 @@ def handle(server, params):
         snapshot = server.settings.policy_snapshot()
         snapshot["disabledByPolicy"] = _rpc.policy_disabled_methods(server.settings)
         data["policies"] = snapshot
+    if "instances" in sections:
+        # P2-11: list currently discoverable live bridge instances (read-only).
+        from .. import discovery as _discovery
+
+        try:
+            data["instances"] = _discovery.list_instances()
+        except Exception:
+            data["instances"] = []
 
     return HandlerResult(data, warnings)

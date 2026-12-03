@@ -164,10 +164,80 @@ def emit(methods, methods_from_readme):
     return 0 if not missing else 1
 
 
+ROOT_README_PATH = os.path.join(os.path.dirname(PLUGIN_DIR), "README.md")
+TOOL_NAMES_PATH = os.path.join(
+    os.path.dirname(PLUGIN_DIR), "uemcp", "packages", "shared", "src", "toolNames.ts"
+)
+ROOT_TOOL_ROW_RE = re.compile(r"^\|\s*`(ue_[a-z0-9_]+)`\s*\|")
+
+
+def catalog_tool_names():
+    """The MCP tool catalog single source: TOOL_NAMES in shared/toolNames.ts."""
+    try:
+        text = read_text(TOOL_NAMES_PATH)
+    except OSError:
+        return None
+    match = re.search(r"TOOL_NAMES\s*=\s*\[(.*?)\]", text, re.DOTALL)
+    if not match:
+        return None
+    return re.findall(r'"(ue_[a-z0-9_]+)"', match.group(1))
+
+
+def check_root_readme_tools(failures):
+    """P2-14: root README feature tables must match the tool catalog.
+
+    The root README ships inside the server tgz; its CN/EN feature tables and
+    claimed tool count drifted before (16 vs 20). Validate both against the
+    single-source TOOL_NAMES so the drift is caught, not hand-fixed each round.
+    """
+    catalog = catalog_tool_names()
+    if not catalog:
+        return  # source checkout without the TS catalog: skip (not a failure)
+    try:
+        root_lines = read_text(ROOT_README_PATH).splitlines()
+    except OSError:
+        return
+    expected = set(catalog)
+    n = len(catalog)
+
+    # CN table: between "### 特性" and "明确不支持"; EN: "### Features" .. "Explicitly".
+    blocks = [
+        ("CN", "### 特性", "明确不支持", r"（(\d+) 个工具）"),
+        ("EN", "### Features", "Explicitly not supported", r"\((\d+) tools\)"),
+    ]
+    for label, start_prefix, stop_prefix, count_re in blocks:
+        start = next((i for i, ln in enumerate(root_lines)
+                      if ln.startswith(start_prefix)), None)
+        if start is None:
+            failures.append("root README %s: feature heading not found" % label)
+            continue
+        heading_match = re.search(count_re, root_lines[start])
+        if heading_match and int(heading_match.group(1)) != n:
+            failures.append("root README %s: heading claims %s tools, catalog has %d"
+                            % (label, heading_match.group(1), n))
+        rows = []
+        for ln in root_lines[start + 1:]:
+            if stop_prefix in ln:
+                break
+            m = ROOT_TOOL_ROW_RE.match(ln)
+            if m:
+                rows.append(m.group(1))
+        row_set = set(rows)
+        missing = sorted(expected - row_set)
+        extra = sorted(row_set - expected)
+        if missing:
+            failures.append("root README %s: %d tool(s) missing from table: %s"
+                            % (label, len(missing), ", ".join(missing)))
+        if extra:
+            failures.append("root README %s: %d row(s) not in catalog: %s"
+                            % (label, len(extra), ", ".join(extra)))
+        if len(rows) != len(row_set):
+            failures.append("root README %s: duplicate tool rows" % label)
+
+
 def main(argv):
     failures = []
     lines = read_text(README_PATH).splitlines()
-
     version = module_constant(SETTINGS_PATH, "PLUGIN_VERSION")
     methods = dict_literal_keys(RPC_PATH, "HANDLERS")
     scripts = self_check_scripts()
@@ -288,6 +358,9 @@ def main(argv):
                 failures.append(
                     "line %d: stale %r (%s)" % (number, pattern, reason)
                 )
+
+    # 6. P2-14: root README feature tables match the single-source tool catalog.
+    check_root_readme_tools(failures)
 
     for failure in failures:
         print("FAIL: " + failure)

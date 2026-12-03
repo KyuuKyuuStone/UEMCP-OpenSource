@@ -679,6 +679,15 @@ class BridgeServer(object):
                 _log("stale_discovery_removed count=%d" % len(removed))
         except Exception as exc:
             _log_error("stale_discovery_cleanup_failed: %s" % exc)
+        # Also retire OTHER projects' dead per-project entries (feedback round 3
+        # P2-11); conservative — only provably-dead owners are touched.
+        try:
+            sweep = discovery.cleanup_stale_bridges()
+            if sweep["removed"] or sweep["marked"]:
+                _log("stale_bridges_swept removed=%d marked=%d"
+                     % (len(sweep["removed"]), len(sweep["marked"])))
+        except Exception as exc:
+            _log_error("stale_bridges_sweep_failed: %s" % exc)
 
         try:
             discovery.publish(self._record)

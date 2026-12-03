@@ -87,6 +87,18 @@ const StatusData = looseObject({
     truncated: z.boolean().optional(),
   }).optional(),
   viewport: looseObject({}).optional(),
+  // P2-11：当前可发现的活体 bridge 实例（只读，死/stale 条目不列）
+  instances: z
+    .array(
+      looseObject({
+        projectDir: z.string().optional(),
+        pid: z.number().optional(),
+        port: z.number().optional(),
+        ueVersion: z.string().optional(),
+        pluginVersion: z.string().optional(),
+      }),
+    )
+    .optional(),
   capabilities: looseObject({
     python: z.boolean().optional(),
     screenshot: z.boolean().optional(),

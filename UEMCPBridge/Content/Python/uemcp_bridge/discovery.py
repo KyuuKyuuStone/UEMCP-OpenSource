@@ -164,6 +164,67 @@ def cleanup_stale(project_dir):
     return removed
 
 
+def cleanup_stale_bridges():
+    """Scan ALL per-project discovery files and retire provably-dead entries.
+
+    ``cleanup_stale`` only handles the current project + the global latest file;
+    other projects' ``bridges/<hash>.json`` leftovers (crash / force-kill) were
+    never touched (feedback round 3 P2-11).  Conservative: only act when
+    ``pid_alive`` proves the owner is gone; a live or undeterminable owner is
+    left untouched ("cannot prove stale -> do not delete").  Returns
+    ``{"removed": [...], "marked": [...]}`` (marked = removal failed, left a
+    recognisable stale marker).
+    """
+    removed = []
+    marked = []
+    try:
+        entries = sorted(bridges_dir().glob("*.json"))
+    except OSError:
+        return {"removed": removed, "marked": marked}
+    for path in entries:
+        data = _read_json(path)
+        if not isinstance(data, dict):
+            continue
+        if pid_alive(data.get("pid")):
+            continue
+        try:
+            os.unlink(str(path))
+            removed.append(str(path))
+        except OSError:
+            if mark_stale_file(path, "owner_pid_gone"):
+                marked.append(str(path))
+    return {"removed": removed, "marked": marked}
+
+
+def list_instances():
+    """Read-only view of visible bridge instances (live owners only).
+
+    Used by ``editor.status`` to show which editors are currently discoverable
+    (feedback round 3 P2-11).  Never modifies files; skips dead/stale entries.
+    """
+    instances = []
+    try:
+        entries = sorted(bridges_dir().glob("*.json"))
+    except OSError:
+        return instances
+    for path in entries:
+        data = _read_json(path)
+        if not isinstance(data, dict) or data.get("stale"):
+            continue
+        if not pid_alive(data.get("pid")):
+            continue
+        instances.append(
+            {
+                "projectDir": data.get("projectDir", ""),
+                "pid": data.get("pid"),
+                "port": data.get("port"),
+                "ueVersion": data.get("ueVersion", ""),
+                "pluginVersion": data.get("pluginVersion", ""),
+            }
+        )
+    return instances
+
+
 def publish(record):
     write_json_atomic(project_file_path(record["projectDir"]), record)
     write_json_atomic(latest_file_path(), record)

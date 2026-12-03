@@ -174,39 +174,57 @@ _KNOWN_GRAPH_NAMES = (
 )
 
 
-def _discover_named_graphs(blueprint, existing):
-    """Add graphs that can be found by name through BlueprintEditorLibrary.
+def _graph_name(graph):
+    try:
+        return str(graph.get_name())
+    except Exception:
+        return ""
 
-    ``UBlazeprint.UbergraphPages/FunctionGraphs/MacroGraphs`` are protected, so
-    the only way to reach a graph object from Python is ``find_graph(name)``.
-    We probe the well-known names; anything else stays undiscoverable.
+
+def _collect_graphs(blueprint):
+    """Single source of reachable ``(graph, kind)`` pairs.
+
+    ``UBlueprint.UbergraphPages/FunctionGraphs/MacroGraphs`` are protected in
+    engine Python, so besides those lists we probe well-known names through
+    ``BlueprintEditorLibrary.find_graph`` (EventGraph / AnimGraph / ...).  Both
+    the displayed ``graphs`` list and ``graphName`` selection derive from THIS
+    one collection, so "listed == queryable by name" holds (feedback round 3
+    P0-2: AnimGraph was listed but graphName=AnimGraph returned GRAPH_NOT_FOUND
+    because selection only used the protected lists).
     """
     unreal = get_unreal()
-    found = list(existing)
+    events, functions, macros = _graphs(blueprint)
+    pairs = [(graph, "event") for graph in events]
+    pairs += [(graph, "function") for graph in functions]
+    pairs += [(graph, "macro") for graph in macros]
     seen = set()
-    for item in found:
-        try:
-            seen.add(item.get("name"))
-        except Exception:
-            continue
+    for graph, _kind in pairs:
+        seen.add(_graph_name(graph))
     for name, kind in _KNOWN_GRAPH_NAMES:
         if name in seen:
             continue
-        graph = None
         try:
             graph = unreal.BlueprintEditorLibrary.find_graph(blueprint, name)
         except Exception:
             continue
         if graph is None:
             continue
-        entry = {"name": name, "kind": kind}
+        pairs.append((graph, kind))
+        seen.add(name)
+    return pairs
+
+
+def _entries_from_pairs(pairs):
+    """Display entries (name/kind/nodeCount) from collected graph pairs."""
+    entries = []
+    for graph, kind in pairs:
+        entry = {"name": _graph_name(graph), "kind": kind}
         try:
             entry["nodeCount"] = len(graph.get_editor_property("nodes"))
         except Exception:
             entry["nodeCountAvailable"] = False
-        found.append(entry)
-        seen.add(name)
-    return found
+        entries.append(entry)
+    return entries
 
 
 def _pin_type_string(pin_type):
@@ -275,13 +293,6 @@ def _components(bp):
     return components
 
 
-def _node_count(graph):
-    try:
-        return len(graph.get_editor_property("nodes"))
-    except Exception:
-        return 0
-
-
 def _graphs(bp):
     events = []
     functions = []
@@ -302,26 +313,6 @@ def _graphs(bp):
     except Exception:
         pass
     return events, functions, macros
-
-
-def _graph_entries(events, functions, macros):
-    entries = []
-    for graph in events:
-        entries.append((graph, "event"))
-    for graph in functions:
-        entries.append((graph, "function"))
-    for graph in macros:
-        entries.append((graph, "macro"))
-    result = []
-    for graph, kind in entries:
-        try:
-            name = str(graph.get_name())
-        except Exception:
-            name = ""
-        result.append(
-            {"name": name, "kind": kind, "nodeCount": _node_count(graph)}
-        )
-    return result
 
 
 def _interfaces(bp):
@@ -603,28 +594,38 @@ def handle(server, params):
         data["components"] = _components(blueprint)
         warnings.append("COMPONENT_HIERARCHY_NOT_EXPOSED")
 
-    events, functions, macros = _graphs(blueprint)
-    graph_entries = _graph_entries(events, functions, macros)
-    graph_entries = _discover_named_graphs(blueprint, graph_entries)
+    # Single source of reachable graphs (protected lists + name-discovered).
+    # The display list and graphName selection both derive from it, so every
+    # graph listed under "graphs" is queryable by name (feedback round 3 P0-2).
+    graph_pairs = _collect_graphs(blueprint)
+    graph_entries = _entries_from_pairs(graph_pairs)
 
-    selected_graphs = []
-    if "graphs" in include or include_nodes:
-        selected_graphs = [(graph, kind) for graph, kind in zip(
-            events + functions + macros,
-            ["event"] * len(events) + ["function"] * len(functions) + ["macro"] * len(macros),
-        )]
+    selected_graphs = graph_pairs if ("graphs" in include or include_nodes) else []
 
     if graph_name is not None:
         matching = [
             (graph, kind)
-            for graph, kind in selected_graphs
-            if str(graph.get_name()) == graph_name
+            for graph, kind in graph_pairs
+            if _graph_name(graph) == graph_name
         ]
+        if not matching:
+            # Last resort: ask the engine directly for a name outside the
+            # known-name probe that find_graph can still resolve.
+            try:
+                direct = unreal.BlueprintEditorLibrary.find_graph(blueprint, graph_name)
+            except Exception:
+                direct = None
+            if direct is not None:
+                matching = [(direct, "discovered")]
         if not matching:
             raise RpcError(
                 "GRAPH_NOT_FOUND",
                 "Graph not found: %s" % graph_name,
-                {"blueprintPath": blueprint_path, "graphName": graph_name},
+                {
+                    "blueprintPath": blueprint_path,
+                    "graphName": graph_name,
+                    "availableGraphs": [entry["name"] for entry in graph_entries],
+                },
             )
         selected_graphs = matching
 
@@ -665,19 +666,36 @@ def handle(server, params):
         data["compileState"] = _compile_state(blueprint)
 
     if include_nodes:
-        target_graphs = selected_graphs
-        if not target_graphs and events:
-            target_graphs = [(events[0], "event")]
+        target_graphs = selected_graphs or graph_pairs
         nodes = []
+        read_error = None
         try:
             for graph, _kind in target_graphs:
                 nodes.extend(_read_nodes(graph, node_limit))
-            server.capabilities["blueprintNodeRead"] = True
         except Exception as exc:
+            read_error = exc
             nodes = []
             warnings.append("NODE_INSPECTION_UNSTABLE: %s" % exc)
-            server.capabilities["blueprintNodeRead"] = False
         data["nodes"] = nodes[:node_limit]
+        data["nodeCount"] = len(data["nodes"])
+        # Capability reflects ACTUAL reads, not "the call did not throw"
+        # (feedback round 3 P1-4: AnimGraph returned nodes=[] yet the flag was
+        # True).  True only when nodes were really read; otherwise False + a
+        # reason code so an empty read is never mistaken for a success.
+        if nodes:
+            server.capabilities["blueprintNodeRead"] = True
+        else:
+            server.capabilities["blueprintNodeRead"] = False
+            # An empty read is never a silent success: report the reason whether
+            # the nodes property returned [] or raised (AnimGraph nodes are
+            # protected in engine Python and raise on access).
+            data["nodesUnavailable"] = "NODES_PROTECTED_IN_ENGINE_PYTHON"
+            if read_error is None:
+                warnings.append(
+                    "NODES_PROTECTED_IN_ENGINE_PYTHON: no nodes were read for this "
+                    "graph (engine Python does not expose them, e.g. AnimGraph, or "
+                    "the graph is genuinely empty); nodeCount=0 is a real empty read."
+                )
 
     saved = False
     if save:

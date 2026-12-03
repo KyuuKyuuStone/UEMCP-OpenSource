@@ -55,6 +55,18 @@ Round 1 fixes confirmed working by the field AI (game 《落日镇：最后防�
 - **Docs**: root README feature tables completed to 20 tools (added `ue_material_graph` / `ue_runtime_query` / `ue_input` / `ue_project_check`), material-graph capability claim corrected (introspection + connect supported; node create/delete not), status/release version clarified (source/Desktop 0.2.0 vs last published Release v0.1.6), optional C++ module noted; plugin README script table + counts synced to 24; AI-USAGE-GUIDE round-2 pitfalls added.
 - New offline self-check `Tests/test_020_round2.py` (24 total).
 
+### Fixed (UE 5.7 field feedback round 3, WorkBuddy 20-tool audit — Batch 1)
+
+Round-1/2 fixes confirmed passed by the field AI. Round 3 shifts to capability gaps + engineering quality; Batch 1 lands the deterministic defects and consistency work (see `feedback-review/0.2.0-第三轮改进路线图.md`):
+
+- **[P0-2] `blueprint.query` graphName consistency**: the displayed `graphs` list included name-discovered graphs (AnimGraph via `find_graph`) but `graphName` selection only used the protected `events+functions+macros` lists, so `graphName:"AnimGraph"` returned `GRAPH_NOT_FOUND`. Refactored to a single source `_collect_graphs` feeding both display and selection; `graphName` also falls back to `find_graph` directly, and `GRAPH_NOT_FOUND` now carries `availableGraphs`. "Listed == queryable by name" holds.
+- **[P1-4] `capabilities.blueprintNodeRead` honesty**: the flag was set True whenever `_read_nodes` did not throw, even on an empty/protected read (AnimGraph `nodes=[]`). Now True only when nodes were actually read; an empty read (returned `[]` OR raised) sets False + `nodeCount=0` + `nodesUnavailable=NODES_PROTECTED_IN_ENGINE_PYTHON`.
+- **[P2-11] stale discovery sweep**: `cleanup_stale` only handled the current project; other projects' dead `bridges/<hash>.json` entries were never retired. New `cleanup_stale_bridges()` scans all entries at startup and removes provably-dead owners (conservative: live/undeterminable owners untouched), plus `editor.status` `instances` section listing live bridges (`discovery.list_instances`).
+- **[P2-14] doc drift guard**: `check_readme_tables.py` now also validates the root README CN/EN feature tables and claimed tool count against the single-source `TOOL_NAMES` catalog, so the "16 vs 20 tools" drift is caught automatically.
+- New offline self-checks `Tests/test_blueprint_graphs.py` + `Tests/test_stale_bridges.py` (26 total).
+- Verified live on UE 5.7.4 against a real AnimBlueprint: graphs listed are queryable by name, empty AnimGraph read is honest (flag False + reason), `instances` lists the editor.
+- Deferred to Batch 2 (bundled with animation C++ work): P2-12 capture window/viewport identifier. P0-1 animation read subsystem and the larger roadmap items remain planned, not implemented.
+
 ## [0.1.7] - 2026-12-01
 
 ### Added

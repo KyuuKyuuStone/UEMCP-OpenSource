@@ -124,6 +124,11 @@ pie.control {action:stop}
 - **editor.status PIE 关卡**（第二轮 P2）：PIE 运行时 `level` 段回退到 play world，带 `isPieWorld:true` 与真实路径（不再恒空）。
 - **log.query 级别过滤**（第二轮 P3）：`pattern` 是整行正则，`Error|Warning` 会命中含这些词的普通 Log 行（如 `GetLastError=126`）；
   按级别过滤请用 `levels:["Error","Warning"]`（结构化），含级别词的 pattern 会回 `PATTERN_MATCHES_LEVEL_WORDS` 提示。
+- **blueprint.query graphName 一致性**（第三轮 P0-2）：`graphs` 列出的每个图现在都能按 `graphName` 查到（含 AnimGraph，经 `find_graph` 发现）；
+  查不到时 `GRAPH_NOT_FOUND` 带 `availableGraphs`。`includeNodes` 读不到节点时（如 AnimGraph 受保护）返回 `nodeCount:0` + `nodesUnavailable:NODES_PROTECTED_IN_ENGINE_PYTHON`，
+  `capabilities.blueprintNodeRead` 按实绩赋值（不再「没抛异常就 true」）。
+- **editor.status instances**（第三轮 P2-11）：`sections:["instances"]` 列出当前可发现的活体 bridge 实例（pid/port/工程/版本）；
+  启动时会保守清理其它工程的死发现条目（无法证明 stale 就不删）。
 - **限流**：bridge 默认 30 req/s；MCP server 对 429 `RATE_LIMITED` 已内建指数退避重试（ honoring retryAfterMs ）。
   直连 RPC 的调用方需自行按 `retryable:true` + `retryAfterMs` 退避重试。
 
