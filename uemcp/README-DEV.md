@@ -106,6 +106,8 @@ smoke 自行完成：临时 HOME → 启动 mock bridge（写 `~/.uemcp/bridge.j
 
 **实测结果（2026-11-18，Node v26.13.0，第二批 TS 修复后）：`SMOKE RESULT: 87/87 passed`；单测 `node --test` 82/82。原始日志：`feedback-review/logs/tsfix2-smoke.log` / `tsfix2-test.log`**
 
+**实测结果（2026-12-03，第三轮 Batch 3/4 后）：单测 `node --test tests/` 93/93 pass；Bridge 离线自检 36/36 PASS（含 `check_readme_tables.py` 单一数据源守卫，30 RPC method / 29 工具 / 36 脚本）。工具目录 29（read-only=21 / standard=27 / full+双开关=29）；RPC method 30。5.7 一次性工程真机：Batch3 26/26、asset.manage 14/14、blueprint.edit 20/20、umg.runtime 16/16、event.wait_for 5/5。5.4 编译/活体待引擎盘恢复。**
+
 覆盖（对应测试计划用例编号）：
 
 | 验证点 | 用例 |

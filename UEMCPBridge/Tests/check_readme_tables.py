@@ -235,7 +235,114 @@ def check_root_readme_tools(failures):
             failures.append("root README %s: duplicate tool rows" % label)
 
 
+def generate():
+    """P2-14 single-source generation: rewrite the code-derived facts in the
+    Bridge README (§5 method table, §10.2 script table, quoted counts) and the
+    root README tool-count headings from settings/rpc.HANDLERS/Tests disk/
+    TOOL_NAMES. Prose descriptions are preserved where a row already exists.
+    Idempotent: running on synced docs is a no-op. The verify mode (default)
+    still guards against drift after generation."""
+    version = module_constant(SETTINGS_PATH, "PLUGIN_VERSION")
+    methods = dict_literal_keys(RPC_PATH, "HANDLERS")
+    scripts = self_check_scripts()
+    if not version or not methods:
+        print("GENERATE_FAIL: cannot read settings.PLUGIN_VERSION / rpc.HANDLERS")
+        return 1
+
+    lines = read_text(README_PATH).splitlines()
+    existing_methods = {m: (tool, perm) for m, tool, perm in readme_methods(section_lines(lines, "## 5."))}
+    existing_scripts = {s: None for _n, s in readme_scripts(section_lines(lines, "### 10.2"))}
+    # preserve script descriptions by reading the raw rows
+    script_desc = {}
+    for line in section_lines(lines, "### 10.2"):
+        m = SCRIPT_ROW_RE.match(line)
+        if m:
+            cells = split_cells(line)
+            if len(cells) >= 3:
+                script_desc[m.group(2)] = cells[2]
+
+    tool_count = len({tool for tool, _p in existing_methods.values() if tool != "公共"})
+    # tool_count must reflect the code catalog, not the stale table; derive from
+    # the root catalog when available, else fall back to the table.
+    catalog = catalog_tool_names()
+    if catalog:
+        # Bridge §5 maps RPC->tool; distinct tools excluding 公共 + the no-RPC
+        # ue_policy_explain equals len(catalog)-1.
+        tool_count = len(catalog) - 1
+    method_count = len(methods)
+    script_count = len(scripts)
+
+    out = []
+    in_sec5 = False
+    in_sec102 = False
+    sec5_done = False
+    sec102_done = False
+    for line in lines:
+        if line.startswith("## 5."):
+            in_sec5 = True
+            out.append(line)
+            continue
+        if line.startswith("### 10.2"):
+            in_sec102 = True
+            line = re.sub(r"无需编辑器的 (\d+) 个自检",
+                          "无需编辑器的 %d 个自检" % script_count, line)
+            out.append(line)
+            continue
+        if line.startswith("## ") and in_sec5:
+            in_sec5 = False
+        if line.startswith("## ") and in_sec102:
+            in_sec102 = False
+        # regenerate §5 method rows once (at the first method row)
+        if in_sec5 and METHOD_ROW_RE.match(line) and not sec5_done:
+            for m in methods:
+                tool, perm = existing_methods.get(m, ("TODO", "TODO"))
+                out.append("| `%s` | %s | %s |" % (m, tool, perm))
+            sec5_done = True
+            continue
+        if in_sec5 and METHOD_ROW_RE.match(line) and sec5_done:
+            continue  # drop old rows
+        # regenerate §10.2 script rows once
+        if in_sec102 and SCRIPT_ROW_RE.match(line) and not sec102_done:
+            for i, s in enumerate(scripts, start=1):
+                desc = script_desc.get(s, "TODO")
+                out.append("| %d | `%s` | %s |" % (i, s, desc))
+            sec102_done = True
+            continue
+        if in_sec102 and SCRIPT_ROW_RE.match(line) and sec102_done:
+            continue
+        # rewrite quoted counts
+        line = re.sub(r"(\d+) 个工具对应的 (\d+) 个 RPC method",
+                      "%d 个工具对应的 %d 个 RPC method" % (tool_count, method_count), line)
+        line = re.sub(r"(\d+) 个无编辑器自检", "%d 个无编辑器自检" % script_count, line)
+        line = re.sub(r"无需编辑器的 (\d+) 个自检", "无需编辑器的 %d 个自检" % script_count, line)
+        line = re.sub(r"预期 (\d+) 个脚本", "预期 %d 个脚本" % script_count, line)
+        line = re.sub(r"(\d+)/(\d+) exit 0", "%d/%d exit 0" % (script_count, script_count), line)
+        out.append(line)
+    with open(README_PATH, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("\n".join(out) + "\n")
+
+    # root README tool-count headings
+    if catalog:
+        n = len(catalog)
+        root = read_text(ROOT_README_PATH).splitlines()
+        root_out = []
+        for line in root:
+            if line.startswith("### 特性"):
+                line = re.sub(r"（\d+ 个工具）", "（%d 个工具）" % n, line)
+            elif line.startswith("### Features"):
+                line = re.sub(r"\(\d+ tools\)", "(%d tools)" % n, line)
+            root_out.append(line)
+        with open(ROOT_README_PATH, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write("\n".join(root_out) + "\n")
+
+    print("README_GENERATE methods=%d tools=%d scripts=%d version=%s"
+          % (method_count, tool_count, script_count, version))
+    return 0
+
+
 def main(argv):
+    if argv and argv[0] == "--generate":
+        return generate()
     failures = []
     lines = read_text(README_PATH).splitlines()
     version = module_constant(SETTINGS_PATH, "PLUGIN_VERSION")

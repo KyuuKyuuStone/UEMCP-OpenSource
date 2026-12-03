@@ -21,6 +21,7 @@ import re
 from ..errors import RpcError
 from . import (
     HandlerResult,
+    asset_exists,
     check_keys,
     get_int,
     get_str,
@@ -164,6 +165,16 @@ def _create(params):
             },
         )
     package_path = get_str(params, "packagePath", default="/Game", max_length=512)
+    # Pre-check existence: create_asset on an existing asset can pop a modal
+    # "overwrite?" dialog in an interactive editor, blocking the game thread
+    # (BRIDGE_TIMEOUT). Raise CONFLICT proactively so the dialog never appears.
+    candidate = "%s/%s" % (package_path.rstrip("/"), name)
+    if asset_exists(candidate):
+        raise RpcError(
+            "CONFLICT",
+            "WidgetBlueprint already exists: %s" % candidate,
+            {"assetPath": candidate},
+        )
     tools = unreal.AssetToolsHelpers.get_asset_tools()
     asset = tools.create_asset(
         name, package_path, unreal.WidgetBlueprint, unreal.WidgetBlueprintFactory()

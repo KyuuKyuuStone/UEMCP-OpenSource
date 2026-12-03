@@ -459,10 +459,11 @@ def handle(server, params):
                 "capability": "blueprintNodeEdit",
                 "action": action,
                 "ueVersion": ue_version,
-                "suggestion": "Node create/connect/delete is a roadmap gap; the "
-                              "UEMCPRuntime C++ module (0.2.0) does not implement it "
-                              "either. Use C++ / BlueprintEditorLibrary or python.exec "
-                              "for node-level work.",
+                "suggestion": "Node create/connect/delete moved to the dedicated "
+                              "blueprint.edit method (ue_blueprint_edit, 0.2.0 Batch 4 "
+                              "P1-6) backed by the UEMCPRuntime C++ module. Use "
+                              "action=add_node/connect/disconnect/delete_node there "
+                              "(allowWrite + confirm=true); blueprint.query stays read-only.",
             },
         )
 

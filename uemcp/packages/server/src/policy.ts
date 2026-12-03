@@ -8,7 +8,9 @@ import {
   READ_ONLY_MATERIAL_ACTIONS,
   READ_ONLY_MATERIAL_GRAPH_ACTIONS,
   READ_ONLY_PIE_ACTIONS,
+  READ_ONLY_PROJECT_SETTINGS_ACTIONS,
   READ_ONLY_UMG_ACTIONS,
+  READ_ONLY_UMG_RUNTIME_ACTIONS,
 } from "@uemcp/shared";
 
 export interface PolicyState {
@@ -26,21 +28,26 @@ export function isToolVisible(tool: ToolName, p: PolicyState): boolean {
     case "ue_editor_status":
     case "ue_actor_query":
     case "ue_asset_search":
+    case "ue_asset_detail":
     case "ue_viewport_capture":
       return true; // P0 恒可见
     case "ue_level_control":
     case "ue_material_params":
     case "ue_material_graph":
     case "ue_blueprint":
+    case "ue_project_settings":
       return true; // P0/P1 混合工具恒注册（read-only 收窄 Schema）
     case "ue_pie_control":
       return true; // 恒注册（read-only 收窄为 status；写动作另有 policy/allowWrite 双门）
     case "ue_umg_control":
       return true; // 恒注册（read-only 收窄为 list/describe；写动作双门，同 pie）
+    case "ue_umg_runtime":
+      return true; // 恒注册（read-only 收窄为 list/get_text；set_text 双门）
     case "ue_policy_explain":
       return true; // 纯只读信息工具恒可见（无副作用、无 RPC）
     case "ue_reflect":
     case "ue_log_query":
+    case "ue_event_wait":
     case "ue_project_check":
     case "ue_runtime_query":
     case "ue_animation_inspect":
@@ -48,6 +55,9 @@ export function isToolVisible(tool: ToolName, p: PolicyState): boolean {
       return true; // 通用只读原语恒可见
     case "ue_call_function":
     case "ue_input":
+    case "ue_set_property":
+    case "ue_asset_manage":
+    case "ue_blueprint_edit":
       return p.mode !== "read-only"; // 写类原语：read-only 不注册（同 ue_actor_edit）
     case "ue_actor_edit":
       return p.mode !== "read-only"; // P1：read-only 不注册
@@ -79,6 +89,10 @@ export function narrowedActions(
       return READ_ONLY_PIE_ACTIONS;
     case "ue_umg_control":
       return READ_ONLY_UMG_ACTIONS;
+    case "ue_umg_runtime":
+      return READ_ONLY_UMG_RUNTIME_ACTIONS;
+    case "ue_project_settings":
+      return READ_ONLY_PROJECT_SETTINGS_ACTIONS;
     default:
       return undefined;
   }

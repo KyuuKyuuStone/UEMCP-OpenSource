@@ -28,6 +28,9 @@
 #include "Blueprint/UserWidget.h"
 #include "Components/Widget.h"
 #include "UObject/UObjectIterator.h"
+#include "UObject/FieldIterator.h"
+#include "UObject/UnrealType.h"
+#include "UObject/TextProperty.h"
 #include "Misc/FileHelper.h"
 #include "IImageWrapper.h"
 #include "IImageWrapperModule.h"
@@ -58,6 +61,20 @@
 #include "AnimStateNode.h"
 #include "AnimGraphNode_StateMachine.h"
 #include "AnimGraphNode_StateMachineBase.h"
+
+// Blueprint graph editing (Batch 4, P1-6)
+#include "Engine/Blueprint.h"
+#include "EdGraph/EdGraphPin.h"
+#include "EdGraph/EdGraphSchema.h"
+#include "K2Node.h"
+#include "K2Node_Knot.h"
+#include "EdGraphNode_Comment.h"
+#include "K2Node_VariableGet.h"
+#include "K2Node_VariableSet.h"
+#include "K2Node_CallFunction.h"
+#include "K2Node_Event.h"
+#include "Kismet2/BlueprintEditorUtils.h"
+#include "ScopedTransaction.h"
 
 // ---------------------------------------------------------------------------
 // PIE control
@@ -653,6 +670,80 @@ TArray<FString> UUEMCPRuntimeLibrary::GetRuntimeWidgetTree(const FString& Widget
 	return Out;
 }
 
+namespace
+{
+	// Find a live PIE UUserWidget by name and a named child widget in its tree.
+	UUserWidget* FindRuntimeUserWidget(const FString& WidgetName)
+	{
+		UWorld* World = GetPlayWorld();
+		if (!World)
+		{
+			return nullptr;
+		}
+		for (TObjectIterator<UUserWidget> It; It; ++It)
+		{
+			UUserWidget* Widget = *It;
+			if (Widget && Widget->GetWorld() == World && Widget->GetName() == WidgetName)
+			{
+				return Widget;
+			}
+		}
+		return nullptr;
+	}
+
+	UWidget* FindRuntimeChildWidget(UUserWidget* Widget, const FString& ChildName)
+	{
+		if (!Widget || !Widget->WidgetTree)
+		{
+			return nullptr;
+		}
+		UWidget* Found = nullptr;
+		Widget->WidgetTree->ForEachWidget([&](UWidget* W)
+		{
+			if (!Found && W && W->GetName() == ChildName)
+			{
+				Found = W;
+			}
+		});
+		return Found;
+	}
+}
+
+FString UUEMCPRuntimeLibrary::SetRuntimeWidgetText(const FString& WidgetName, const FString& ChildWidgetName, const FString& Text)
+{
+	UUserWidget* Widget = FindRuntimeUserWidget(WidgetName);
+	if (!Widget) { return TEXT("error:widget_not_found"); }
+	UWidget* Child = FindRuntimeChildWidget(Widget, ChildWidgetName);
+	if (!Child) { return TEXT("error:child_not_found"); }
+	UTextBlock* TextBlock = Cast<UTextBlock>(Child);
+	if (!TextBlock) { return TEXT("error:not_a_textblock"); }
+	TextBlock->SetText(FText::FromString(Text));
+	return TEXT("ok");
+}
+
+FString UUEMCPRuntimeLibrary::GetRuntimeWidgetText(const FString& WidgetName, const FString& ChildWidgetName)
+{
+	UUserWidget* Widget = FindRuntimeUserWidget(WidgetName);
+	if (!Widget) { return TEXT("error:widget_not_found"); }
+	UWidget* Child = FindRuntimeChildWidget(Widget, ChildWidgetName);
+	if (!Child) { return TEXT("error:child_not_found"); }
+	UTextBlock* TextBlock = Cast<UTextBlock>(Child);
+	if (!TextBlock) { return TEXT("error:not_a_textblock"); }
+	return FString::Printf(TEXT("ok:%s"), *TextBlock->GetText().ToString());
+}
+
+FString UUEMCPRuntimeLibrary::SpawnRuntimeWidget(const FString& WidgetClassPath)
+{
+	UWorld* World = GetPlayWorld();
+	if (!World) { return TEXT("error:no_pie"); }
+	UClass* WidgetClass = LoadObject<UClass>(nullptr, *WidgetClassPath);
+	if (!WidgetClass) { return TEXT("error:class_not_found"); }
+	UUserWidget* Widget = CreateWidget<UUserWidget>(World, WidgetClass);
+	if (!Widget) { return TEXT("error:create_failed"); }
+	Widget->AddToViewport();
+	return FString::Printf(TEXT("ok:%s"), *Widget->GetName());
+}
+
 // ---------------------------------------------------------------------------
 // Material graph introspection
 // ---------------------------------------------------------------------------
@@ -1006,4 +1097,342 @@ FString UUEMCPRuntimeLibrary::GetPIEViewportIdentity()
 		}
 	}
 	return Identity;
+}
+
+// ---------------------------------------------------------------------------
+// Generic asset metadata (Batch 3, P1-5 asset.detail, read-only)
+// ---------------------------------------------------------------------------
+
+TArray<FString> UUEMCPRuntimeLibrary::GetAssetProperties(UObject* Asset)
+{
+	TArray<FString> Out;
+	if (!Asset)
+	{
+		return Out;
+	}
+	UClass* Class = Asset->GetClass();
+	if (!Class)
+	{
+		return Out;
+	}
+	int32 Count = 0;
+	for (TFieldIterator<FProperty> It(Class); It && Count < 256; ++It)
+	{
+		FProperty* Prop = *It;
+		if (!Prop || Prop->HasAnyPropertyFlags(CPF_Deprecated))
+		{
+			continue;
+		}
+		FString ValueStr;
+		// Pure property-memory export: no function invocation, no transient
+		// UObject handed back to Python (object refs export as path strings).
+		Prop->ExportTextItem_InContainer(ValueStr, Asset, nullptr, Asset, PPF_None);
+		ValueStr.ReplaceInline(TEXT("\n"), TEXT(" "));
+		ValueStr.ReplaceInline(TEXT("\r"), TEXT(" "));
+		ValueStr.ReplaceInline(TEXT("\t"), TEXT(" "));
+		if (ValueStr.Len() > 256)
+		{
+			ValueStr = ValueStr.Left(256) + TEXT("...");
+		}
+		Out.Add(FString::Printf(TEXT("%s:%s:%s"),
+			*Prop->GetName(), *Prop->GetClass()->GetName(), *ValueStr));
+		++Count;
+	}
+	return Out;
+}
+
+// ---------------------------------------------------------------------------
+// Safe primitive property write (Batch 3, P1-8)
+// ---------------------------------------------------------------------------
+
+FString UUEMCPRuntimeLibrary::SetObjectProperty(UObject* Target, const FString& PropertyName, const FString& ValueString)
+{
+	if (!Target)
+	{
+		return TEXT("error:target_null");
+	}
+	UClass* Class = Target->GetClass();
+	if (!Class)
+	{
+		return TEXT("error:class_null");
+	}
+	FProperty* Prop = Class->FindPropertyByName(FName(*PropertyName));
+	if (!Prop)
+	{
+		return TEXT("error:property_not_found");
+	}
+	if (Prop->HasAnyPropertyFlags(CPF_Deprecated | CPF_Transient | CPF_DisableEditOnInstance))
+	{
+		return TEXT("error:property_not_editable");
+	}
+	// Only primitive scalar properties are writable. Object/struct/array writes
+	// can destabilize the object graph (the P0-3 crash class) and stay out.
+	const bool bPrimitive =
+		Prop->IsA<FBoolProperty>() || Prop->IsA<FIntProperty>() ||
+		Prop->IsA<FFloatProperty>() || Prop->IsA<FDoubleProperty>() ||
+		Prop->IsA<FStrProperty>() || Prop->IsA<FNameProperty>() ||
+		Prop->IsA<FTextProperty>() || Prop->IsA<FEnumProperty>() ||
+		Prop->IsA<FByteProperty>();
+	if (!bPrimitive)
+	{
+		return FString::Printf(TEXT("error:unsupported_property_type:%s"), *Prop->GetClass()->GetName());
+	}
+	void* ValuePtr = Prop->ContainerPtrToValuePtr<void>(Target);
+	// ImportTextItem parses + type-validates the textual value into the property.
+	const TCHAR* ParseResult = Prop->ImportText_Direct(*ValueString, ValuePtr, Target, PPF_None);
+	if (!ParseResult)
+	{
+		return TEXT("error:import_failed");
+	}
+	FPropertyChangedEvent PropertyChangedEvent(Prop);
+	Target->PostEditChangeProperty(PropertyChangedEvent);
+	// Read back to verify the write actually landed.
+	FString ReadBack;
+	Prop->ExportTextItem_InContainer(ReadBack, Target, nullptr, Target, PPF_None);
+	return FString::Printf(TEXT("ok:%s:%s"), *Prop->GetClass()->GetName(), *ReadBack);
+}
+
+// ---------------------------------------------------------------------------
+// Blueprint graph editing (Batch 4, P1-6)
+// Safety per P0-3 conclusion: loaded blueprint only, FScopedTransaction +
+// Modify(), every node/pin pointer validated before use, no blind indexing,
+// mark structurally modified so the caller compiles explicitly afterwards.
+// ---------------------------------------------------------------------------
+
+namespace
+{
+	UEdGraph* FindBlueprintGraph(UBlueprint* Blueprint, const FString& GraphName)
+	{
+		if (!Blueprint)
+		{
+			return nullptr;
+		}
+		auto Match = [&](const TArray<UEdGraph*>& Graphs) -> UEdGraph*
+		{
+			for (UEdGraph* Graph : Graphs)
+			{
+				if (Graph && Graph->GetFName().ToString() == GraphName)
+				{
+					return Graph;
+				}
+			}
+			return nullptr;
+		};
+		if (UEdGraph* G = Match(Blueprint->UbergraphPages)) { return G; }
+		if (UEdGraph* G = Match(Blueprint->FunctionGraphs)) { return G; }
+		if (UEdGraph* G = Match(Blueprint->MacroGraphs)) { return G; }
+		return nullptr;
+	}
+
+	UEdGraphNode* FindGraphNode(UEdGraph* Graph, const FString& NodeName)
+	{
+		if (!Graph)
+		{
+			return nullptr;
+		}
+		for (UEdGraphNode* Node : Graph->Nodes)
+		{
+			if (Node && Node->GetFName().ToString() == NodeName)
+			{
+				return Node;
+			}
+		}
+		// Fall back to a title match so callers can use a readable title.
+		for (UEdGraphNode* Node : Graph->Nodes)
+		{
+			if (Node && Node->GetNodeTitle(ENodeTitleType::FullTitle).ToString() == NodeName)
+			{
+				return Node;
+			}
+		}
+		return nullptr;
+	}
+
+	UEdGraphPin* FindNodePin(UEdGraphNode* Node, const FString& PinName)
+	{
+		if (!Node)
+		{
+			return nullptr;
+		}
+		for (UEdGraphPin* Pin : Node->Pins)
+		{
+			if (Pin && Pin->PinName.ToString() == PinName)
+			{
+				return Pin;
+			}
+		}
+		return nullptr;
+	}
+
+	bool BlueprintHasVariable(UBlueprint* Blueprint, const FString& VarName)
+	{
+		if (!Blueprint)
+		{
+			return false;
+		}
+		for (const FBPVariableDescription& Var : Blueprint->NewVariables)
+		{
+			if (Var.VarName.ToString() == VarName)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+}
+
+FString UUEMCPRuntimeLibrary::ConnectBlueprintPins(UBlueprint* Blueprint, const FString& GraphName,
+	const FString& SourceNode, const FString& SourcePin,
+	const FString& TargetNode, const FString& TargetPin)
+{
+	if (!Blueprint) { return TEXT("error:blueprint_null"); }
+	UEdGraph* Graph = FindBlueprintGraph(Blueprint, GraphName);
+	if (!Graph) { return TEXT("error:graph_not_found"); }
+	UEdGraphNode* SrcNode = FindGraphNode(Graph, SourceNode);
+	if (!SrcNode) { return TEXT("error:source_node_not_found"); }
+	UEdGraphNode* DstNode = FindGraphNode(Graph, TargetNode);
+	if (!DstNode) { return TEXT("error:target_node_not_found"); }
+	UEdGraphPin* SrcPin = FindNodePin(SrcNode, SourcePin);
+	if (!SrcPin) { return TEXT("error:source_pin_not_found"); }
+	UEdGraphPin* DstPin = FindNodePin(DstNode, TargetPin);
+	if (!DstPin) { return TEXT("error:target_pin_not_found"); }
+	if (SrcPin->Direction != EGPD_Output) { return TEXT("error:source_pin_not_output"); }
+	if (DstPin->Direction != EGPD_Input) { return TEXT("error:target_pin_not_input"); }
+	if (SrcPin == DstPin) { return TEXT("error:same_pin"); }
+
+	const FScopedTransaction Transaction(NSLOCTEXT("UEMCP", "ConnectPins", "UEMCP Connect Blueprint Pins"));
+	Blueprint->Modify();
+	Graph->Modify();
+	SrcNode->Modify();
+	DstNode->Modify();
+	SrcPin->MakeLinkTo(DstPin);
+	FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(Blueprint);
+	return TEXT("ok");
+}
+
+FString UUEMCPRuntimeLibrary::DisconnectBlueprintPins(UBlueprint* Blueprint, const FString& GraphName,
+	const FString& SourceNode, const FString& SourcePin,
+	const FString& TargetNode, const FString& TargetPin)
+{
+	if (!Blueprint) { return TEXT("error:blueprint_null"); }
+	UEdGraph* Graph = FindBlueprintGraph(Blueprint, GraphName);
+	if (!Graph) { return TEXT("error:graph_not_found"); }
+	UEdGraphNode* SrcNode = FindGraphNode(Graph, SourceNode);
+	if (!SrcNode) { return TEXT("error:source_node_not_found"); }
+	UEdGraphNode* DstNode = FindGraphNode(Graph, TargetNode);
+	if (!DstNode) { return TEXT("error:target_node_not_found"); }
+	UEdGraphPin* SrcPin = FindNodePin(SrcNode, SourcePin);
+	if (!SrcPin) { return TEXT("error:source_pin_not_found"); }
+	UEdGraphPin* DstPin = FindNodePin(DstNode, TargetPin);
+	if (!DstPin) { return TEXT("error:target_pin_not_found"); }
+
+	const FScopedTransaction Transaction(NSLOCTEXT("UEMCP", "DisconnectPins", "UEMCP Disconnect Blueprint Pins"));
+	Blueprint->Modify();
+	Graph->Modify();
+	SrcNode->Modify();
+	DstNode->Modify();
+	SrcPin->BreakLinkTo(DstPin);
+	DstPin->BreakLinkTo(SrcPin);
+	FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(Blueprint);
+	return TEXT("ok");
+}
+
+FString UUEMCPRuntimeLibrary::DeleteBlueprintNode(UBlueprint* Blueprint, const FString& GraphName, const FString& NodeName)
+{
+	if (!Blueprint) { return TEXT("error:blueprint_null"); }
+	UEdGraph* Graph = FindBlueprintGraph(Blueprint, GraphName);
+	if (!Graph) { return TEXT("error:graph_not_found"); }
+	UEdGraphNode* Node = FindGraphNode(Graph, NodeName);
+	if (!Node) { return TEXT("error:node_not_found"); }
+
+	const FScopedTransaction Transaction(NSLOCTEXT("UEMCP", "DeleteNode", "UEMCP Delete Blueprint Node"));
+	Blueprint->Modify();
+	Graph->Modify();
+	Node->Modify();
+	FBlueprintEditorUtils::RemoveNode(Blueprint, Node, true);
+	FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(Blueprint);
+	return TEXT("ok");
+}
+
+FString UUEMCPRuntimeLibrary::AddBlueprintNode(UBlueprint* Blueprint, const FString& GraphName,
+	const FString& NodeType, const FString& MemberName)
+{
+	if (!Blueprint) { return TEXT("error:blueprint_null"); }
+	UEdGraph* Graph = FindBlueprintGraph(Blueprint, GraphName);
+	if (!Graph) { return TEXT("error:graph_not_found"); }
+
+	const FScopedTransaction Transaction(NSLOCTEXT("UEMCP", "AddNode", "UEMCP Add Blueprint Node"));
+	Blueprint->Modify();
+	Graph->Modify();
+
+	UEdGraphNode* NewNode = nullptr;
+	if (NodeType == TEXT("knot"))
+	{
+		FGraphNodeCreator<UK2Node_Knot> Creator(*Graph);
+		NewNode = Creator.CreateNode();
+		Creator.Finalize();
+	}
+	else if (NodeType == TEXT("comment"))
+	{
+		FGraphNodeCreator<UEdGraphNode_Comment> Creator(*Graph);
+		NewNode = Creator.CreateNode();
+		Creator.Finalize();
+	}
+	else if (NodeType == TEXT("variable_get") || NodeType == TEXT("variable_set"))
+	{
+		if (MemberName.IsEmpty()) { return TEXT("error:member_name_required"); }
+		if (!BlueprintHasVariable(Blueprint, MemberName)) { return TEXT("error:variable_not_found"); }
+		if (NodeType == TEXT("variable_get"))
+		{
+			FGraphNodeCreator<UK2Node_VariableGet> Creator(*Graph);
+			UK2Node_VariableGet* Node = Creator.CreateNode();
+			Node->VariableReference.SetSelfMember(FName(*MemberName));
+			Creator.Finalize();
+			NewNode = Node;
+		}
+		else
+		{
+			FGraphNodeCreator<UK2Node_VariableSet> Creator(*Graph);
+			UK2Node_VariableSet* Node = Creator.CreateNode();
+			Node->VariableReference.SetSelfMember(FName(*MemberName));
+			Creator.Finalize();
+			NewNode = Node;
+		}
+	}
+	else if (NodeType == TEXT("call_function"))
+	{
+		if (MemberName.IsEmpty()) { return TEXT("error:member_name_required"); }
+		UClass* OwnerClass = Blueprint->ParentClass;
+		if (!OwnerClass) { return TEXT("error:parent_class_null"); }
+		UFunction* Func = OwnerClass->FindFunctionByName(FName(*MemberName));
+		if (!Func) { return FString::Printf(TEXT("error:function_not_found:%s"), *MemberName); }
+		FGraphNodeCreator<UK2Node_CallFunction> Creator(*Graph);
+		UK2Node_CallFunction* Node = Creator.CreateNode();
+		Node->FunctionReference.SetExternalMember(FName(*MemberName), OwnerClass);
+		Creator.Finalize();
+		Node->AllocateDefaultPins();
+		NewNode = Node;
+	}
+	else if (NodeType == TEXT("event"))
+	{
+		if (MemberName.IsEmpty()) { return TEXT("error:member_name_required"); }
+		UClass* OwnerClass = Blueprint->ParentClass;
+		if (!OwnerClass) { return TEXT("error:parent_class_null"); }
+		UFunction* Func = OwnerClass->FindFunctionByName(FName(*MemberName));
+		if (!Func) { return FString::Printf(TEXT("error:event_not_found:%s"), *MemberName); }
+		FGraphNodeCreator<UK2Node_Event> Creator(*Graph);
+		UK2Node_Event* Node = Creator.CreateNode();
+		Node->EventReference.SetExternalMember(FName(*MemberName), OwnerClass);
+		Creator.Finalize();
+		Node->AllocateDefaultPins();
+		NewNode = Node;
+	}
+	else
+	{
+		return FString::Printf(TEXT("error:unsupported_node_type:%s"), *NodeType);
+	}
+
+	if (!NewNode) { return TEXT("error:create_node_failed"); }
+	FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(Blueprint);
+	return FString::Printf(TEXT("ok:%s"), *NewNode->GetFName().ToString());
 }

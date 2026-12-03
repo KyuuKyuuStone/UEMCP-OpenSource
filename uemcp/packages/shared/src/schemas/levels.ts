@@ -8,6 +8,8 @@ export const LEVEL_ACTIONS = [
   "save_current",
   "save_all",
   "new",
+  "snapshot",
+  "restore",
 ] as const;
 
 export const READ_ONLY_LEVEL_ACTIONS = ["get_current", "list_dirty"] as const;
@@ -21,6 +23,8 @@ export function levelInputSchema(actions: readonly string[] = LEVEL_ACTIONS) {
       partitioned: z.boolean().default(false),
       allowDiscardUnsaved: z.boolean().default(false),
       confirm: z.boolean().default(false),
+      // P2-13：restore 动作的快照文件路径（snapshot 动作返回）
+      snapshotPath: z.string().max(512).optional(),
     })
     .strict();
 }
@@ -34,4 +38,6 @@ export const LEVEL_WRITE_ACTIONS: ReadonlySet<string> = new Set([
   "save_current",
   "save_all",
   "new",
+  "snapshot",
+  "restore",
 ]);

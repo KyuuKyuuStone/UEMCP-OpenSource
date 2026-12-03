@@ -23,6 +23,8 @@ export function toolAnnotations(tool: ToolName, mode: PolicyMode): ToolAnnotatio
       return { title: "Query Unreal Actors", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
     case "ue_asset_search":
       return { title: "Search Unreal Assets", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+    case "ue_asset_detail":
+      return { title: "Inspect Asset Detail", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
     case "ue_viewport_capture":
       return { title: "Capture Viewport Screenshot", readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false };
     case "ue_actor_edit":
@@ -43,10 +45,16 @@ export function toolAnnotations(tool: ToolName, mode: PolicyMode): ToolAnnotatio
       return ro
         ? { title: "Blueprint Query", readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false }
         : { title: "Blueprint Query / Compile", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
+    case "ue_blueprint_edit":
+      return { title: "Edit Blueprint Graph (add / connect / disconnect / delete nodes)", readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false };
     case "ue_umg_control":
       return ro
         ? { title: "UMG Widget Blueprints (read-only actions)", readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false }
         : { title: "UMG Widget Blueprint Control", readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false };
+    case "ue_umg_runtime":
+      return ro
+        ? { title: "Runtime UMG (read-only actions)", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
+        : { title: "Runtime UMG Refresh (live PIE widgets)", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
     case "ue_pie_control":
       // 契约（2026-10-30）：readOnlyHint=false / destructiveHint=false / idempotentHint=false；
       // read-only 下仅剩 status，与混合工具口径一致 readOnlyHint=true。
@@ -59,8 +67,14 @@ export function toolAnnotations(tool: ToolName, mode: PolicyMode): ToolAnnotatio
       return { title: "Reflect Object Functions", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
     case "ue_call_function":
       return { title: "Call Object Function", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
+    case "ue_set_property":
+      return { title: "Set Object Property (safe primitive write)", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+    case "ue_asset_manage":
+      return { title: "Manage Assets (create / import / rename / move / copy / delete / save)", readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false };
     case "ue_log_query":
       return { title: "Query Editor Log", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+    case "ue_event_wait":
+      return { title: "Wait For Log Event (bounded completion poll)", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
     case "ue_input":
       return { title: "Inject PIE Input", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
     case "ue_project_check":
@@ -75,5 +89,9 @@ export function toolAnnotations(tool: ToolName, mode: PolicyMode): ToolAnnotatio
       return { title: "Inspect Animation Asset", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
     case "ue_animation_blueprint":
       return { title: "Inspect Animation Blueprint", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+    case "ue_project_settings":
+      return ro
+        ? { title: "Project Settings (read-only)", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
+        : { title: "Project Settings Read / Safe Write", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
   }
 }

@@ -211,6 +211,25 @@ const AssetSearchData = looseObject({
 
 export const AssetSearchOutput = outputUnion(AssetSearchData);
 
+// ---------- ue_asset_detail（asset.detail，0.2.0 Batch 3 / P1-5） ----------
+
+const AssetDetailData = looseObject({
+  assetPath: z.string().optional(),
+  objectPath: z.string().optional(),
+  packageName: z.string().optional(),
+  assetName: z.string().optional(),
+  class: z.string().optional(),
+  classPath: z.string().optional(),
+  diskSize: z.number().optional(),
+  properties: z.array(looseObject({})).optional(),
+  propertyCount: z.number().optional(),
+  dependencies: z.array(z.string()).optional(),
+  referencers: z.array(z.string()).optional(),
+  unavailable: z.array(looseObject({})).optional(),
+});
+
+export const AssetDetailOutput = outputUnion(AssetDetailData);
+
 // ---------- §5.6 ue_material_params（data 随 action 变化） ----------
 
 const MaterialParamsData = looseObject({
@@ -489,6 +508,93 @@ const CallFunctionData = looseObject({
 
 export const CallFunctionOutput = outputUnion(CallFunctionData);
 
+// ---------- ue_set_property（object.set_property，0.2.0 Batch 3 / P1-8） ----------
+
+const SetPropertyData = looseObject({
+  target: z.string().optional(),
+  property: z.string().optional(),
+  value: z.string().optional(),
+  written: z.boolean().optional(),
+  propertyType: z.string().optional(),
+  readBack: z.string().optional(),
+});
+
+export const SetPropertyOutput = outputUnion(SetPropertyData);
+
+// ---------- ue_asset_manage（asset.manage，0.2.0 Batch 4 / P1-7） ----------
+
+const AssetManageData = looseObject({
+  action: z.string().optional(),
+  assetType: z.string().optional(),
+  path: z.string().optional(),
+  name: z.string().optional(),
+  packageName: z.string().optional(),
+  compiled: z.boolean().optional(),
+  filePath: z.string().optional(),
+  destinationPath: z.string().optional(),
+  importedPaths: z.array(z.string()).optional(),
+  count: z.number().optional(),
+  newPath: z.string().optional(),
+  renamed: z.boolean().optional(),
+  moved: z.boolean().optional(),
+  copied: z.boolean().optional(),
+  deleted: z.boolean().optional(),
+  saved: z.boolean().optional(),
+});
+
+export const AssetManageOutput = outputUnion(AssetManageData);
+
+// ---------- ue_blueprint_edit（blueprint.edit，0.2.0 Batch 4 / P1-6） ----------
+
+const BlueprintEditData = looseObject({
+  action: z.string().optional(),
+  blueprintPath: z.string().optional(),
+  graphName: z.string().optional(),
+  nodeName: z.string().optional(),
+  nodeType: z.string().optional(),
+  sourceNode: z.string().optional(),
+  sourcePin: z.string().optional(),
+  targetNode: z.string().optional(),
+  targetPin: z.string().optional(),
+  edited: z.boolean().optional(),
+  deleted: z.boolean().optional(),
+  compiled: z.boolean().optional(),
+});
+
+export const BlueprintEditOutput = outputUnion(BlueprintEditData);
+
+// ---------- ue_umg_runtime（umg.runtime，0.2.0 Batch 4 / P1-9） ----------
+
+const UmgRuntimeData = looseObject({
+  widgets: z.array(looseObject({
+    name: z.string().optional(),
+    class: z.string().optional(),
+    visibility: z.string().optional(),
+  })).optional(),
+  count: z.number().optional(),
+  widgetName: z.string().optional(),
+  childName: z.string().optional(),
+  text: z.string().optional(),
+  written: z.boolean().optional(),
+});
+
+export const UmgRuntimeOutput = outputUnion(UmgRuntimeData);
+
+// ---------- ue_event_wait（event.wait_for，0.2.0 Batch 4 / P1-10） ----------
+
+const EventWaitData = looseObject({
+  found: z.boolean().optional(),
+  marker: z.string().optional(),
+  logPath: z.string().optional(),
+  line: z.string().optional(),
+  reason: z.string().optional(),
+  polls: z.number().optional(),
+  elapsedMs: z.number().optional(),
+  timeoutMs: z.number().optional(),
+});
+
+export const EventWaitOutput = outputUnion(EventWaitData);
+
 const LogQueryData = looseObject({
   logPath: z.string().optional(),
   scannedLines: z.number().optional(),
@@ -544,6 +650,20 @@ const ProjectCheckData = looseObject({
 
 export const ProjectCheckOutput = outputUnion(ProjectCheckData);
 
+// ---------- ue_project_settings（project.settings，0.2.0 Batch 3 / P1-8） ----------
+
+const ProjectSettingsData = looseObject({
+  projectDir: z.string().optional(),
+  settings: z.record(z.record(z.string())).optional(),
+  writableKeys: z.array(z.string()).optional(),
+  key: z.string().optional(),
+  value: z.string().optional(),
+  written: z.boolean().optional(),
+  config: z.string().optional(),
+});
+
+export const ProjectSettingsOutput = outputUnion(ProjectSettingsData);
+
 /** 全目录 data schema（供 Server 侧构造 MCP 规范要求的根层级 type:"object" outputSchema，
  *  见 packages/server/src/mcp/outputSchema.ts；新增工具缺 data schema 会编译失败） */
 export const TOOL_OUTPUT_DATA_SCHEMAS: Record<ToolName, z.ZodTypeAny> = {
@@ -552,6 +672,8 @@ export const TOOL_OUTPUT_DATA_SCHEMAS: Record<ToolName, z.ZodTypeAny> = {
   ue_actor_edit: ActorEditData,
   ue_level_control: LevelControlData,
   ue_asset_search: AssetSearchData,
+  ue_asset_detail: AssetDetailData,
+  ue_asset_manage: AssetManageData,
   ue_material_params: MaterialParamsData,
   ue_material_graph: MaterialGraphData,
   ue_animation_inspect: AnimationInspectData,
@@ -561,14 +683,19 @@ export const TOOL_OUTPUT_DATA_SCHEMAS: Record<ToolName, z.ZodTypeAny> = {
   ue_console_command: ConsoleCommandData,
   ue_python_exec: PythonExecData,
   ue_blueprint: BlueprintData,
+  ue_blueprint_edit: BlueprintEditData,
   ue_pie_control: PieControlData,
   ue_input: InputInjectData,
   ue_umg_control: UmgControlData,
+  ue_umg_runtime: UmgRuntimeData,
   ue_policy_explain: PolicyExplainData,
   ue_reflect: ReflectData,
   ue_call_function: CallFunctionData,
+  ue_set_property: SetPropertyData,
   ue_log_query: LogQueryData,
+  ue_event_wait: EventWaitData,
   ue_project_check: ProjectCheckData,
+  ue_project_settings: ProjectSettingsData,
 };
 
 /** 全目录 outputSchema（成功/失败双形态 union，parse 级真值供测试使用）。

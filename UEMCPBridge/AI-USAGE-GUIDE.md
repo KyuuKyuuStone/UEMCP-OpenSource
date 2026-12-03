@@ -53,7 +53,7 @@ def call(method, params=None):
 # 失败: resp["error"]  = {"code":...,"data":{"errorCode":...,"details":{...}}}
 ```
 
-## 3. 工具目录（22 个）与 0.2.0 新增
+## 3. 工具目录（29 个）与 0.2.0 新增
 
 | 工具 | 用途 |
 | --- | --- |
@@ -76,6 +76,13 @@ def call(method, params=None):
 | ue_reflect / ue_call_function | 通用反射（默认关，5.7 慎开） |
 | ue_log_query | 日志检索（可_read 打包成品 log） |
 | ue_project_check | 打包前校验 |
+| **ue_asset_detail** 🆕B3 | 任意资产结构化只读元数据：类/包名/diskSize + 属性（C++ ExportText）+ 依赖/引用；缺模块给原因码 |
+| **ue_project_settings** 🆕B3 | 工程配置 read + 白名单标量键 set（默认地图/GameMode 等，回读校验）；read-only 收窄为 read |
+| **ue_set_property** 🆕B3 | 安全 primitive UPROPERTY 写（bool/int/float/string/name/enum/byte，类型校验+回读）；object/struct/array 拒绝；object.call 低风险替代 |
+| **ue_asset_manage** 🆕B4 | 资产管线 create/import/rename/move/copy/delete/save；blueprint 类不自动编译；create 预检 CONFLICT 不弹覆写框；delete 需 confirm |
+| **ue_blueprint_edit** 🆕B4 | 蓝图图节点编辑（AI 改逻辑总闸门）：add_node/connect/disconnect/delete_node；C++ 事务+指针校验；allowWrite+confirm；不自动编译/保存 |
+| **ue_umg_runtime** 🆕B4 | 运行时刷新已上屏控件（需 PIE）：list/get_text/set_text/spawn；改动不持久化；持久绑定归 C++ |
+| **ue_event_wait** 🆕B4 | 有界事件面：轮询日志 marker 直到命中或超时（TIMEOUT 原因码）；等异步操作完成标记，不阻塞 PIE |
 | ue_policy_explain | 策略/工具可见性解释 |
 
 ## 4. 0.2.0 验证闭环（做游戏时按这个顺序自检）

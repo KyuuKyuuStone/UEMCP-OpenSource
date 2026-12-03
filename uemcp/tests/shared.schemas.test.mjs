@@ -31,6 +31,17 @@ import {
   AnimationBlueprintInput,
   ANIMATION_BLUEPRINT_INCLUDE,
   RUNTIME_ACTIONS,
+  AssetDetailInput,
+  AssetManageInput,
+  ASSET_MANAGE_ACTIONS,
+  BlueprintEditInput,
+  BLUEPRINT_EDIT_ACTIONS,
+  UmgRuntimeInput,
+  READ_ONLY_UMG_RUNTIME_ACTIONS,
+  EventWaitInput,
+  ProjectSettingsInput,
+  READ_ONLY_PROJECT_SETTINGS_ACTIONS,
+  SetPropertyInput,
 } from "../packages/shared/dist/index.js";
 
 // ---------- ue_viewport_capture schema ----------
@@ -161,15 +172,15 @@ test("level: READ_ONLY_LEVEL_ACTIONS matches policy.ts narrowing and is disjoint
     assert.equal(LEVEL_WRITE_ACTIONS.has(a), false, `${a} must not be a write action`);
   }
   for (const a of LEVEL_ACTIONS) {
-    assert.equal(LEVEL_WRITE_ACTIONS.has(a), ["open", "save_current", "save_all", "new"].includes(a));
+    assert.equal(LEVEL_WRITE_ACTIONS.has(a), ["open", "save_current", "save_all", "new", "snapshot", "restore"].includes(a));
   }
 });
 
 // ---------- 工具目录 ----------
 
-test("toolNames: full catalog has exactly 22 tools and RPC mapping is total", () => {
-  assert.equal(TOOL_NAMES.length, 22);
-  assert.equal(FULL_TOOL_CATALOG.size, 22);
+test("toolNames: full catalog has exactly 29 tools and RPC mapping is total", () => {
+  assert.equal(TOOL_NAMES.length, 29);
+  assert.equal(FULL_TOOL_CATALOG.size, 29);
   for (const t of TOOL_NAMES) {
     assert.equal(typeof TOOL_RPC_METHOD[t], "string", `missing RPC method for ${t}`);
   }
@@ -242,8 +253,8 @@ const MIN_OK_DATA = {
   ue_editor_status: { policies: { mode: "read-only", write: false, exec: false, destructive: false } },
 };
 
-test("outputs: TOOL_OUTPUT_SCHEMAS covers exactly the 22-tool catalog", () => {
-  assert.equal(new Set(Object.keys(TOOL_OUTPUT_SCHEMAS)).size, 22);
+test("outputs: TOOL_OUTPUT_SCHEMAS covers exactly the 29-tool catalog", () => {
+  assert.equal(new Set(Object.keys(TOOL_OUTPUT_SCHEMAS)).size, 29);
   for (const t of TOOL_NAMES) {
     assert.ok(TOOL_OUTPUT_SCHEMAS[t], `${t} must have an output schema`);
   }
@@ -340,4 +351,72 @@ test("animation: new error codes have documented meta and unique jsonRpc", () =>
   assert.deepEqual(TOOL_ERROR_TABLE.NOT_AN_ANIM_BLUEPRINT, { bridgeJsonRpc: -32046, bridgeHttp: 400, retryable: false });
   assert.equal(isToolErrorCode("UNSUPPORTED_ANIM_CLASS"), true);
   assert.equal(toolCodeFromJsonRpc(-32045), "UNSUPPORTED_ANIM_CLASS");
+});
+
+// ---------- 通用资产元数据（Batch 3，P1-5） ----------
+
+test("assetDetail: requires assetPath, strict, optional relation flags", () => {
+  assert.equal(AssetDetailInput.safeParse({ assetPath: "/Game/M.M" }).success, true);
+  assert.equal(AssetDetailInput.safeParse({}).success, false, "assetPath required");
+  assert.equal(AssetDetailInput.safeParse({ assetPath: "/Game/M.M", includeDependencies: true, includeReferencers: true }).success, true);
+  assert.equal(AssetDetailInput.safeParse({ assetPath: "/Game/M.M", extra: 1 }).success, false, "strict");
+  assert.equal(TOOL_RPC_METHOD.ue_asset_detail, "asset.detail");
+});
+
+// ---------- 工程配置读 + 安全写（Batch 3，P1-8） ----------
+
+test("projectSettings: read/set actions, read-only narrows to read, RPC mapped", () => {
+  assert.equal(ProjectSettingsInput.safeParse({ action: "read" }).success, true);
+  assert.equal(ProjectSettingsInput.safeParse({ action: "set", key: "GameMapsSettings.GameDefaultMap", value: "/Game/M.M" }).success, true);
+  assert.equal(ProjectSettingsInput.safeParse({ action: "bogus" }).success, false);
+  assert.deepEqual([...READ_ONLY_PROJECT_SETTINGS_ACTIONS], ["read"]);
+  assert.equal(TOOL_RPC_METHOD.ue_project_settings, "project.settings");
+});
+
+test("setProperty: requires target/property/value, strict, RPC mapped", () => {
+  assert.equal(SetPropertyInput.safeParse({ target: "A", property: "Speed", value: "1.5" }).success, true);
+  assert.equal(SetPropertyInput.safeParse({ target: "A", property: "Speed" }).success, false, "value required");
+  assert.equal(SetPropertyInput.safeParse({ target: "A", property: "Speed", value: "1", extra: 1 }).success, false, "strict");
+  assert.equal(TOOL_RPC_METHOD.ue_set_property, "object.set_property");
+});
+
+test("assetManage: action enum, create/import/manage fields, strict, RPC mapped", () => {
+  assert.equal(ASSET_MANAGE_ACTIONS.length, 7);
+  assert.equal(AssetManageInput.safeParse({ action: "create", assetType: "material", name: "M_Test" }).success, true);
+  assert.equal(AssetManageInput.safeParse({ action: "import", filePath: "C:/t/a.png", destinationPath: "/Game/T" }).success, true);
+  assert.equal(AssetManageInput.safeParse({ action: "delete", assetPath: "/Game/M.M", confirm: true }).success, true);
+  assert.equal(AssetManageInput.safeParse({ action: "bogus" }).success, false, "unknown action");
+  assert.equal(AssetManageInput.safeParse({ action: "create", assetType: "not_a_type", name: "X" }).success, false, "unknown assetType");
+  assert.equal(AssetManageInput.safeParse({ action: "save", assetPath: "/Game/M.M", extra: 1 }).success, false, "strict");
+  assert.equal(AssetManageInput.safeParse({ action: "create", name: "X" }).data.confirm, false, "confirm defaults false");
+  assert.equal(TOOL_RPC_METHOD.ue_asset_manage, "asset.manage");
+});
+
+test("blueprintEdit: action/nodeType enums, confirm default, strict, RPC mapped", () => {
+  assert.equal(BLUEPRINT_EDIT_ACTIONS.length, 4);
+  assert.equal(BlueprintEditInput.safeParse({ action: "add_node", blueprintPath: "/Game/BP.BP", graphName: "EventGraph", nodeType: "knot", confirm: true }).success, true);
+  assert.equal(BlueprintEditInput.safeParse({ action: "connect", blueprintPath: "/Game/BP.BP", graphName: "EventGraph", sourceNode: "A", sourcePin: "then", targetNode: "B", targetPin: "execute", confirm: true }).success, true);
+  assert.equal(BlueprintEditInput.safeParse({ action: "bogus", blueprintPath: "/Game/BP.BP", graphName: "G" }).success, false, "unknown action");
+  assert.equal(BlueprintEditInput.safeParse({ action: "add_node", blueprintPath: "/Game/BP.BP", graphName: "G", nodeType: "bogus" }).success, false, "unknown nodeType");
+  assert.equal(BlueprintEditInput.safeParse({ action: "delete_node", blueprintPath: "/Game/BP.BP", graphName: "G", nodeName: "N", extra: 1 }).success, false, "strict");
+  assert.equal(BlueprintEditInput.safeParse({ action: "add_node", blueprintPath: "/Game/BP.BP", graphName: "G", nodeType: "knot" }).data.confirm, false, "confirm defaults false");
+  assert.equal(TOOL_RPC_METHOD.ue_blueprint_edit, "blueprint.edit");
+});
+
+test("umgRuntime: list/get_text/set_text, read-only narrows, RPC mapped", () => {
+  assert.deepEqual([...READ_ONLY_UMG_RUNTIME_ACTIONS], ["list", "get_text"]);
+  assert.equal(UmgRuntimeInput.safeParse({ action: "list" }).success, true);
+  assert.equal(UmgRuntimeInput.safeParse({ action: "set_text", widgetName: "HUD", childName: "Score", text: "Hi" }).success, true);
+  assert.equal(UmgRuntimeInput.safeParse({ action: "bogus" }).success, false, "unknown action");
+  assert.equal(UmgRuntimeInput.safeParse({ action: "list", extra: 1 }).success, false, "strict");
+  assert.equal(TOOL_RPC_METHOD.ue_umg_runtime, "umg.runtime");
+});
+
+test("eventWait: marker required, bounded timeout default, strict, RPC mapped", () => {
+  assert.equal(EventWaitInput.safeParse({ marker: "DONE" }).success, true);
+  assert.equal(EventWaitInput.safeParse({ marker: "DONE" }).data.timeoutMs, 5000);
+  assert.equal(EventWaitInput.safeParse({}).success, false, "marker required");
+  assert.equal(EventWaitInput.safeParse({ marker: "x", timeoutMs: 99999 }).success, false, "timeout bounded");
+  assert.equal(EventWaitInput.safeParse({ marker: "x", extra: 1 }).success, false, "strict");
+  assert.equal(TOOL_RPC_METHOD.ue_event_wait, "event.wait_for");
 });

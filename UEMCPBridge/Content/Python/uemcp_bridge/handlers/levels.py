@@ -1,5 +1,9 @@
 """``level.control`` handler (architecture doc section 5.4)."""
 
+import datetime
+import os
+import shutil
+
 from ..errors import RpcError
 from . import (
     HandlerResult,
@@ -17,7 +21,7 @@ from . import (
 )
 
 READ_ACTIONS = {"get_current", "list_dirty"}
-WRITE_ACTIONS = {"open", "save_current", "save_all", "new"}
+WRITE_ACTIONS = {"open", "save_current", "save_all", "new", "snapshot", "restore"}
 ALL_ACTIONS = READ_ACTIONS | WRITE_ACTIONS
 
 
@@ -131,6 +135,23 @@ def _niagara_actors_in_world():
     return names
 
 
+def _level_umap_path(level_path):
+    """Map a /Game/... level object path to its on-disk .umap file."""
+    unreal = get_unreal()
+    content_dir = str(unreal.Paths.project_content_dir())
+    rel = level_path.split(".", 1)[0]
+    if rel.startswith("/Game/"):
+        rel = rel[len("/Game/"):]
+    elif rel.startswith("/"):
+        rel = rel.lstrip("/")
+    return os.path.join(content_dir, rel.replace("/", os.sep) + ".umap")
+
+
+def _snapshot_dir():
+    unreal = get_unreal()
+    return os.path.join(str(unreal.Paths.project_saved_dir()), "UEMCP", "snapshots")
+
+
 def handle(server, params):
     check_keys(
         params,
@@ -141,6 +162,7 @@ def handle(server, params):
             "partitioned",
             "allowDiscardUnsaved",
             "confirm",
+            "snapshotPath",
         },
     )
     action = get_enum(params, "action", ALL_ACTIONS, required=True)
@@ -149,6 +171,7 @@ def handle(server, params):
     partitioned = get_bool(params, "partitioned", default=False)
     allow_discard = get_bool(params, "allowDiscardUnsaved", default=False)
     confirm = get_bool(params, "confirm", default=False)
+    snapshot_path = get_str(params, "snapshotPath", max_length=512)
 
     if action == "get_current":
         return HandlerResult(_current_info())
@@ -299,5 +322,62 @@ def handle(server, params):
                 {"levelPath": level_path, "reason": "new_level returned false"},
             )
         return HandlerResult(_current_info(previous_path=previous))
+
+    if action == "snapshot":
+        # P2-13: persist a recoverable disk checkpoint of the current level
+        # before risky bulk writes. Saves the level, then copies its .umap into
+        # Saved/UEMCP/snapshots/. Restore copies it back and reloads.
+        info = _current_info()
+        cur_path = info.get("path") or ""
+        if not cur_path:
+            raise RpcError("EDITOR_UNSAFE_STATE", "No current level to snapshot", {})
+        try:
+            subsystem.save_current_level()
+        except Exception as exc:
+            raise RpcError("SAVE_FAILED", "Cannot save level before snapshot: %s" % exc,
+                           {"levelPath": cur_path, "reason": str(exc)})
+        src = _level_umap_path(cur_path)
+        if not os.path.isfile(src):
+            raise RpcError("SAVE_FAILED", "Level .umap not found on disk after save",
+                           {"levelPath": cur_path, "expected": src})
+        snap_dir = _snapshot_dir()
+        os.makedirs(snap_dir, exist_ok=True)
+        stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        base = os.path.splitext(os.path.basename(src))[0]
+        dest = os.path.join(snap_dir, "%s_%s.umap" % (base, stamp))
+        try:
+            shutil.copy2(src, dest)
+        except Exception as exc:
+            raise RpcError("SAVE_FAILED", "Cannot copy snapshot: %s" % exc, {"reason": str(exc)})
+        return HandlerResult({"snapshotPath": os.path.abspath(dest), "levelPath": cur_path,
+                              "saved": True, "bytes": os.path.getsize(dest)},
+                             ["LEVEL_SNAPSHOT: recoverable checkpoint saved; restore via action=restore"])
+
+    if action == "restore":
+        if not snapshot_path:
+            raise RpcError("INVALID_ARGUMENT", "snapshotPath is required for action 'restore'",
+                           {"issues": [{"path": "snapshotPath", "code": "required", "message": "is required"}]})
+        if not level_path:
+            raise RpcError("INVALID_ARGUMENT", "levelPath (restore target) is required for action 'restore'",
+                           {"issues": [{"path": "levelPath", "code": "required", "message": "is required"}]})
+        if not os.path.isfile(snapshot_path):
+            raise RpcError("LEVEL_NOT_FOUND", "Snapshot not found: %s" % snapshot_path,
+                           {"snapshotPath": snapshot_path})
+        dest = _level_umap_path(level_path)
+        try:
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            shutil.copy2(snapshot_path, dest)
+        except Exception as exc:
+            raise RpcError("LEVEL_LOAD_FAILED", "Cannot restore snapshot: %s" % exc,
+                           {"snapshotPath": snapshot_path, "reason": str(exc)})
+        try:
+            opened = bool(subsystem.load_level(level_path))
+        except Exception as exc:
+            raise RpcError("LEVEL_LOAD_FAILED", "Restored file but reload failed: %s" % exc,
+                           {"levelPath": level_path, "reason": str(exc)})
+        if not opened:
+            raise RpcError("LEVEL_LOAD_FAILED", "Restored file but load_level returned false",
+                           {"levelPath": level_path})
+        return HandlerResult(_current_info(), ["LEVEL_RESTORED: snapshot copied back and reloaded"])
 
     raise RpcError("INVALID_ARGUMENT", "Unsupported action: %s" % action, {})

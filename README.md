@@ -26,7 +26,7 @@ UEMCP 是**客户端无关**的 Unreal Engine 5.4/5.7 编辑器 MCP（Model Cont
 
 ---
 
-### 特性（22 个工具）
+### 特性（29 个工具）
 
 | 工具 | 用途 | 默认可见 |
 |---|---|---|
@@ -35,21 +35,28 @@ UEMCP 是**客户端无关**的 Unreal Engine 5.4/5.7 编辑器 MCP（Model Cont
 | `ue_actor_edit` | 批量生成/删除/变换/复制/选择 Actor、修改受控属性（事务+回滚+dryRun） | standard 起 |
 | `ue_level_control` | 查询当前关卡与脏包；打开/保存/新建关卡 | 是（写动作 standard 起） |
 | `ue_asset_search` | 按路径/名称/类搜索资产；查询依赖与反向引用 | 是 |
+| `ue_asset_detail` | 任意资产结构化只读元数据：类/类路径/包名/diskSize + 可读属性（name/type/value，C++ ExportText 纯属性读不调用函数）+ 可选依赖/引用包列表；缺 C++ 模块属性带 `unavailable` 原因码（绝不静默空成功）；缺失资产报 `ASSET_NOT_FOUND`；只读，PIE 外运行 | 是 |
+| `ue_asset_manage` | 资产管线：白名单 `create`（material/material_instance/niagara_system/sound_cue/curve_float/data_asset/blueprint/widget_blueprint）、`import`（FBX/PNG/JPG/WAV/OGG/TGA/BMP/EXR）、`rename`/`move`/`copy`/`delete`/`save`；blueprint 类创建不自动编译（`compiled:false` + `CREATE_NOT_COMPILED`，P0-3）；create 预检存在性直接 `CONFLICT`（不弹覆写框阻塞游戏线程）；delete 需 `confirm`；空导入结果带原因码 | standard 起（需 Bridge `allowWrite`；read-only 不注册） |
 | `ue_material_params` | 读取材质/实例参数；设置材质实例参数；创建实例 | 是（写动作 standard 起） |
 | `ue_viewport_capture` | 截取关卡视口或 PIE 画面（PNG/JPEG）；`activateWindow`（**默认 false**，不传则不置前）开启后置前并校验前台，失败**立即** `EDITOR_UNSAFE_STATE` 而非干等超时；返回**绝对路径** + `sha256` + `stats`（可自判空图） | 是 |
 | `ue_blueprint` | 查询蓝图结构（父类/生成类/类型/命名图）；触发编译（变量与节点数受引擎限制，见已知限制） | 是 |
+| `ue_blueprint_edit` | 蓝图图节点编辑（AI 改逻辑总闸门，P1-6）：`add_node`（knot/comment/variable_get/variable_set/call_function/event，call_function/event 在父类上解析）、`connect`/`disconnect`（输出引脚→输入引脚）、`delete_node`；UEMCPRuntime C++ 实现，事务 + 指针校验（P0-3 防崩）；需 `allowWrite` + `confirm`、已加载蓝图、C++ 模块；编辑后不自动编译/保存（调用方显式 compile） | standard 起（需 Bridge `allowWrite` + confirm；read-only 不注册） |
 | `ue_pie_control` | 启停 PIE：`start`/`stop`/`restart`/`status`，可选 `simulate`；**不再需要 `--allow-exec`**（写动作走 `allowWrite`） | 是（只读下仅 `status`） |
-| `ue_umg_control` | UMG WidgetBlueprint 资产级生命周期：`list`/`describe`/`create`/`delete`/`compile`/`save`；widget-tree 节点编辑返回 `CAPABILITY_UNAVAILABLE`（引擎 Python 不暴露，P2 C++） | 是（只读下仅 `list`/`describe`） |
+| `ue_umg_control` | UMG WidgetBlueprint 资产级生命周期：`list`/`describe`/`create`/`delete`/`compile`/`save` + widget-tree 编辑 `add_widget`/`remove_widget`/`set_text`/`list_widgets`（C++ 模块）；create 不自动编译（P0-3 重场景编译崩溃），预检存在性 `CONFLICT` 不弹覆写框 | 是（只读下仅 `list`/`describe`/`list_widgets`） |
+| `ue_umg_runtime` | 运行时刷新已上屏控件（P1-9，需运行中 PIE + C++ 模块）：`list` 列活体 UUserWidget、`get_text`/`set_text` 读写 TextBlock 子控件文本（刷新 HUD 不重建控件）、`spawn` 把控件加入 PIE 视口；改动不持久化到资产；持久数据/事件绑定属运行时逻辑归 C++/蓝图 | 是（只读下仅 `list`/`get_text`；`set_text`/`spawn` 需 `allowWrite`） |
 | `ue_policy_explain` | 列出每个工具在当前策略下是否可见及原因（`server.policy` / `--allow-console` / `--allow-exec`） | 是 |
 | `ue_reflect` | 反射任意对象/关卡 Actor 上**可调用的函数清单**（名字、参数个数），替代「grep 源码才知道有哪些命令」（0.1.7 起 Bridge `allowReflection` 默认关） | 是 |
 | `ue_call_function` | **按名调用任意 `BlueprintCallable` 函数**，JSON 传参；有返回值直接回，`void` 返回 `returnedVoid:true` 并可用 `captureLog:true` 拿调用窗口日志（`logLines`）；通用能力，不需要使用者改自己的框架（0.1.7 起另需 Bridge `allowReflection`） | standard 起（需 Bridge `allowWrite`） |
 | `ue_log_query` | 按正则/级别/时间窗检索编辑器日志，返回命中行与行号；只能读本工程 `Saved/Logs/`。级别规则：显式 `: Error:`/`: Warning:` 等段优先，`LogXxx:` 隐式行视为 `Log`，无法判定则 `level=null`（不计入 levels 过滤，带 `unclassified` 计数）。`pattern` 是整行正则，按级别过滤请用 `levels`（含级别词的 pattern 会回提示） | 是 |
+| `ue_event_wait` | 有界事件/完成面（P1-10）：从日志当前末尾轮询 `marker`（正则）直到出现或 `timeoutMs`（≤30000）超时，返回 `found:true` + 匹配行，或 `found:false` + `reason:TIMEOUT`（绝不静默空成功）；用于等 console/PIE/cook 等异步操作留下完成标记，替代 fire-and-forget 猜测；纯文件 I/O 跑在 HTTP 线程，不阻塞游戏线程/PIE | 是 |
 | `ue_material_graph` | 材质节点图 introspection（`nodes`/`pins`）+ `connect` 连线（写动作，未知引脚报错而非静默 False）；引脚名随表达式类不同（TextureSample=`UVs`、TextureSampleParameter2D=`Coordinates`），先读 `pins`；introspection 需 C++ 模块且在 PIE 外运行 | 是（read-only 收窄为 `nodes`/`pins`） |
 | `ue_animation_inspect` | 动画资产只读 introspection：AnimSequence（playLength/skeleton + C++ 补全帧数/帧率/骨骼轨道/曲线/notifies/rootMotion）、Skeleton（骨骼树）、BlendSpace（轴/采样）、AnimMontage（section/slot）；受保护字段需 UEMCPRuntime C++ 模块，缺失返回 `unavailable` 原因码 + 警告（绝不静默空成功）；不支持的类报 `UNSUPPORTED_ANIM_CLASS`；只读，PIE 外运行 | 是 |
 | `ue_animation_blueprint` | AnimBlueprint 只读 introspection：targetSkeleton（Python）+ AnimGraph 节点列表/状态机状态（需 C++ 模块）+ variables（引擎 Python 受保护，返回原因码而非空列表）；`include` 选 skeleton/nodes/stateMachines/variables；非 AnimBlueprint 报 `NOT_AN_ANIM_BLUEPRINT`；只读 | 是 |
 | `ue_runtime_query` | 读取 PIE 运行时状态：`actors`/`actor_state`/`widgets`/`widget_tree`/`animation`（动画动作读每个 SkeletalMeshComponent 的 AnimInstance 类/当前蒙太奇+位置+播放速率+section/活动曲线/状态机当前状态；需 UEMCPRuntime C++ 模块 + 运行中的 PIE；只读） | 是 |
 | `ue_input` | 向运行中的 PIE 注入按键/鼠标（`key`/`mouse_move`/`mouse_button`），驱动玩法与 UMG 按钮做自动化试玩（需 C++ 模块 + PIE + Bridge `allowWrite`） | standard 起 |
 | `ue_project_check` | 打包前只读就绪校验：默认地图/GameMode 配置、代码引用引擎资产的 cook 目录覆盖（BasicShapes/EngineFonts）、需烘焙光照的静态灯、编辑器 Python 不入包提醒；按 severity（error/warning/info）返回 findings | 是 |
+| `ue_project_settings` | 工程配置读 + 白名单安全写：`read` 返回 GameMapsSettings/CookerSettings/RendererSettings/InputSettings/CollisionProfile/ProjectSettings ini 配置组 + writableKeys；`set` 仅写白名单标量键（如 GameMapsSettings.GameDefaultMap），类型校验 + 回读，非白名单拒绝并列出可用键；纯 ini 编辑无通用反射；read-only 收窄为 read；PIE 中不可用 | 是（read-only 收窄为 `read`） |
+| `ue_set_property` | 安全 primitive UPROPERTY 写（`ue_call_function` 的低风险替代）：按名写 bool/int/float/string/name/enum/byte 标量属性，类型校验 + 回读；object/struct/array 属性拒绝（崩溃风险隔离，报 `INVALID_ARGUMENT`）；需 UEMCPRuntime C++ 模块 + `allowWrite`；read-only 不注册 | standard 起（需 Bridge `allowWrite`） |
 | `ue_console_command` | 执行控制台命令（白名单限制） | **默认隐藏** |
 | `ue_python_exec` | 在编辑器游戏线程执行 Python（无沙箱） | **默认隐藏** |
 
@@ -334,7 +341,7 @@ UEMCP is a **client-agnostic** MCP (Model Context Protocol) service for the Unre
 
 ---
 
-### Features (22 tools)
+### Features (29 tools)
 
 | Tool | What it does | Visible by default |
 |---|---|---|
@@ -343,21 +350,28 @@ UEMCP is a **client-agnostic** MCP (Model Context Protocol) service for the Unre
 | `ue_actor_edit` | Batch spawn, delete, transform, duplicate or select actors; edit a controlled set of properties (transaction + rollback + dryRun) | standard and above |
 | `ue_level_control` | Inspect the current level and dirty packages; open, save or create levels | Yes (write actions: standard and above) |
 | `ue_asset_search` | Search assets by path, name or class; query dependencies and referencers | Yes |
+| `ue_asset_detail` | Structured read-only metadata for any asset: class/classPath/packageName/diskSize plus readable properties (name/type/value via the C++ module's safe ExportText — pure property read, never invokes functions) and optional dependency/referencer package lists; without the C++ module properties carry an `unavailable` reason code (never a silent empty success); missing asset raises `ASSET_NOT_FOUND`; read-only, run outside PIE | Yes |
+| `ue_asset_manage` | Asset pipeline: whitelist `create` (material/material_instance/niagara_system/sound_cue/curve_float/data_asset/blueprint/widget_blueprint), `import` (FBX/PNG/JPG/WAV/OGG/TGA/BMP/EXR), `rename`/`move`/`copy`/`delete`/`save`; blueprint-ish creations are not auto-compiled (`compiled:false` + `CREATE_NOT_COMPILED`, P0-3); create pre-checks existence and raises `CONFLICT` (no modal overwrite dialog blocking the game thread); delete needs `confirm`; an empty import result carries a reason code | standard and above (needs bridge `allowWrite`; not registered under read-only) |
 | `ue_material_params` | Read material and material-instance parameters; set instance parameters; create instances | Yes (write actions: standard and above) |
 | `ue_viewport_capture` | Capture the level viewport or the PIE frame (PNG/JPEG); `activateWindow` (**default false** — no activation unless requested) restores and verifies the foreground window and fails **fast** with `EDITOR_UNSAFE_STATE` instead of waiting for the timeout; the result carries an **absolute path** + `sha256` + `stats` (self-detect blank frames) | Yes |
 | `ue_blueprint` | Inspect Blueprint structure (parent class, generated class, type, named graphs); trigger a compile (variables and node counts are engine-limited, see known limitations) | Yes |
+| `ue_blueprint_edit` | Blueprint graph node editing (the master gate for AI logic editing, P1-6): `add_node` (knot/comment/variable_get/variable_set/call_function/event; call_function/event resolve on the parent class), `connect`/`disconnect` (output pin → input pin), `delete_node`; implemented in the UEMCPRuntime C++ module with transactions + pointer validation (P0-3 crash-safety); needs `allowWrite` + `confirm`, a loaded blueprint and the C++ module; edits are not auto-compiled or auto-saved (caller compiles explicitly) | standard and above (needs bridge `allowWrite` + confirm; not registered under read-only) |
 | `ue_pie_control` | Control Play-In-Editor: `start` / `stop` / `restart` / `status`, optional `simulate`; **no longer needs `--allow-exec`** (write actions use `allowWrite`) | Yes (read-only: `status` only) |
-| `ue_umg_control` | UMG WidgetBlueprint asset lifecycle: `list` / `describe` / `create` / `delete` / `compile` / `save`; widget-tree node editing returns `CAPABILITY_UNAVAILABLE` (not exposed to engine Python, P2 C++) | Yes (read-only: `list` / `describe` only) |
+| `ue_umg_control` | UMG WidgetBlueprint asset lifecycle: `list` / `describe` / `create` / `delete` / `compile` / `save` plus widget-tree editing `add_widget` / `remove_widget` / `set_text` / `list_widgets` (C++ module); create is not auto-compiled (P0-3 heavy-scene compile crash) and pre-checks existence to raise `CONFLICT` without a modal overwrite dialog | Yes (read-only: `list` / `describe` / `list_widgets` only) |
+| `ue_umg_runtime` | Runtime refresh of already-displayed widgets (P1-9, needs a running PIE session + C++ module): `list` enumerates live UUserWidget instances, `get_text`/`set_text` read/write a TextBlock child's text (refresh a HUD without rebuilding the widget), `spawn` adds a widget to the PIE viewport; changes are not persisted to the asset; persistent data/event bindings are runtime logic and belong in C++/Blueprint | Yes (read-only: `list` / `get_text` only; `set_text`/`spawn` need `allowWrite`) |
 | `ue_policy_explain` | List every tool's visibility under the current policy and why (`server.policy` / `--allow-console` / `--allow-exec`) | Yes |
 | `ue_reflect` | Reflect the **callable functions** exposed by any object or level actor (names, parameter counts) — replaces "grep the source to find out which commands exist" (bridge `allowReflection` default off since 0.1.7) | Yes |
 | `ue_call_function` | **Call any `BlueprintCallable` function by name** with JSON arguments; non-void functions return their return value, `void` functions return `returnedVoid:true` and accept `captureLog:true` to also receive the in-call log window (`logLines`). Generic: requires no change to your own framework (also needs bridge `allowReflection` since 0.1.7) | standard and above (needs bridge `allowWrite`) |
 | `ue_log_query` | Search the editor log by regex / level / time window and return matched lines with line numbers; restricted to this project's `Saved/Logs/`. Level rule: explicit `: Error:` / `: Warning:` segments win, implicit `LogXxx:` lines count as `Log`, otherwise `level=null` (excluded from `levels` filtering; reported via `unclassified`). `pattern` is a whole-line regex — use `levels` for verbosity filtering (a pattern containing level words returns a hint) | Yes |
+| `ue_event_wait` | Bounded event/completion surface (P1-10): poll the log from its current end for a `marker` (regex) until it appears or `timeoutMs` (≤30000) elapses; returns `found:true` + the matching line, or `found:false` + `reason:TIMEOUT` (never a silent empty success). Use to wait for an async console/PIE/cook operation to leave a completion marker instead of fire-and-forget guessing; pure file I/O on the HTTP thread, never blocks the game thread/PIE | Yes |
 | `ue_material_graph` | Material node-graph introspection (`nodes` / `pins`) plus `connect` wiring (a write action that raises on an unknown pin instead of a silent False); pin names are class-dependent (TextureSample=`UVs`, TextureSampleParameter2D=`Coordinates`) so read `pins` first; introspection needs the C++ module and must run outside PIE | Yes (read-only narrows to `nodes` / `pins`) |
 | `ue_animation_inspect` | Read-only animation asset introspection: AnimSequence (playLength/skeleton plus C++-only numFrames/frameRate/boneTracks/curves/notifies/rootMotion), Skeleton (bone tree), BlendSpace (axes/samples), AnimMontage (sections/slots); protected fields need the UEMCPRuntime C++ module and otherwise carry an `unavailable` reason code + warning (never a silent empty success); unsupported classes raise `UNSUPPORTED_ANIM_CLASS`; read-only, run outside PIE | Yes |
 | `ue_animation_blueprint` | Read-only AnimBlueprint introspection: targetSkeleton (Python) plus AnimGraph node list / state-machine states (need the C++ module) and variables (protected in engine Python — reported with a reason code, not a hollow empty list); `include` selects skeleton/nodes/stateMachines/variables; non-AnimBlueprint assets raise `NOT_AN_ANIM_BLUEPRINT`; read-only | Yes |
 | `ue_runtime_query` | Read live PIE runtime state: `actors` / `actor_state` / `widgets` / `widget_tree` / `animation` (the animation action reads each SkeletalMeshComponent's AnimInstance class, current montage + position + play rate + section, active curves and live state-machine states; needs the UEMCPRuntime C++ module and a running PIE session; read-only) | Yes |
 | `ue_input` | Inject key / mouse events into a running PIE session (`key` / `mouse_move` / `mouse_button`) to drive gameplay and UMG buttons for automated playtesting (needs the C++ module + PIE + bridge `allowWrite`) | standard and above |
 | `ue_project_check` | Read-only pre-packaging readiness check: default map / GameMode config, cook-directory coverage for code-referenced engine assets (BasicShapes/EngineFonts), static-mobility lights that need built lighting, and a reminder that editor Python does not run in a packaged game; findings carry severity (error/warning/info) | Yes |
+| `ue_project_settings` | Read project config + whitelisted safe write: `read` returns GameMapsSettings/CookerSettings/RendererSettings/InputSettings/CollisionProfile/ProjectSettings ini groups + writableKeys; `set` writes only whitelisted scalar keys (e.g. GameMapsSettings.GameDefaultMap) with type validation + read-back, rejecting others with the available key list; pure ini editing, no generic reflection; read-only narrows to `read`; unavailable during PIE | Yes (read-only narrows to `read`) |
+| `ue_set_property` | Safe primitive UPROPERTY write (the low-risk alternative to `ue_call_function`): write a bool/int/float/string/name/enum/byte scalar property by name with type validation + read-back; object/struct/array properties are rejected for crash safety (`INVALID_ARGUMENT`); needs the UEMCPRuntime C++ module + `allowWrite`; not registered under read-only | standard and above (needs bridge `allowWrite`) |
 | `ue_console_command` | Run console commands (allowlist-restricted) | **Hidden** |
 | `ue_python_exec` | Run Python on the editor game thread (no sandbox) | **Hidden** |
 

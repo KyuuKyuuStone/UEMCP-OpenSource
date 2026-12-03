@@ -11,6 +11,7 @@ class USkeleton;
 class UBlendSpace;
 class UAnimMontage;
 class UEdGraph;
+class UBlueprint;
 
 /**
  * Editor-only helpers exposed to UE Python for the entry points the engine
@@ -123,6 +124,22 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "UEMCP|Runtime")
 	static TArray<FString> GetRuntimeWidgetTree(const FString& WidgetName);
 
+	/** Set the text of a TextBlock child inside a LIVE PIE UUserWidget (runtime
+	 *  refresh of an already-displayed widget, P1-9). Returns "ok" / "error:<reason>". */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|Runtime")
+	static FString SetRuntimeWidgetText(const FString& WidgetName, const FString& ChildWidgetName, const FString& Text);
+
+	/** Read the text of a TextBlock child inside a LIVE PIE UUserWidget.
+	 *  Returns "ok:<text>" / "error:<reason>". */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|Runtime")
+	static FString GetRuntimeWidgetText(const FString& WidgetName, const FString& ChildWidgetName);
+
+	/** Create a widget of WidgetClassPath (e.g. /Game/UI/WBP_HUD.WBP_HUD_C) in the
+	 *  running PIE world and add it to the viewport. Returns "ok:<WidgetName>" /
+	 *  "error:<reason>". Lets the bridge spawn a live HUD for runtime refresh. */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|Runtime")
+	static FString SpawnRuntimeWidget(const FString& WidgetClassPath);
+
 	// ---- Material graph introspection (reads protected Expressions) ----
 
 	/** List a material's nodes as "index:Class:Name" strings. */
@@ -184,4 +201,54 @@ public:
 	/** Describe the window/viewport a PIE capture targets ("hwnd=..;title=..;viewport=.."). */
 	UFUNCTION(BlueprintCallable, Category = "UEMCP|Capture")
 	static FString GetPIEViewportIdentity();
+
+	// ---- Generic asset metadata (Batch 3, P1-5 asset.detail, read-only) ----
+
+	/** Export an asset's readable properties as "name:PropertyClass:value" lines.
+	 *  Pure property-memory read (ExportTextItem), never invokes functions or
+	 *  hands transient UObjects to Python, so it cannot trigger the reflection
+	 *  crash path. Bounded to 256 properties / 256 chars per value. */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|Asset")
+	static TArray<FString> GetAssetProperties(UObject* Asset);
+
+	// ---- Safe primitive property write (Batch 3, P1-8) ----
+
+	/** Write a primitive property (bool/int/float/string/name/enum/byte) on a
+	 *  target object by name, with type validation + read-back. Rejects
+	 *  object/struct/array properties and deprecated/transient/disable-edit
+	 *  properties (the crash-prone graph writes stay out). Returns
+	 *  "ok:<PropertyClass>:<value>" or "error:<reason>". Never invokes functions.
+	 *  Caller gates this behind allowWrite. */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|Asset")
+	static FString SetObjectProperty(UObject* Target, const FString& PropertyName, const FString& ValueString);
+
+	// ---- Blueprint graph editing (Batch 4, P1-6) ----
+	// Safe per the P0-3 conclusion: operate only on a loaded blueprint, wrap
+	// every mutation in FScopedTransaction + Modify(), validate every node/pin
+	// pointer before dereference (no blind indexing), and mark the blueprint
+	// structurally modified so the caller compiles explicitly afterwards.
+	// Each returns "ok[:detail]" or "error:<reason>"; never throws into Python.
+
+	/** Connect an output pin to an input pin between two existing nodes. */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|Blueprint")
+	static FString ConnectBlueprintPins(UBlueprint* Blueprint, const FString& GraphName,
+		const FString& SourceNode, const FString& SourcePin,
+		const FString& TargetNode, const FString& TargetPin);
+
+	/** Break all links between two pins (both directions). */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|Blueprint")
+	static FString DisconnectBlueprintPins(UBlueprint* Blueprint, const FString& GraphName,
+		const FString& SourceNode, const FString& SourcePin,
+		const FString& TargetNode, const FString& TargetPin);
+
+	/** Remove a node (and its links) from a graph by node name. */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|Blueprint")
+	static FString DeleteBlueprintNode(UBlueprint* Blueprint, const FString& GraphName, const FString& NodeName);
+
+	/** Add a node of a bounded type (knot/comment/variable_get/variable_set/
+	 *  call_function/event) to a graph. MemberName is the variable/function/event
+	 *  name where relevant. Returns "ok:<NodeName>" or "error:<reason>". */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|Blueprint")
+	static FString AddBlueprintNode(UBlueprint* Blueprint, const FString& GraphName,
+		const FString& NodeType, const FString& MemberName);
 };

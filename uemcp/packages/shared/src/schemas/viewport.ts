@@ -38,6 +38,8 @@ export const ViewportCaptureInput = z
     activateWindow: z.boolean().default(false),
     // B-3.3：上限 30000→20000（与 ToolDef.timeoutMs=20000 对齐）；default 15000 不变
     timeoutMs: z.number().int().min(1000).max(20000).default(15000),
+    // P2-12：可选自定义输出路径（限工程 Saved 目录下，.png/.jpg/.jpeg）；缺省 uuid 文件名
+    path: z.string().max(512).optional(),
   })
   .strict();
 

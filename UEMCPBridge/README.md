@@ -26,9 +26,9 @@ UEMCPBridge/
 │     ├─ errors.py                  # 契约错误码 → JSON-RPC 码/HTTP 状态
 │     ├─ settings.py                # 环境变量 > Saved/UEMCP/bridge-settings.json > 默认
 │     ├─ serialization.py           # UE 类型 → JSON
-│     └─ handlers/                  # 21 个工具对应的 23 个 RPC method（MCP server 共暴露 22 个工具：另含无 RPC 的 ue_policy_explain）
+│     └─ handlers/                  # 28 个工具对应的 30 个 RPC method（MCP server 共暴露 29 个工具：另含无 RPC 的 ue_policy_explain）
 ├─ Tools/stamp_uplugin.py           # 打包时注入 EngineVersion（标准库；仅源码仓库，发行包内不含）
-└─ Tests/                           # 28 个无编辑器自检 + 引擎冒烟/探针
+└─ Tests/                           # 36 个无编辑器自检 + 引擎冒烟/探针
 ```
 
 > **发行包（zip）与源码仓库的差异**：发行包内含 `UEMCPBridge.uplugin`（打包时已注入 `EngineVersion` 与版本化 `Description`）、`Content/`、`README.md`、`LICENSE`（MIT 全文）、`COMPAT-UE57.md`（5.7 兼容核查表）与 `Tests/`（`*.py` 自检脚本及 `Tests/SMOKE-REAL-ENGINE.md` 真机验证说明；不含 `*.ps1` 执行器与 `smoke-runs/` 运行产物）。`Tools/` 与 `Tests/*.ps1` **仅在源码仓库中提供**（not included in the archive）：`Tools/stamp_uplugin.py` 由维护者在打包时执行，`ue_smoke_run.ps1` / `ue_probe_run.ps1` / `ue_common.ps1` 是维护者的一键真机执行器，二者均不随包分发；下文凡引用上述文件之处，均指源码仓库中的副本。发行包内的 `Tests/*.py` 自检可在解包后直接运行（第 19 项 `test_uplugin_metadata.py` 依赖 `Tools/`，请在源码检出中运行）。
@@ -121,28 +121,35 @@ curl -s http://127.0.0.1:18778/health
 | method | 工具 | 最低权限 |
 | --- | --- | --- |
 | `bridge.ping` | 公共 | 无 |
-| `bridge.capabilities` | `ue_editor_status` | 无 |
-| `editor.status` | `ue_editor_status` | read-only |
-| `actor.query` | `ue_actor_query` | read-only |
-| `actor.edit` | `ue_actor_edit` | `allowWrite` |
-| `level.control` | `ue_level_control` | 写动作需 `allowWrite` |
-| `asset.search` | `ue_asset_search` | read-only |
-| `material.params` | `ue_material_params` | 写动作需 `allowWrite` |
-| `material.graph` | `ue_material_graph` | `nodes`/`pins` 只读；`connect` 需 `allowWrite`；introspection 需 UEMCPRuntime C++ 模块 |
-| `animation.inspect` | `ue_animation_inspect` | read-only（受保护元数据需 UEMCPRuntime C++ 模块；缺失返回原因码） |
-| `animation.blueprint` | `ue_animation_blueprint` | read-only（AnimGraph 节点/状态机需 UEMCPRuntime C++ 模块；缺失返回原因码） |
-| `runtime.query` | `ue_runtime_query` | read-only（需 UEMCPRuntime C++ 模块 + 运行中 PIE） |
-| `viewport.capture` | `ue_viewport_capture` | read-only |
-| `console.command` | `ue_console_command` | `allowConsole` |
-| `python.exec` | `ue_python_exec` | `allowExec` |
-| `blueprint.query` | `ue_blueprint` | 写动作（compile）需 `allowWrite` |
-| `pie.control` | `ue_pie_control` | `status` 只读；`start`/`stop`/`restart` 需 `allowWrite` |
-| `input.inject` | `ue_input` | `allowWrite`（需 UEMCPRuntime C++ 模块 + 运行中 PIE） |
-| `umg.control` | `ue_umg_control` | `list`/`describe`/`list_widgets` 只读；`create`/`delete`/`compile`/`save`/`add_widget`/`remove_widget`/`set_text` 需 `allowWrite`；树编辑需 UEMCPRuntime C++ 模块 |
-| `object.reflect` | `ue_reflect` | `allowReflection`（0.1.7 起默认关） |
-| `object.call` | `ue_call_function` | `allowWrite` + `allowReflection`（0.1.7 起默认关） |
-| `log.query` | `ue_log_query` | read-only |
-| `project.check` | `ue_project_check` | read-only |
+| `bridge.capabilities` | ue_editor_status | 无 |
+| `editor.status` | ue_editor_status | read-only |
+| `actor.query` | ue_actor_query | read-only |
+| `actor.edit` | ue_actor_edit | `allowWrite` |
+| `level.control` | ue_level_control | 写动作需 `allowWrite` |
+| `asset.search` | ue_asset_search | read-only |
+| `asset.detail` | ue_asset_detail | read-only（属性需 UEMCPRuntime C++ 模块；缺失给原因码） |
+| `asset.manage` | ue_asset_manage | `allowWrite`（create/import/rename/move/copy/save；delete 另需 confirm；blueprint 类不自动编译） |
+| `material.params` | ue_material_params | 写动作需 `allowWrite` |
+| `material.graph` | ue_material_graph | `nodes`/`pins` 只读；`connect` 需 `allowWrite`；introspection 需 UEMCPRuntime C++ 模块 |
+| `animation.inspect` | ue_animation_inspect | read-only（受保护元数据需 UEMCPRuntime C++ 模块；缺失返回原因码） |
+| `animation.blueprint` | ue_animation_blueprint | read-only（AnimGraph 节点/状态机需 UEMCPRuntime C++ 模块；缺失返回原因码） |
+| `runtime.query` | ue_runtime_query | read-only（需 UEMCPRuntime C++ 模块 + 运行中 PIE） |
+| `viewport.capture` | ue_viewport_capture | read-only |
+| `console.command` | ue_console_command | `allowConsole` |
+| `python.exec` | ue_python_exec | `allowExec` |
+| `blueprint.query` | ue_blueprint | 写动作（compile）需 `allowWrite` |
+| `blueprint.edit` | ue_blueprint_edit | `allowWrite` + confirm（add_node/connect/disconnect/delete_node；需 UEMCPRuntime C++ 模块；不自动编译/保存） |
+| `pie.control` | ue_pie_control | `status` 只读；`start`/`stop`/`restart` 需 `allowWrite` |
+| `input.inject` | ue_input | `allowWrite`（需 UEMCPRuntime C++ 模块 + 运行中 PIE） |
+| `umg.control` | ue_umg_control | `list`/`describe`/`list_widgets` 只读；`create`/`delete`/`compile`/`save`/`add_widget`/`remove_widget`/`set_text` 需 `allowWrite`；树编辑需 UEMCPRuntime C++ 模块 |
+| `umg.runtime` | ue_umg_runtime | `list`/`get_text` 只读；`set_text`/`spawn` 需 `allowWrite`（需 UEMCPRuntime C++ 模块 + 运行中 PIE） |
+| `object.reflect` | ue_reflect | `allowReflection`（0.1.7 起默认关） |
+| `object.call` | ue_call_function | `allowWrite` + `allowReflection`（0.1.7 起默认关） |
+| `object.set_property` | ue_set_property | `allowWrite`（仅 primitive 标量属性；需 UEMCPRuntime C++ 模块） |
+| `log.query` | ue_log_query | read-only |
+| `event.wait_for` | ue_event_wait | read-only（轮询日志 marker，超时给 TIMEOUT 原因码；HTTP 线程，不阻塞游戏线程） |
+| `project.check` | ue_project_check | read-only |
+| `project.settings` | ue_project_settings | `read` 只读；`set` 需 `allowWrite`（仅白名单标量键） |
 
 成功响应 `result`：`{"ok":true,"data":{},"warnings":[],"meta":{requestId,durationMs,ueVersion,pluginVersion}}`；失败为 JSON-RPC `error`，`data.errorCode` 使用架构文档 §2.9.3 的字符串码。
 
@@ -178,7 +185,7 @@ curl -s http://127.0.0.1:18778/health
 
 1. 启动编辑器后看 `GET /health`：`ueVersion` 应为 `5.4.x` 或 `5.7.x`，`capabilities` 含 `screenshot` / `blueprintCompile` / `pieControl`，并出现 `rateLimit`；
 2. 同一响应里核对可追溯字段：`pluginVersion`（应等于 `.uplugin` 的 `VersionName`，本版为 `0.2.0`）、`buildHash`（插件 Python 全量 sha256）、`buildTime`、`sourcePath`（**实际加载的插件目录**，用于排除「备份目录顶替」）、`instanceId`；
-3. 跑 §10.2 的 28 个无编辑器自检，全部 exit 0；
+3. 跑 §10.2 的 36 个无编辑器自检，全部 exit 0；
 4. 需要引擎的用例按 §10.1 跑 `smoke_bridge.py`（看到 `SMOKE_RESULT PASS`）与 `probe_ue57.py`（看到 `RESULT PASS`，报告写入 `<YourProject>/Saved/UEMCP/probe_ue57.json`）。
 
 ## 9. 已知限制
@@ -217,7 +224,7 @@ curl -s http://127.0.0.1:18778/health
 - `smoke_bridge.py`：启动 HTTP 层（同步 dispatcher，commandlet 无 Slate tick），自检 `/health`、`bridge.ping`、错误 token（401）、执行门（`EXEC_DISABLED`）、写门（`PERMISSION_DENIED`）、参数校验路径（`INVALID_ARGUMENT` → HTTP 400 / -32602 / `details.issues`），随后保持监听 `SMOKE_HOLD_SECONDS`（默认 12 秒）供外部 curl。判定：`SMOKE_RESULT PASS`。
 - `probe_ue57.py`：默认只读，输出各 `unreal.*` API 的可用性与取值到 `Saved/UEMCP/probe_ue57.json`；`--live-actors`、`--capture`、`--console` 会创建编辑器状态，仅在一次性测试工程使用；可加 `--blueprint /Game/<BP>`、`--material /Game/<MI>`。判定：`RESULT PASS`。
 
-### 10.2 无需编辑器的 28 个自检
+### 10.2 无需编辑器的 36 个自检
 
 用引擎自带 Python（UE 5.4.4 / 5.7.4 均为 3.11.8）逐个执行，也可用任意 Python 3.11+：
 
@@ -228,7 +235,7 @@ Get-ChildItem "<RepoRoot>\UEMCPBridge\Tests" -Filter *.py |
   ForEach-Object { & $py $_.FullName; "exit=$LASTEXITCODE  $($_.Name)" }
 ```
 
-预期 28 个脚本全部 `exit=0`：
+预期 36 个脚本全部 `exit=0`：
 
 | # | 脚本 | 覆盖 |
 | --- | --- | --- |
@@ -236,32 +243,40 @@ Get-ChildItem "<RepoRoot>\UEMCPBridge\Tests" -Filter *.py |
 | 2 | `check_handler_names.py` | 未定义名称静态扫描（缺失导入回归） |
 | 3 | `check_plugin_version.py` | `settings.PLUGIN_VERSION` 与 `.uplugin` / `__init__` 一致 |
 | 4 | `check_readme_tables.py` | 本文档与代码同步（版本号、§5 方法表、§10.2 脚本表、陈旧数字） |
-| 5 | `test_bridge_fixes.py` | 第二批修复回归（`/health` 18 键 schema、错误来源、请求级日志、BFS 上限、`nextOffset`、`settings.source`） |
-| 6 | `test_bridge_timeout_http.py` | 真实 dispatcher 超时 → HTTP 504 `BRIDGE_TIMEOUT` |
-| 7 | `test_class_path_resolution.py` | 类名 / 类路径 / 蓝图生成类解析（stub） |
-| 8 | `test_dependency_options.py` | 依赖选项映射与查询降级 |
-| 9 | `test_discovery_lifecycle.py` | 发现文件清理与 stale 标记 |
-| 10 | `test_dispatcher_meta.py` | 入队等待时间 `queuedMs`（异步 / 同步 dispatcher） |
-| 11 | `test_error_origin.py` | 错误来源 `origin`/`stage` 与 HTTP 层拒绝路径 |
-| 12 | `test_log_query.py` | 日志查询过滤与游标 |
-| 13 | `test_object_call.py` | `object.call` 参数校验与黑名单 |
-| 14 | `test_pie_control.py` | PIE 状态机与写门 |
-| 15 | `test_port_fallback.py` | 占用 18778，断言回退到 18779 |
-| 16 | `test_python_error_mapping.py` | Python 异常 → `PYTHON_ERROR` |
-| 17 | `test_rate_limit.py` | 令牌桶、配置优先级、HTTP 429 `RATE_LIMITED`、入队前拦截 |
-| 18 | `test_serialization.py` | FQuat / FTransform 序列化 |
-| 19 | `test_uplugin_metadata.py` | `.uplugin` 不写死版本 + `stamp_uplugin.py` |
-| 20 | `test_viewport_capture.py` | 截图能力探测与 `FORMAT_MISMATCH` 降级 |
-| 21 | `test_reflection_gate.py` | `allowReflection` 默认关 + 临时 UObject 黑名单 + 策略透明化 |
-| 22 | `test_umg.py` | `umg.control` 资产级生命周期 + widget-tree 能力边界 + 写门 |
-| 23 | `test_020_fixes.py` | 0.2.0 修复：python.exec stdout 捕获/eval 提示/无输出警告、console 白名单透明化 + LiveCoding、helpers 幂等创建/save 兼容/purge |
-| 24 | `test_020_round2.py` | 0.2.0 第二轮修复：material set 回读校验、atomic 真回滚销毁 spawn、PIE 截图 SIZE_MISMATCH/containsUMG/pieWorldPath、status PIE 关卡回退、level save Niagara 护栏、umg create 不自动编译 + 根覆盖护栏、log.query 级别词提示 |
-| 25 | `test_blueprint_graphs.py` | 第三轮 P0-2/P1-4：graphs 列出即可按 graphName 查询（AnimGraph 一致性）、GRAPH_NOT_FOUND 带 availableGraphs、blueprintNodeRead 按实绩（空读 nodeCount=0 + 原因码） |
-| 26 | `test_stale_bridges.py` | 第三轮 P2-11：cleanup_stale_bridges 扫描全部工程死条目、保守不删活体/不可判定、list_instances 只列活体 |
-| 27 | `test_animation.py` | 第三轮 Batch2 P0-1：animation.inspect/blueprint Python 可达字段 + C++ 补全受保护元数据、缺失原因码 + 警告、runtime.query animation 解析（蒙太奇/位置/曲线/状态机）+ PIE 门 |
-| 28 | `test_pie_capture_identity.py` | 第三轮 P2-12：PIE 原生截图返回 captureTarget（窗口/视口标识），helper 缺失降级为空串不报错 |
+| 5 | `test_020_fixes.py` | 0.2.0 修复：python.exec stdout 捕获/eval 提示/无输出警告、console 白名单透明化 + LiveCoding、helpers 幂等创建/save 兼容/purge |
+| 6 | `test_020_round2.py` | 0.2.0 第二轮修复：material set 回读校验、atomic 真回滚销毁 spawn、PIE 截图 SIZE_MISMATCH/containsUMG/pieWorldPath、status PIE 关卡回退、level save Niagara 护栏、umg create 不自动编译 + 根覆盖护栏、log.query 级别词提示 |
+| 7 | `test_animation.py` | 第三轮 Batch2 P0-1：animation.inspect/blueprint Python 可达字段 + C++ 补全受保护元数据、缺失原因码 + 警告、runtime.query animation 解析（蒙太奇/位置/曲线/状态机）+ PIE 门 |
+| 8 | `test_asset_detail.py` | Batch3 P1-5：asset.detail identity/diskSize/属性（C++ ExportText）/依赖引用、缺模块原因码 + 警告、ASSET_NOT_FOUND |
+| 9 | `test_asset_manage.py` | Batch4 P1-7：asset.manage 白名单 create（blueprint 类不编译 + CREATE_NOT_COMPILED）/import（空结果原因码）/rename/move/copy/delete(confirm 门)/save、CONFLICT 预检（避免覆写弹框阻塞）、NOT_FOUND/INVALID_ARGUMENT |
+| 10 | `test_blueprint_edit.py` | Batch4 P1-6：blueprint.edit allowWrite+confirm 双门、缺 C++ 模块/蓝图护栏、add_node/connect/disconnect/delete_node 路由 + 原因码映射、不自动编译警告（P0-3） |
+| 11 | `test_blueprint_graphs.py` | 第三轮 P0-2/P1-4：graphs 列出即可按 graphName 查询（AnimGraph 一致性）、GRAPH_NOT_FOUND 带 availableGraphs、blueprintNodeRead 按实绩（空读 nodeCount=0 + 原因码） |
+| 12 | `test_bridge_fixes.py` | 第二批修复回归（`/health` 18 键 schema、错误来源、请求级日志、BFS 上限、`nextOffset`、`settings.source`） |
+| 13 | `test_bridge_timeout_http.py` | 真实 dispatcher 超时 → HTTP 504 `BRIDGE_TIMEOUT` |
+| 14 | `test_class_path_resolution.py` | 类名 / 类路径 / 蓝图生成类解析（stub） |
+| 15 | `test_dependency_options.py` | 依赖选项映射与查询降级 |
+| 16 | `test_discovery_lifecycle.py` | 发现文件清理与 stale 标记 |
+| 17 | `test_dispatcher_meta.py` | 入队等待时间 `queuedMs`（异步 / 同步 dispatcher） |
+| 18 | `test_error_origin.py` | 错误来源 `origin`/`stage` 与 HTTP 层拒绝路径 |
+| 19 | `test_events.py` | Batch4 P1-10：event.wait_for 轮询日志 marker 命中（并发追加）、超时 found:false + TIMEOUT 原因码 + 警告、坏正则 INVALID_ARGUMENT、缺日志 NOT_FOUND |
+| 20 | `test_level_snapshot.py` | Batch3 P2-13：level.control snapshot 保存+复制 .umap 到 Saved/UEMCP/snapshots、restore 复制回+重载、参数/缺失文件护栏 |
+| 21 | `test_log_query.py` | 日志查询过滤与游标 |
+| 22 | `test_object_call.py` | `object.call` 参数校验与黑名单 |
+| 23 | `test_pie_capture_identity.py` | 第三轮 P2-12：PIE 原生截图返回 captureTarget（窗口/视口标识），helper 缺失降级为空串不报错 |
+| 24 | `test_pie_control.py` | PIE 状态机与写门 |
+| 25 | `test_port_fallback.py` | 占用 18778，断言回退到 18779 |
+| 26 | `test_project_settings.py` | Batch3 P1-8：project.settings read 配置组 + writableKeys、set 白名单写+回读、非白名单拒绝、allowWrite/PIE 门 |
+| 27 | `test_python_error_mapping.py` | Python 异常 → `PYTHON_ERROR` |
+| 28 | `test_rate_limit.py` | 令牌桶、配置优先级、HTTP 429 `RATE_LIMITED`、入队前拦截 |
+| 29 | `test_reflection_gate.py` | `allowReflection` 默认关 + 临时 UObject 黑名单 + 策略透明化 |
+| 30 | `test_serialization.py` | FQuat / FTransform 序列化 |
+| 31 | `test_set_property.py` | Batch3 P1-8：object.set_property ok 解析 type+readBack、错误原因映射、非 primitive 拒绝、缺模块 CAPABILITY_UNAVAILABLE、allowWrite 门 |
+| 32 | `test_stale_bridges.py` | 第三轮 P2-11：cleanup_stale_bridges 扫描全部工程死条目、保守不删活体/不可判定、list_instances 只列活体 |
+| 33 | `test_umg.py` | `umg.control` 资产级生命周期 + widget-tree 能力边界 + 写门 |
+| 34 | `test_umg_runtime.py` | Batch4 P1-9：umg.runtime PIE 门 + 缺 C++ 模块护栏、list 解析、get_text/set_text 路由 + 原因码、set_text/spawn allowWrite 门、运行时刷新不持久化警告 |
+| 35 | `test_uplugin_metadata.py` | `.uplugin` 不写死版本 + `stamp_uplugin.py` |
+| 36 | `test_viewport_capture.py` | 截图能力探测与 `FORMAT_MISMATCH` 降级 |
 
-28 个无编辑器自检在本批复核中全部 exit 0（CPython 3.14）；0.1.5 首发时的 16 个曾在 UE 5.4.4 自带 Python 3.11.8 上实跑。需要引擎的 4 个脚本（`smoke_bridge.py`、`probe_ue57.py`、`probe_transform.py`、`probe_defect4_verify.py`）待与 QA 用 5.7 工程联跑。
+36 个无编辑器自检在本批复核中全部 exit 0（CPython 3.14）；0.1.5 首发时的 16 个曾在 UE 5.4.4 自带 Python 3.11.8 上实跑。需要引擎的 4 个脚本（`smoke_bridge.py`、`probe_ue57.py`、`probe_transform.py`、`probe_defect4_verify.py`）待与 QA 用 5.7 工程联跑。
 
 一键真机验证（自动装插件、启动编辑器、采集 8 个 RPC、关闭并还原工程）：
 

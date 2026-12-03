@@ -90,6 +90,31 @@ def main():
     else:
         print("PIE_IDENTITY_DEGRADE ok empty captureTarget, capture still succeeds")
 
+    # --- P2-12: returnMode=image inlines base64; file does not ---
+    import base64 as _b64
+    from uemcp_bridge.handlers import HandlerResult
+    with open(png, "rb") as fh:
+        raw = fh.read()
+    res_img = viewport._attach_image_data(HandlerResult({"path": png}, []), "image")
+    if res_img.data.get("base64Data") != _b64.b64encode(raw).decode("ascii"):
+        failures.append("returnMode=image base64 mismatch: %r" % res_img.data.get("base64Data"))
+    else:
+        print("PIE_IMAGE_INLINE ok base64 matches file bytes")
+    res_file = viewport._attach_image_data(HandlerResult({"path": png}, []), "file")
+    if "base64Data" in res_file.data:
+        failures.append("returnMode=file should not inline base64")
+    else:
+        print("PIE_IMAGE_FILE ok no base64 for file mode")
+    # over-limit degrades with a warning (shrink the limit for the test)
+    old_limit = viewport._INLINE_IMAGE_LIMIT
+    viewport._INLINE_IMAGE_LIMIT = 1
+    res_big = viewport._attach_image_data(HandlerResult({"path": png}, []), "image")
+    viewport._INLINE_IMAGE_LIMIT = old_limit
+    if "base64Data" in res_big.data or not any("IMAGE_TOO_LARGE_FOR_INLINE" in w for w in res_big.warnings):
+        failures.append("over-limit should degrade with warning: %r" % res_big.warnings)
+    else:
+        print("PIE_IMAGE_OVERLIMIT ok degrade + warning")
+
     if failures:
         for f in failures:
             print("FAIL: %s" % f)

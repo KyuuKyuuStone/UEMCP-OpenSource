@@ -22,6 +22,7 @@ from . import (
     get_list,
     get_str,
     get_unreal,
+    runtime_lib,
 )
 from . import logs as logs_handler
 
@@ -568,3 +569,57 @@ def handle_call(server, params):
         data["logTruncated"] = log_truncated
         warnings.extend(log_warnings)
     return HandlerResult(data, warnings)
+
+
+# Map the C++ helper's error reasons to contract codes.
+_SET_PROP_ERRORS = {
+    "target_null": ("NOT_FOUND", "Target object is null"),
+    "class_null": ("NOT_FOUND", "Target class is null"),
+    "property_not_found": ("NOT_FOUND", "Property not found on target"),
+    "property_not_editable": ("PERMISSION_DENIED", "Property is deprecated/transient/not editable"),
+    "import_failed": ("INVALID_ARGUMENT", "Value failed type validation for the property"),
+}
+
+
+def handle_set_property(server, params):
+    """``object.set_property`` (Batch 3, P1-8): safe primitive UPROPERTY write.
+
+    The low-risk alternative to object.call: writes a primitive scalar property
+    (bool/int/float/string/name/enum/byte) via the C++ helper with type
+    validation + read-back. Object/struct/array properties are rejected (the
+    crash-prone graph writes stay out). Gated by allowWrite; needs the C++ module.
+    """
+    check_keys(params, {"target", "property", "value"})
+    target = get_str(params, "target", required=True, min_length=1, max_length=512)
+    prop = get_str(params, "property", required=True, min_length=1, max_length=128)
+    value = get_str(params, "value", required=True, max_length=512)
+
+    if not server.settings.allow_write:
+        raise RpcError("PERMISSION_DENIED", "object.set_property is a write (allowWrite=false)",
+                       {"gate": "bridge.allowWrite"})
+    lib = runtime_lib()
+    if lib is None or not hasattr(lib, "set_object_property"):
+        raise RpcError("CAPABILITY_UNAVAILABLE",
+                       "Safe property write requires the UEMCPRuntime C++ module",
+                       {"capability": "object.set_property"})
+    obj = _resolve_target(target)
+    if obj is None:
+        raise RpcError("NOT_FOUND", "Object not found: %s" % target,
+                       {"target": target, "candidates": _target_candidates(target, _scene_actors())})
+
+    result = str(lib.set_object_property(obj, prop, value) or "")
+    if result.startswith("ok:"):
+        _, _, rest = result.partition(":")
+        ptype, _, readback = rest.partition(":")
+        return HandlerResult({"target": target, "property": prop, "value": value,
+                              "written": True, "propertyType": ptype, "readBack": readback})
+    reason = result.split(":", 1)[1] if ":" in result else result
+    base_reason = reason.split(":", 1)[0]
+    if base_reason == "unsupported_property_type":
+        raise RpcError("INVALID_ARGUMENT",
+                       "Only primitive scalar properties are writable; got %s" % reason,
+                       {"target": target, "property": prop, "reason": reason,
+                        "hint": "Object/struct/array writes are excluded for crash safety."})
+    code, message = _SET_PROP_ERRORS.get(base_reason, ("EXECUTION_ERROR", "Property write failed"))
+    raise RpcError(code, "%s: %s" % (message, reason),
+                   {"target": target, "property": prop, "reason": reason})

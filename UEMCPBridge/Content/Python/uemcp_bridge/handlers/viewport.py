@@ -5,6 +5,7 @@ The screenshot task is polled from successive Slate ticks via
 """
 
 import datetime
+import base64
 import glob
 import hashlib
 import os
@@ -25,6 +26,7 @@ from . import (
     get_enum,
     get_int,
     get_obj,
+    get_str,
     get_unreal,
     get_game_world,
     is_pie_running,
@@ -52,6 +54,30 @@ def _capture_dir():
     unreal = get_unreal()
     saved_dir = str(unreal.Paths.project_saved_dir())
     return os.path.join(saved_dir, "UEMCP", "captures")
+
+
+_INLINE_IMAGE_LIMIT = 8 * 1024 * 1024
+
+
+def _attach_image_data(result, return_mode):
+    """P2-12: for returnMode=image, inline the captured bytes as base64 so direct
+    RPC callers (not just the MCP server) get real image data. Bounded to 8 MiB;
+    over-limit / read failure degrades to path-only with a warning."""
+    if return_mode != "image" or result is None:
+        return result
+    path = result.data.get("path")
+    if not path or not os.path.isfile(path):
+        return result
+    try:
+        size = os.path.getsize(path)
+        if size > _INLINE_IMAGE_LIMIT:
+            result.warnings.append("IMAGE_TOO_LARGE_FOR_INLINE")
+            return result
+        with open(path, "rb") as handle:
+            result.data["base64Data"] = base64.b64encode(handle.read()).decode("ascii")
+    except Exception:
+        result.warnings.append("IMAGE_INLINE_READ_FAILED")
+    return result
 
 
 def _project_config_dir():
@@ -677,6 +703,7 @@ def handle(server, params):
             "hideEditorUI",
             "activateWindow",
             "timeoutMs",
+            "path",
         },
     )
     target = get_enum(params, "target", {"level_viewport", "pie"}, default="level_viewport")
@@ -784,18 +811,45 @@ def handle(server, params):
         )
 
     extension = "jpg" if image_format == "jpeg" else "png"
-    filename = "%s.%s" % (uuid.uuid4().hex, extension)
-    target_path = os.path.join(capture_dir, filename)
+    # P2-12: optional caller-supplied output path (restricted to the project's
+    # Saved dir so a read-only capture can never write arbitrary filesystem
+    # locations). Falls back to a uuid filename under Saved/UEMCP/captures.
+    custom_path = get_str(params, "path", default="", max_length=512) or ""
+    if custom_path:
+        ext = os.path.splitext(custom_path)[1].lower()
+        if ext not in (".png", ".jpg", ".jpeg"):
+            raise RpcError(
+                "INVALID_ARGUMENT",
+                "path must end in .png/.jpg/.jpeg",
+                {"issues": [{"path": "path", "code": "invalid_value", "message": "extension must be .png/.jpg/.jpeg"}]},
+            )
+        abs_custom = os.path.abspath(custom_path)
+        saved_root = os.path.abspath(str(unreal.Paths.project_saved_dir()))
+        if not (abs_custom == saved_root or abs_custom.startswith(saved_root + os.sep)):
+            raise RpcError(
+                "INVALID_ARGUMENT",
+                "path must be under the project Saved directory",
+                {"issues": [{"path": "path", "code": "invalid_value", "message": "must be under %s" % saved_root}]},
+            )
+        try:
+            os.makedirs(os.path.dirname(abs_custom), exist_ok=True)
+        except Exception as exc:
+            raise RpcError("CAPTURE_FAILED", "Cannot create output directory: %s" % exc,
+                           {"target": target, "reason": str(exc)})
+        target_path = abs_custom
+    else:
+        filename = "%s.%s" % (uuid.uuid4().hex, extension)
+        target_path = os.path.join(capture_dir, filename)
 
     # PIE: prefer the native game-backbuffer capture (fixes the black frame).
     if target == "pie":
-        native_path = os.path.join(capture_dir, "%s.png" % uuid.uuid4().hex)
+        native_path = target_path if custom_path else os.path.join(capture_dir, "%s.png" % uuid.uuid4().hex)
         native = _capture_pie_native(
             native_path, width, height, image_format, return_mode,
             activate_window, activation_info, capture_warnings,
         )
         if native is not None:
-            return native
+            return _attach_image_data(native, return_mode)
 
     saved_camera = None
     try:
@@ -1019,6 +1073,6 @@ def handle(server, params):
             "returnMode": return_mode,
             "activation": _activation_payload(activate_window, activation_info),
         }
-        return Done(HandlerResult(data, warnings))
+        return Done(_attach_image_data(HandlerResult(data, warnings), return_mode))
 
     return Pending(poll)

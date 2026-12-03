@@ -1,0 +1,131 @@
+"""``project.settings`` handler (Batch 3, P1-8).
+
+Read project configuration (default map / GameMode / input / collision / cook /
+renderer) from the project ini files, and write a bounded whitelist of safe
+scalar config keys. Pure Python ini editing — no generic UPROPERTY reflection,
+so it cannot trigger the reflection crash path. ``set`` is a write action gated
+by allowWrite; only whitelisted keys are writable (everything else is rejected
+with the available key list). Read is read-only.
+"""
+
+import os
+
+from ..errors import RpcError
+from . import HandlerResult, check_keys, get_enum, get_str, get_unreal, is_pie_running
+from .project import _project_dir, _read_ini
+
+ACTIONS = {"read", "set"}
+
+# Whitelisted writable scalar keys: dotted name -> (ini file, section, key).
+# These are plain config strings (map paths / class paths), low risk. Anything
+# outside this map is rejected — no arbitrary ini/UPROPERTY write.
+_WRITABLE = {
+    "GameMapsSettings.GameDefaultMap": ("DefaultEngine.ini", "/Script/EngineSettings.GameMapsSettings", "GameDefaultMap"),
+    "GameMapsSettings.GlobalDefaultGameMode": ("DefaultEngine.ini", "/Script/EngineSettings.GameMapsSettings", "GlobalDefaultGameMode"),
+    "GameMapsSettings.EditorStartupMap": ("DefaultEngine.ini", "/Script/EngineSettings.GameMapsSettings", "EditorStartupMap"),
+    "GameMapsSettings.GameInstanceClass": ("DefaultEngine.ini", "/Script/EngineSettings.GameMapsSettings", "GameInstanceClass"),
+    "GameMapsSettings.TransitionMap": ("DefaultEngine.ini", "/Script/EngineSettings.GameMapsSettings", "TransitionMap"),
+    "RendererSettings.DefaultScreenPercentage": ("DefaultEngine.ini", "/Script/Engine.RendererSettings", "r.ScreenPercentage"),
+}
+
+# Read groups surfaced by action=read (section -> ini file).
+_READ_SECTIONS = {
+    "GameMapsSettings": ("DefaultEngine.ini", "/Script/EngineSettings.GameMapsSettings"),
+    "CookerSettings": ("DefaultEngine.ini", "/Script/UnrealEd.CookerSettings"),
+    "RendererSettings": ("DefaultEngine.ini", "/Script/Engine.RendererSettings"),
+    "InputSettings": ("DefaultInput.ini", "/Script/Engine.InputSettings"),
+    "CollisionProfile": ("DefaultEngine.ini", "/Script/Engine.CollisionProfile"),
+    "ProjectSettings": ("DefaultGame.ini", "/Script/EngineSettings.GeneralProjectSettings"),
+}
+
+
+def _write_ini_key(path, section, key, value):
+    """Set section/key in an ini file, preserving all other lines. Creates the
+    section/file when absent. Returns True when written."""
+    lines = []
+    if os.path.isfile(path):
+        with open(path, "r", encoding="utf-8", errors="replace") as handle:
+            lines = handle.read().splitlines()
+    out = []
+    in_section = False
+    section_found = False
+    key_written = False
+    for raw in lines:
+        stripped = raw.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            # leaving the target section: append the key if it was missing
+            if in_section and not key_written:
+                out.append("%s=%s" % (key, value))
+                key_written = True
+            in_section = stripped[1:-1].strip() == section
+            if in_section:
+                section_found = True
+            out.append(raw)
+            continue
+        if in_section and "=" in stripped and not stripped.startswith((";", "#")):
+            k, _, _v = stripped.partition("=")
+            if k.strip() == key:
+                out.append("%s=%s" % (key, value))
+                key_written = True
+                continue
+        out.append(raw)
+    if in_section and not key_written:
+        out.append("%s=%s" % (key, value))
+        key_written = True
+    if not section_found:
+        if out and out[-1].strip():
+            out.append("")
+        out.append("[%s]" % section)
+        out.append("%s=%s" % (key, value))
+        key_written = True
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write("\n".join(out) + "\n")
+    return key_written
+
+
+def handle(server, params):
+    check_keys(params, {"action", "key", "value"})
+    action = get_enum(params, "action", ACTIONS, required=True)
+    if is_pie_running():
+        raise RpcError("EDITOR_UNSAFE_STATE", "project.settings is not available while PIE is running",
+                       {"state": "pie"})
+    project_dir = _project_dir()
+    config_dir = os.path.join(project_dir, "Config")
+
+    if action == "read":
+        groups = {}
+        for name, (ini_file, section) in _READ_SECTIONS.items():
+            data = _read_ini(os.path.join(config_dir, ini_file))
+            groups[name] = data.get(section, {})
+        return HandlerResult({"projectDir": project_dir, "settings": groups,
+                              "writableKeys": sorted(_WRITABLE)})
+
+    # action == set (write; rpc gate enforces allowWrite)
+    if not server.settings.allow_write:
+        raise RpcError("PERMISSION_DENIED", "project.settings set is a write (allowWrite=false)",
+                       {"gate": "bridge.allowWrite"})
+    key = get_str(params, "key", required=True, max_length=128)
+    value = get_str(params, "value", required=True, max_length=512)
+    if key not in _WRITABLE:
+        raise RpcError(
+            "INVALID_ARGUMENT",
+            "key is not writable: %s" % key,
+            {"key": key, "writableKeys": sorted(_WRITABLE),
+             "hint": "Only whitelisted scalar config keys are writable; no arbitrary ini/UPROPERTY write."},
+        )
+    ini_file, section, ini_key = _WRITABLE[key]
+    path = os.path.join(config_dir, ini_file)
+    try:
+        _write_ini_key(path, section, ini_key, value)
+    except Exception as exc:
+        raise RpcError("EXECUTION_ERROR", "Failed to write ini: %s" % exc,
+                       {"key": key, "reason": str(exc)})
+    # read back to verify
+    written = _read_ini(path).get(section, {}).get(ini_key, "")
+    if written != value:
+        raise RpcError("EXECUTION_ERROR", "ini write read-back mismatch",
+                       {"key": key, "expected": value, "actual": written})
+    return HandlerResult({"key": key, "value": value, "written": True,
+                          "config": "Config/%s [%s] %s" % (ini_file, section, ini_key)},
+                         ["PROJECT_SETTINGS_INI_WRITE: restart editor / recompile for some settings to take effect"])

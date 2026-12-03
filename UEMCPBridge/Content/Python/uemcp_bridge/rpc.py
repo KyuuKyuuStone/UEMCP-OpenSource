@@ -17,8 +17,12 @@ from .handlers import (
     actors,
     animation,
     assets,
+    asset_detail,
+    asset_manage,
     blueprints,
+    blueprint_edit,
     console,
+    events,
     input as input_handler,
     levels,
     logs,
@@ -27,25 +31,29 @@ from .handlers import (
     objects,
     pie,
     project,
+    project_settings,
     python_exec,
     runtime,
     status,
     umg,
+    umg_runtime,
 )
 from .handlers import viewport as viewport_handler
 
 # Methods whose whole body is a write operation.
-WRITE_METHODS = {"actor.edit", "object.call"}
+WRITE_METHODS = {"actor.edit", "object.call", "object.set_property", "asset.manage", "blueprint.edit"}
 
 # Methods where only some actions are writes.
 WRITE_ACTIONS = {
-    "level.control": {"open", "save_current", "save_all", "new"},
+    "level.control": {"open", "save_current", "save_all", "new", "snapshot", "restore"},
     "material.params": {"set", "create_instance"},
     "material.graph": {"connect"},
     "blueprint.query": {"compile"},
     "pie.control": {"start", "stop", "restart"},
     "input.inject": {"key", "mouse_move", "mouse_button"},
     "umg.control": {"create", "delete", "compile", "save", "add_widget", "remove_widget", "set_text"},
+    "umg.runtime": {"set_text", "spawn"},
+    "project.settings": {"set"},
 }
 
 
@@ -65,6 +73,8 @@ HANDLERS = {
     "actor.edit": actors.handle_edit,
     "level.control": levels.handle,
     "asset.search": assets.handle,
+    "asset.detail": asset_detail.handle,
+    "asset.manage": asset_manage.handle,
     "material.params": materials.handle,
     "material.graph": material_graph.handle,
     "animation.inspect": animation.handle_inspect,
@@ -74,17 +84,22 @@ HANDLERS = {
     "console.command": console.handle,
     "python.exec": python_exec.handle,
     "blueprint.query": blueprints.handle,
+    "blueprint.edit": blueprint_edit.handle,
     "pie.control": pie.handle,
     "input.inject": input_handler.handle,
     "umg.control": umg.handle,
+    "umg.runtime": umg_runtime.handle,
     "object.reflect": objects.handle_reflect,
     "object.call": objects.handle_call,
+    "object.set_property": objects.handle_set_property,
     "log.query": logs.handle,
+    "event.wait_for": events.handle,
     "project.check": project.handle,
+    "project.settings": project_settings.handle,
 }
 
 # These do not touch the unreal API and therefore bypass the game-thread queue.
-_HTTP_THREAD_METHODS = {"bridge.ping", "bridge.capabilities"}
+_HTTP_THREAD_METHODS = {"bridge.ping", "bridge.capabilities", "event.wait_for"}
 
 
 def enforce_gates(server, method, params):
