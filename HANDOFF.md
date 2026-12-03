@@ -27,7 +27,7 @@ UEMCP-OpenSource/
 ├─ README.md                     # 面向开源用户的说明
 ├─ LICENSE                       # MIT（2026 UEMCP contributors）
 ├─ .gitignore                    # 已含 node_modules/dist/logs/__pycache__/.env/.test-run 等
-├─ UEMCPBridge/                  # UE 5.4 编辑器侧：纯 Python 插件（无 C++，零编译）
+├─ UEMCPBridge/                  # UE 5.4/5.7 编辑器侧：Python 核心 + 可选 C++ UEMCPRuntime
 │  ├─ UEMCPBridge.uplugin        # Type=Editor, EngineVersion 5.4.0, Modules=[]；依赖 PythonScriptPlugin + EditorScriptingUtilities
 │  ├─ README.md                  # UE 侧安装/配置/安全/RPC 方法表/自测（核心文档 ③）
 │  ├─ Content/Python/

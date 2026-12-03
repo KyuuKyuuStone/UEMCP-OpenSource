@@ -139,7 +139,7 @@ smoke 自行完成：临时 HOME → 启动 mock bridge（写 `~/.uemcp/bridge.j
 ## 6. 实现契约要点（与架构文档的对应）
 
 - **错误模型（§2.9）**：工具失败一律 HTTP 200 + `isError:true` + `structuredContent.error`（`content[0].text` 以 `"<CODE>: <message>"` 开头）；信封/未知工具 400 + `-32602 INVALID_PARAMS`；未知 method 404 + `-32601`；非法 JSON 400 + `-32700`；会话 404 + `-32001`。为此**未使用** SDK `registerTool`（其 zod 自动校验无法携带 structuredContent.error），改用低层 `setRequestHandler` 自控 tools/call 与 tools/list 路由（`src/mcp/registerTools.ts`）。
-- **策略（§5.0.3/§5.11/D12）**：注册全部 16 个工具（handler 内做策略门）；tools/list 按策略过滤（read-only=12、standard=14、full+双开关=16）；read-only 下 5 个混合工具（blueprint/level/material/pie/umg）注册收窄 schema（zod 层拒绝写 action → INVALID_ARGUMENT；handler 二次校验 → PERMISSION_DENIED gate=server.policy）。
+- **策略（§5.0.3/§5.11/D12）**：注册全部 20 个工具（handler 内做策略门）；tools/list 按策略过滤（read-only=15、standard=18、full+双开关=20）；read-only 下 6 个混合工具（blueprint/level/material/material_graph/pie/umg）注册收窄 schema（zod 层拒绝写 action → INVALID_ARGUMENT；handler 二次校验 → PERMISSION_DENIED gate=server.policy）。
 - **确认（§6.3/D11）**：delete/save_all/open 丢弃未保存内容 → elicitation 优先（未实测，见 §7），否则 `--allow-destructive`；console/exec 由各自开关兼作策略级确认（审计 confirmationMode=policy + confirmationSwitch）。
 - **发现（§2.4）**：--bridge-url > --project（bridges/<sha1-16>.json）> ~/.uemcp/bridge.json > 默认 18778；校验 schemaVersion/pid 存活/GET /health（app=uemcp-bridge、pid、startedAt 一致）；陈旧逐级跳过；调用失败自动重发现一次（token 轮换自愈）。--project 匹配的平台语义：Windows 大小写不敏感、POSIX 大小写敏感（复审 Minor-3）。
 - **viewport.capture 内联（§5.7 + 主管裁决）**：桥接仅返回文件路径；Server 读文件（同机）base64 编码，≤8 MiB 输出 image 内容块，超限/无路径/读失败降级 file + `IMAGE_TOO_LARGE_FOR_INLINE`；桥接若返回 `base64Data` 则优先（向前兼容）。

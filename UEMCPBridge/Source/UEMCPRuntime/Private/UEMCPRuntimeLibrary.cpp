@@ -21,6 +21,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Slate/SceneViewport.h"
+#include "Slate/SGameLayerManager.h"
 #include "Widgets/SViewport.h"
 #include "GameFramework/Actor.h"
 #include "Components/SceneComponent.h"
@@ -31,6 +32,9 @@
 #include "IImageWrapper.h"
 #include "IImageWrapperModule.h"
 #include "Modules/ModuleManager.h"
+#if ENGINE_MAJOR_VERSION == 5 && ENGINE_MINOR_VERSION >= 6
+#include "InputKeyEventArgs.h"
+#endif
 
 // ---------------------------------------------------------------------------
 // PIE control
@@ -85,8 +89,16 @@ bool UUEMCPRuntimeLibrary::InjectKey(const FString& KeyName, bool bPressed)
 	{
 		return false;
 	}
+#if ENGINE_MAJOR_VERSION == 5 && ENGINE_MINOR_VERSION >= 6
+	// 5.6+ deprecates FInputKeyParams / InputKey(FInputKeyParams).
+	const FInputKeyEventArgs Args(
+		nullptr, FInputDeviceId(), Key, bPressed ? IE_Pressed : IE_Released,
+		1.0f, false, FPlatformTime::Cycles64());
+	PC->InputKey(Args);
+#else
 	const FInputKeyParams Params(Key, bPressed ? IE_Pressed : IE_Released, 1.0, false);
 	PC->InputKey(Params);
+#endif
 	return true;
 }
 
@@ -164,6 +176,66 @@ TArray<FString> UUEMCPRuntimeLibrary::ListWidgets(const FString& BlueprintPath)
 	return Out;
 }
 
+FString UUEMCPRuntimeLibrary::ResolveWidgetClass(const FString& ClassName)
+{
+	if (ClassName.IsEmpty())
+	{
+		return FString();
+	}
+	TArray<FString> Candidates;
+	if (ClassName.Contains(TEXT("/")))
+	{
+		Candidates.Add(ClassName);
+	}
+	else
+	{
+		Candidates.Add(TEXT("/Script/UMG.") + ClassName);
+		Candidates.Add(TEXT("/Script/Engine.") + ClassName);
+		Candidates.Add(ClassName);
+	}
+	for (const FString& Path : Candidates)
+	{
+		UClass* Cls = LoadObject<UClass>(nullptr, *Path);
+		if (Cls && Cls->IsChildOf(UWidget::StaticClass()))
+		{
+			return Cls->GetPathName();
+		}
+	}
+	return FString();
+}
+
+FString UUEMCPRuntimeLibrary::GetWidgetTreeState(const FString& BlueprintPath)
+{
+	UWidgetBlueprint* WB = LoadObject<UWidgetBlueprint>(nullptr, *BlueprintPath);
+	if (!WB)
+	{
+		return TEXT("not_found");
+	}
+	UWidgetBlueprintGeneratedClass* WBPClass =
+		Cast<UWidgetBlueprintGeneratedClass>(WB->GeneratedClass);
+	if (!WBPClass || !WBPClass->GetWidgetTreeArchetype())
+	{
+		return TEXT("not_compiled");
+	}
+	return TEXT("ok");
+}
+
+bool UUEMCPRuntimeLibrary::HasWidget(const FString& BlueprintPath, const FString& WidgetName)
+{
+	UWidgetTree* Tree = GetWidgetTree(BlueprintPath);
+	return Tree && Tree->FindWidget(*WidgetName) != nullptr;
+}
+
+FString UUEMCPRuntimeLibrary::GetGeneratedClassPath(const FString& BlueprintPath)
+{
+	UWidgetBlueprint* WB = LoadObject<UWidgetBlueprint>(nullptr, *BlueprintPath);
+	if (!WB || !WB->GeneratedClass)
+	{
+		return FString();
+	}
+	return WB->GeneratedClass->GetPathName();
+}
+
 bool UUEMCPRuntimeLibrary::AddWidget(const FString& BlueprintPath, const FString& ClassName,
 	const FString& WidgetName, const FString& ParentName)
 {
@@ -172,7 +244,10 @@ bool UUEMCPRuntimeLibrary::AddWidget(const FString& BlueprintPath, const FString
 	{
 		return false;
 	}
-	UClass* WidgetClass = LoadObject<UClass>(nullptr, *ClassName);
+	const FString ResolvedPath = ResolveWidgetClass(ClassName);
+	UClass* WidgetClass = ResolvedPath.IsEmpty()
+		? nullptr
+		: LoadObject<UClass>(nullptr, *ResolvedPath);
 	if (!WidgetClass || !WidgetClass->IsChildOf(UWidget::StaticClass()))
 	{
 		return false;
@@ -250,17 +325,20 @@ bool UUEMCPRuntimeLibrary::CompileWidgetBlueprint(const FString& BlueprintPath)
 // ---------------------------------------------------------------------------
 // PIE viewport capture.
 //
-// In-editor PIE composites the scene + UMG through Slate, so reading the raw
-// FViewport backbuffer yields a blank/white surface.  The correct surface is
-// the PIE viewport's Slate widget: FSlateApplication::TakeScreenshot renders
-// that widget (scene texture + game-layer/UMG overlay) exactly as displayed.
-// Fall back to ReadPixels only when the widget is unavailable.
+// The game layer (UMG/HUD) is hosted by the IGameLayerManager and is NOT always
+// a child of the SViewport widget (hierarchy differs across engine versions),
+// so screenshotting only the SViewport can miss the UI.  The reliable composite
+// is the hosting Slate WINDOW's frame; we screenshot it and crop to the PIE
+// viewport widget's absolute geometry, yielding exactly what the player sees
+// (scene + UMG).  Fall back to the viewport widget, then the raw backbuffer.
+// OutMethod reports which path ran so callers never assume a complete frame.
 // ---------------------------------------------------------------------------
 
-bool UUEMCPRuntimeLibrary::CapturePIEViewport(const FString& FilePath, int32& OutWidth, int32& OutHeight)
+bool UUEMCPRuntimeLibrary::CapturePIEViewport(const FString& FilePath, int32& OutWidth, int32& OutHeight, FString& OutMethod)
 {
 	OutWidth = 0;
 	OutHeight = 0;
+	OutMethod = TEXT("none");
 	FViewport* Viewport = GEditor ? GEditor->GetPIEViewport() : nullptr;
 	if (!Viewport && GEngine && GEngine->GameViewport)
 	{
@@ -275,23 +353,85 @@ bool UUEMCPRuntimeLibrary::CapturePIEViewport(const FString& FilePath, int32& Ou
 	FIntPoint Size(0, 0);
 	bool bGotPixels = false;
 
-	// Preferred: render the PIE viewport's Slate widget (scene + UMG as shown).
-	if (Viewport->IsSlateViewport() && FSlateApplication::IsInitialized())
+	// Preferred: the SGameLayerManager widget is the common parent of BOTH the
+	// scene viewport slot and the UMG player canvas, so screenshotting it yields
+	// scene + HUD exactly as composited (the SViewport alone omits the UMG).
+	if (GEngine && GEngine->GameViewport && FSlateApplication::IsInitialized())
+	{
+		TSharedPtr<IGameLayerManager> LayerManager = GEngine->GameViewport->GetGameLayerManager();
+		if (LayerManager.IsValid())
+		{
+			SGameLayerManager* LayerWidget = static_cast<SGameLayerManager*>(LayerManager.Get());
+			FIntVector ShotSize(0, 0, 0);
+			if (FSlateApplication::Get().TakeScreenshot(LayerWidget->AsShared(), Pixels, ShotSize))
+			{
+				Size = FIntPoint(ShotSize.X, ShotSize.Y);
+				bGotPixels = Size.X > 0 && Size.Y > 0 && Pixels.Num() == Size.X * Size.Y;
+				if (bGotPixels) { OutMethod = TEXT("slate_gamelayer"); }
+			}
+		}
+	}
+
+	if (!bGotPixels && Viewport->IsSlateViewport() && FSlateApplication::IsInitialized())
 	{
 		FSceneViewport* SceneViewport = static_cast<FSceneViewport*>(Viewport);
 		TSharedPtr<SViewport> Widget = SceneViewport->GetViewportWidget().Pin();
 		if (Widget.IsValid())
 		{
-			FIntVector ShotSize(0, 0, 0);
-			if (FSlateApplication::Get().TakeScreenshot(Widget.ToSharedRef(), Pixels, ShotSize))
+			FSlateApplication& Slate = FSlateApplication::Get();
+			// Preferred: composite window frame cropped to the viewport widget.
+			TSharedPtr<SWindow> Window = Slate.FindWidgetWindow(Widget.ToSharedRef());
+			if (Window.IsValid())
 			{
-				Size = FIntPoint(ShotSize.X, ShotSize.Y);
-				bGotPixels = Size.X > 0 && Size.Y > 0 && Pixels.Num() == Size.X * Size.Y;
+				TArray<FColor> Full;
+				FIntVector FullSize(0, 0, 0);
+				if (Slate.TakeScreenshot(Window.ToSharedRef(), Full, FullSize)
+					&& FullSize.X > 0 && FullSize.Y > 0
+					&& Full.Num() == FullSize.X * FullSize.Y)
+				{
+					const FGeometry WGeo = Widget->GetCachedGeometry();
+					const FGeometry WinGeo = Window->GetCachedGeometry();
+					const FVector2D WPos = WGeo.GetAbsolutePosition();
+					const FVector2D WSize = WGeo.GetAbsoluteSize();
+					const FVector2D WinPos = WinGeo.GetAbsolutePosition();
+					const FVector2D WinSize = WinGeo.GetAbsoluteSize();
+					if (WinSize.X > 0 && WinSize.Y > 0 && WSize.X > 0 && WSize.Y > 0)
+					{
+						const double SX = static_cast<double>(FullSize.X) / WinSize.X;
+						const double SY = static_cast<double>(FullSize.Y) / WinSize.Y;
+						const int32 X0 = FMath::Clamp(FMath::RoundToInt((WPos.X - WinPos.X) * SX), 0, FullSize.X - 1);
+						const int32 Y0 = FMath::Clamp(FMath::RoundToInt((WPos.Y - WinPos.Y) * SY), 0, FullSize.Y - 1);
+						const int32 CW = FMath::Clamp(FMath::RoundToInt(WSize.X * SX), 1, FullSize.X - X0);
+						const int32 CH = FMath::Clamp(FMath::RoundToInt(WSize.Y * SY), 1, FullSize.Y - Y0);
+						Pixels.SetNumUninitialized(CW * CH);
+						for (int32 y = 0; y < CH; ++y)
+						{
+							for (int32 x = 0; x < CW; ++x)
+							{
+								Pixels[y * CW + x] = Full[(Y0 + y) * FullSize.X + (X0 + x)];
+							}
+						}
+						Size = FIntPoint(CW, CH);
+						bGotPixels = true;
+						OutMethod = TEXT("slate_window_crop");
+					}
+				}
+			}
+			// Secondary: the viewport widget alone (may omit the game layer).
+			if (!bGotPixels)
+			{
+				FIntVector ShotSize(0, 0, 0);
+				if (Slate.TakeScreenshot(Widget.ToSharedRef(), Pixels, ShotSize))
+				{
+					Size = FIntPoint(ShotSize.X, ShotSize.Y);
+					bGotPixels = Size.X > 0 && Size.Y > 0 && Pixels.Num() == Size.X * Size.Y;
+					if (bGotPixels) { OutMethod = TEXT("slate_widget"); }
+				}
 			}
 		}
 	}
 
-	// Fallback: raw backbuffer read (valid for standalone / new-window PIE).
+	// Fallback: raw backbuffer read (scene only; no UMG).
 	if (!bGotPixels)
 	{
 		Size = Viewport->GetSizeXY();
@@ -300,6 +440,7 @@ bool UUEMCPRuntimeLibrary::CapturePIEViewport(const FString& FilePath, int32& Ou
 			return false;
 		}
 		bGotPixels = Viewport->ReadPixels(Pixels) && Pixels.Num() == Size.X * Size.Y;
+		if (bGotPixels) { OutMethod = TEXT("readpixels"); }
 	}
 	if (!bGotPixels)
 	{
@@ -518,12 +659,21 @@ TArray<FString> UUEMCPRuntimeLibrary::GetExpressionInputPins(UMaterialExpression
 	{
 		return Out;
 	}
+#if ENGINE_MAJOR_VERSION == 5 && ENGINE_MINOR_VERSION >= 5
+	// 5.5+ deprecates GetInputsView(); iterate inputs directly.
+	for (FExpressionInputIterator It{ Expression }; It; ++It)
+	{
+		const FName Name = Expression->GetInputName(It.Index);
+		Out.Add(Name.IsNone() ? FString::Printf(TEXT("Input%d"), It.Index) : Name.ToString());
+	}
+#else
 	auto Inputs = Expression->GetInputsView();
 	for (int32 i = 0; i < Inputs.Num(); ++i)
 	{
 		const FName Name = Expression->GetInputName(i);
 		Out.Add(Name.IsNone() ? FString::Printf(TEXT("Input%d"), i) : Name.ToString());
 	}
+#endif
 	return Out;
 }
 

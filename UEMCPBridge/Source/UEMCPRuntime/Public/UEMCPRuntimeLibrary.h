@@ -53,6 +53,23 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "UEMCP|UMG")
 	static TArray<FString> ListWidgets(const FString& BlueprintPath);
 
+	/** Resolve a widget class name (short "TextBlock" or full "/Script/UMG.TextBlock")
+	 *  to a full class path; empty string when not a UWidget subclass. */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|UMG")
+	static FString ResolveWidgetClass(const FString& ClassName);
+
+	/** Widget-tree readiness: "ok" / "not_compiled" / "not_found". */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|UMG")
+	static FString GetWidgetTreeState(const FString& BlueprintPath);
+
+	/** True when a widget with WidgetName exists in the tree. */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|UMG")
+	static bool HasWidget(const FString& BlueprintPath, const FString& WidgetName);
+
+	/** Generated class path of a WidgetBlueprint (empty when not compiled). */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|UMG")
+	static FString GetGeneratedClassPath(const FString& BlueprintPath);
+
 	/** Construct a widget of ClassName (e.g. "/Script/UMG.TextBlock") named WidgetName under ParentName (empty => root). */
 	UFUNCTION(BlueprintCallable, Category = "UEMCP|UMG")
 	static bool AddWidget(const FString& BlueprintPath, const FString& ClassName, const FString& WidgetName, const FString& ParentName);
@@ -72,12 +89,15 @@ public:
 	// ---- PIE viewport capture (reads the real game backbuffer) ----
 
 	/**
-	 * Capture the running PIE/game viewport backbuffer to a PNG file.
-	 * Returns false when no game viewport exists. OutWidth/OutHeight receive
-	 * the actual captured pixel size (the native backbuffer size).
+	 * Capture the running PIE/game viewport as a PNG file.
+	 * Prefers a crop of the hosting Slate window's composite frame (scene +
+	 * UMG exactly as displayed); falls back to the viewport widget, then the
+	 * raw backbuffer. OutWidth/OutHeight receive the captured pixel size;
+	 * OutMethod receives "slate_window_crop" / "slate_widget" / "readpixels".
+	 * Returns false when no game viewport exists.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "UEMCP|Capture")
-	static bool CapturePIEViewport(const FString& FilePath, int32& OutWidth, int32& OutHeight);
+	static bool CapturePIEViewport(const FString& FilePath, int32& OutWidth, int32& OutHeight, FString& OutMethod);
 
 	// ---- PIE-aware runtime queries (read live PlayWorld state) ----
 

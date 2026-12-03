@@ -567,21 +567,40 @@ def _capture_pie_native(target_path, width, height, image_format, return_mode,
         result = lib.capture_pie_viewport(target_path)
     except Exception:
         return None
-    # UFUNCTION(bool, int32& OutW, int32& OutH) -> (ok, outW, outH)
+    # UFUNCTION(bool, int32& OutW, int32& OutH, FString& OutMethod).  UE may
+    # order the out-params differently across versions, so parse by type rather
+    # than by position: first element is the bool return, the ints are W/H and
+    # the string is the capture method.
     ok = False
+    method = "unknown"
     actual_w, actual_h = width, height
     if isinstance(result, tuple):
         ok = bool(result[0])
-        if len(result) >= 3:
-            actual_w = int(result[1]) or width
-            actual_h = int(result[2]) or height
+        ints = [v for v in result[1:] if isinstance(v, int)]
+        strs = [v for v in result[1:] if isinstance(v, str)]
+        if len(ints) >= 1:
+            actual_w = ints[0] or width
+        if len(ints) >= 2:
+            actual_h = ints[1] or height
+        if strs:
+            method = strs[0]
     else:
         ok = bool(result)
     if not ok or not os.path.isfile(target_path) or os.path.getsize(target_path) == 0:
         return None
 
+    # Only the composite paths (game-layer widget, or window crop) are
+    # guaranteed to include the UMG / game layer; the widget-only and
+    # backbuffer paths may omit it.  Report honestly so callers never assume a
+    # complete frame.
+    contains_umg = method in ("slate_gamelayer", "slate_window_crop")
     warnings = list(capture_warnings)
-    warnings.append("PIE_NATIVE_BACKBUFFER: captured via UEMCPRuntime game-viewport ReadPixels")
+    warnings.append("PIE_CAPTURE_METHOD: %s" % method)
+    if not contains_umg:
+        warnings.append(
+            "UMG_NOT_GUARANTEED: capture path '%s' may omit the UMG/game layer; "
+            "only slate_window_crop includes it." % method
+        )
     if image_format != "png":
         warnings.append("FORMAT_MISMATCH: native PIE capture always writes PNG")
     try:
@@ -611,6 +630,8 @@ def _capture_pie_native(target_path, width, height, image_format, return_mode,
         .isoformat()
         .replace("+00:00", "Z"),
         "returnMode": return_mode,
+        "containsUMG": contains_umg,
+        "captureMethod": method,
         "activation": _activation_payload(activate_window, activation_info),
     }
     return HandlerResult(data, warnings)

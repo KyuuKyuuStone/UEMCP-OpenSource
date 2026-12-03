@@ -3,7 +3,7 @@
 | 项 | 值 |
 | --- | --- |
 | 核查日期 | 2026-10-28 |
-| 插件版本 | UEMCPBridge 0.1.0（纯 Python，Modules=[]） |
+| 插件版本 | UEMCPBridge 0.2.0（Python 核心 + 可选 C++ `UEMCPRuntime`；本核查基线为 0.1.0 纯 Python，Modules=[]） |
 | 对照引擎 | UE 5.4.4 与 UE 5.7.4（均本机安装，引擎自带 Python 均为 3.11.8） |
 | 核查范围 | `UEMCPBridge/Content/Python/` 下全部 `unreal.*` 调用点（83 处，46 个不同符号） |
 | 核查方式 | 引擎头文件逐行对照 + 引擎二进制符号扫描 + PythonScriptPlugin C++ 源码对照 + 官方文档；**未启动编辑器** |
@@ -31,7 +31,7 @@
 | E2 | 二进制 FName 符号扫描 | 在 `Engine\Binaries\Win64\UnrealEditor-*.dll` 中检索 UCLASS/UFUNCTION 名（79 个符号 × 16 个模块 × 两个版本）：**除 `EditorAssetLibrary`（仅 5.7 出现、属弃用类、本项目未使用）外，其余符号两版均存在；没有任何符号只在 5.4 存在** |
 | E3 | PythonScriptPlugin 源码对照 | `PyEditor.cpp` 5.4/5.7 **均为 234 行且逐行相同**（`ScopedEditorTransaction` 的实现与 `cancel()` 语义不变）；`PyCore.cpp` 的 `GetDefaultObject` 实现逐字相同；`PySlate.cpp` 有 1 处 tick 守卫变更（见 §5-V1）；模块级 Python 全局函数（`register_slate_post_tick_callback`、`get_editor_subsystem`、`get_default_object`、`load_class`、`load_object`、`find_object`、`log_warning` 等）两版方法表中均存在 |
 | E4 | 官方文档 | dev.epicgames.com 5.7 文档仍列出 `TakeHighResScreenshot` 等函数 |
-| E5 | 无编辑器自检 | `UEMCPBridge/Tests` 下 11 个脚本，全部 exit 0（§7） |
+| E5 | 无编辑器自检 | `UEMCPBridge/Tests` 下 23 个脚本（0.2.0；核查基线 0.1.0 为 11 个），全部 exit 0（§7） |
 | E6 | 真机探针 | `Tests/probe_ue57.py`（需引擎，尚未运行，见 §5） |
 
 复现 E1 的关键路径：
@@ -274,7 +274,7 @@ MCP 侧 `dependencyFlags` 共 4 个键（白名单 `assets.py:243`），与引�
 
 ## 8. 自检与验收
 
-`UEMCPBridge/Tests` 下 11 个无编辑器脚本，使用引擎自带 Python 3.11.8 实跑，全部 exit 0：
+`UEMCPBridge/Tests` 下 23 个无编辑器脚本（0.2.0；核查基线 0.1.0 为 11 个），使用引擎自带 Python 3.11.8 实跑，全部 exit 0：
 
 | # | 脚本 | 覆盖 | 退出码 |
 | --- | --- | --- | --- |

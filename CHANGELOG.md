@@ -30,6 +30,16 @@ Driven by the Fighter2D field report (`06-Fighter2D实战问题与插件优化.m
 - `create_asset` returning `None` for already-existing assets (now load-or-create via `uemcp`).
 - Material `connect_material_expressions` failing silently on a wrong pin name.
 
+### Fixed (UE 5.7 field feedback, D3RCFPS)
+
+- **PIE capture composites the game layer**: `CapturePIEViewport` now screenshots the `SGameLayerManager` widget (common parent of scene slot + UMG player canvas), falling back to a hosting-window crop, the viewport widget, then `ReadPixels`. Returns `captureMethod` + `containsUMG` so callers never assume a complete frame. Verified on 5.7: capture matches the OS-visible frame; a "missing HUD" that also absent from OS screenshots is a game-side `AddToViewport` issue, not a capture defect (documented in AI-USAGE-GUIDE).
+- **UMG tree editing**: `className` accepts short names (`TextBlock`) via `ResolveWidgetClass`; failures classified (`INVALID_ARGUMENT` bad class / missing parent, `ALREADY_EXISTS` duplicate) instead of one opaque `EXECUTION_ERROR`; `create` auto-compiles and tree actions auto-compile uncompiled assets (no more silent empty tree); `describe.generatedClass` falls back to the C++ module with a warning instead of null.
+- **UE 5.7 deprecation cleanup**: `FInputKeyParams`→`FInputKeyEventArgs` (5.6+), `GetInputsView`→`FExpressionInputIterator` (5.5+), version-guarded so 5.4 still compiles; 5.7 build now warning-free.
+- **Docs synced to 0.2.0**: plugin README (C++ module, 20 tools, version), COMPAT-UE57, root README, README-DEV, HANDOFF; AI-USAGE-GUIDE is the authoritative onboarding doc.
+- **Stale discovery**: startup `cleanup_stale` removes dead-pid `bridge.json`; guide tells direct-RPC consumers to pid/port-check.
+- **Dynamic capability text**: `blueprint.query` node-edit rejection reports the actual engine version and distinguishes engine-API limitation from missing C++ module.
+- **429 backoff**: MCP server retries `RATE_LIMITED` with bounded exponential backoff honouring `retryAfterMs` (safe: rejection precedes enqueue).
+
 ## [0.1.7] - 2026-12-01
 
 ### Added

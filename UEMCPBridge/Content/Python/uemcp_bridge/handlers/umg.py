@@ -98,6 +98,23 @@ def _describe(params):
             generated = str(generated_class.get_path_name())
     except Exception:
         generated = None
+    warnings = []
+    if generated is None:
+        # Engine Python cannot read generated_class on some builds; the C++
+        # module can.  Fall back to it instead of silently returning null.
+        lib = runtime_lib()
+        if lib is not None and hasattr(lib, "get_generated_class_path"):
+            try:
+                cpp_path = str(lib.get_generated_class_path(asset_path) or "")
+                if cpp_path:
+                    generated = cpp_path
+            except Exception:
+                pass
+        if generated is None:
+            warnings.append(
+                "GENERATED_CLASS_UNAVAILABLE: asset is not compiled or the class "
+                "cannot be read; run action=compile first."
+            )
     return HandlerResult(
         {
             "action": "describe",
@@ -106,8 +123,26 @@ def _describe(params):
             "className": str(asset.get_class().get_name()),
             "packageName": str(asset.get_package().get_name()),
             "generatedClass": generated,
-        }
+        },
+        warnings,
     )
+
+
+def _ensure_compiled(asset_path):
+    """Compile the WBP if its widget tree is not yet generated (new assets).
+
+    Returns the tree state after the attempt.  Tree editing / listing on an
+    uncompiled blueprint would otherwise silently return an empty tree.
+    """
+    lib = runtime_lib()
+    if lib is None or not hasattr(lib, "get_widget_tree_state"):
+        return "ok"
+    state = str(lib.get_widget_tree_state(asset_path))
+    if state == "not_compiled":
+        asset = _load(asset_path)
+        get_unreal().BlueprintEditorLibrary.compile_blueprint(asset)
+        state = str(lib.get_widget_tree_state(asset_path))
+    return state
 
 
 def _create(params):
@@ -139,13 +174,23 @@ def _create(params):
             "WidgetBlueprint already exists: %s/%s" % (package_path, name),
             {"assetPath": "%s/%s" % (package_path, name)},
         )
+    # New WidgetBlueprints have no GeneratedClass/widget tree until compiled;
+    # compile immediately so list_widgets / add_widget work right after create.
+    compiled = False
+    try:
+        unreal.BlueprintEditorLibrary.compile_blueprint(asset)
+        compiled = True
+    except Exception:
+        compiled = False
     return HandlerResult(
         {
             "action": "create",
             "path": str(asset.get_path_name()),
             "name": name,
             "packageName": package_path,
-        }
+            "compiled": compiled,
+        },
+        [] if compiled else ["CREATE_NOT_COMPILED: compile failed; run action=compile"],
     )
 
 
@@ -195,6 +240,15 @@ def _list_widgets(params):
     asset_path = get_str(params, "assetPath", required=True, max_length=512)
     _load(asset_path)
     lib = _require_tree_lib()
+    state = _ensure_compiled(asset_path)
+    if state == "not_found":
+        raise RpcError("NOT_FOUND", "WidgetBlueprint not found: %s" % asset_path, {"assetPath": asset_path})
+    if state != "ok":
+        raise RpcError(
+            "COMPILE_FAILED",
+            "WidgetBlueprint has no compiled widget tree: %s" % asset_path,
+            {"assetPath": asset_path, "state": state},
+        )
     entries = lib.list_widgets(asset_path)
     widgets = []
     for entry in entries:
@@ -219,15 +273,48 @@ def _add_widget(params):
         )
     _load(asset_path)
     lib = _require_tree_lib()
-    ok = lib.add_widget(asset_path, class_name, widget_name, parent_name)
+    state = _ensure_compiled(asset_path)
+    if state != "ok":
+        raise RpcError(
+            "COMPILE_FAILED",
+            "WidgetBlueprint has no compiled widget tree: %s" % asset_path,
+            {"assetPath": asset_path, "state": state},
+        )
+    # Classify failures instead of one opaque EXECUTION_ERROR.
+    resolved = class_name
+    if hasattr(lib, "resolve_widget_class"):
+        resolved = str(lib.resolve_widget_class(class_name) or "")
+        if not resolved:
+            raise RpcError(
+                "INVALID_ARGUMENT",
+                "className is not a UWidget subclass: %s" % class_name,
+                {
+                    "issues": [{"path": "className", "code": "invalid_class", "message": class_name}],
+                    "hint": "Use a short UMG name (TextBlock/CanvasPanel) or a full "
+                            "path (/Script/UMG.TextBlock).",
+                },
+            )
+    if hasattr(lib, "has_widget") and lib.has_widget(asset_path, widget_name):
+        raise RpcError(
+            "ALREADY_EXISTS",
+            "Widget name already exists in tree: %s" % widget_name,
+            {"assetPath": asset_path, "widgetName": widget_name},
+        )
+    if parent_name and hasattr(lib, "has_widget") and not lib.has_widget(asset_path, parent_name):
+        raise RpcError(
+            "INVALID_ARGUMENT",
+            "parentName not found in tree: %s" % parent_name,
+            {"issues": [{"path": "parentName", "code": "not_found", "message": parent_name}]},
+        )
+    ok = lib.add_widget(asset_path, resolved, widget_name, parent_name)
     if not ok:
         raise RpcError(
             "EXECUTION_ERROR",
-            "add_widget failed (bad class, duplicate name, or missing parent)",
-            {"assetPath": asset_path, "className": class_name, "widgetName": widget_name, "parentName": parent_name},
+            "add_widget failed: parent is not a PanelWidget or tree rejected the child",
+            {"assetPath": asset_path, "className": resolved, "widgetName": widget_name, "parentName": parent_name},
         )
     return HandlerResult(
-        {"action": "add_widget", "path": asset_path, "widgetName": widget_name, "className": class_name, "parentName": parent_name}
+        {"action": "add_widget", "path": asset_path, "widgetName": widget_name, "className": resolved, "parentName": parent_name}
     )
 
 
@@ -236,6 +323,7 @@ def _remove_widget(params):
     widget_name = get_str(params, "widgetName", required=True, max_length=64)
     _load(asset_path)
     lib = _require_tree_lib()
+    _ensure_compiled(asset_path)
     ok = lib.remove_widget(asset_path, widget_name)
     if not ok:
         raise RpcError(
@@ -252,6 +340,7 @@ def _set_text(params):
     text = get_str(params, "text", required=True, max_length=4096)
     _load(asset_path)
     lib = _require_tree_lib()
+    _ensure_compiled(asset_path)
     ok = lib.set_widget_text(asset_path, widget_name, text)
     if not ok:
         raise RpcError(

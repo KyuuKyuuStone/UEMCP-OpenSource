@@ -1,6 +1,6 @@
 # UEMCP Bridge（UE 5 编辑器侧，v0.2.0）
 
-面向 Unreal Engine 5 编辑器的本地 HTTP JSON-RPC 桥接插件，是 UEMCP 双进程架构中的编辑器执行层。纯 Python，无 C++ 模块，不需要编译。
+面向 Unreal Engine 5 编辑器的本地 HTTP JSON-RPC 桥接插件，是 UEMCP 双进程架构中的编辑器执行层。Python 核心 + **可选 C++ 模块 `UEMCPRuntime`**：PIE 控制/输入注入/运行时查询/UMG 树编辑/材质图/PIE 截图依赖该模块（随插件 Source 分发，首次加载由目标引擎编译）；其余能力纯 Python、无需编译。
 
 当前适配：**UE 5.4.4 与 UE 5.7.4**（引擎自带 Python 均为 3.11.8）。5.7 的逐调用点核查结论见 [`COMPAT-UE57.md`](COMPAT-UE57.md)，插件不写死引擎版本。
 
@@ -12,7 +12,7 @@
 
 ```
 UEMCPBridge/
-├─ UEMCPBridge.uplugin              # Type=Editor, Modules=[], 不写死 EngineVersion
+├─ UEMCPBridge.uplugin              # Type=Editor, Modules=[UEMCPRuntime], 不写死 EngineVersion
 ├─ COMPAT-UE57.md                   # 5.7 兼容性核查表（逐 unreal.* 调用点）
 ├─ Content/Python/
 │  ├─ init_unreal.py                # 编辑器启动后自动拉起 Bridge（失败只写日志）
@@ -175,7 +175,7 @@ curl -s http://127.0.0.1:18778/health
 怎么确认你的环境兼容：
 
 1. 启动编辑器后看 `GET /health`：`ueVersion` 应为 `5.4.x` 或 `5.7.x`，`capabilities` 含 `screenshot` / `blueprintCompile` / `pieControl`，并出现 `rateLimit`；
-2. 同一响应里核对可追溯字段：`pluginVersion`（应等于 `.uplugin` 的 `VersionName`，本版为 `0.1.7`）、`buildHash`（插件 Python 全量 sha256）、`buildTime`、`sourcePath`（**实际加载的插件目录**，用于排除「备份目录顶替」）、`instanceId`；
+2. 同一响应里核对可追溯字段：`pluginVersion`（应等于 `.uplugin` 的 `VersionName`，本版为 `0.2.0`）、`buildHash`（插件 Python 全量 sha256）、`buildTime`、`sourcePath`（**实际加载的插件目录**，用于排除「备份目录顶替」）、`instanceId`；
 3. 跑 §10.2 的 23 个无编辑器自检，全部 exit 0；
 4. 需要引擎的用例按 §10.1 跑 `smoke_bridge.py`（看到 `SMOKE_RESULT PASS`）与 `probe_ue57.py`（看到 `RESULT PASS`，报告写入 `<YourProject>/Saved/UEMCP/probe_ue57.json`）。
 

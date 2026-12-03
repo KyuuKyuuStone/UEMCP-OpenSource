@@ -24,6 +24,7 @@
 3. 启动编辑器。首次加载会**编译 C++ 模块 UEMCPRuntime**（需要本机有对应引擎的 C++ 编译环境；纯 BP 工程也会编译插件模块）。
 4. bridge 随编辑器自动启动，写发现文件：`~/.uemcp/bridge.json`（含 `pid / port / url / token / pluginVersion`）。
    - **每次编辑器重启 pid/port/token 都会轮换**：每个会话开始先重读 `bridge.json`，不要缓存旧 token。
+   - **直连 RPC 前先验活**：确认 `pid` 进程存在且 `port` 在监听（编辑器被强杀/崩溃会留下陈旧文件；MCP server 会自动 pid/health 校验跳过，直连脚本需自行检查）。
 5. 门禁配置：`<工程>/Saved/UEMCP/bridge-settings.json`，例如
    `{"allowWrite": true, "allowExec": true, "allowConsole": true}`。
    - **改动需重启编辑器生效**（启动时加载）。
@@ -79,14 +80,18 @@ def call(method, params=None):
 
 ```
 pie.control {action:start}                     # 真启动 PIE
-viewport.capture {target:"pie"}                # 真实画面(场景+UMG)，stats.isBlack 应为 false
+viewport.capture {target:"pie"}                # 真实画面；看 containsUMG / captureMethod
 runtime.query {action:"actors"}                # live actor 坐标/类
 runtime.query {action:"widgets"}               # live UMG
 input.inject {action:"key", key:"W", pressed:true}   # 注入输入
 viewport.capture {target:"pie"}                # 再看一帧确认输入生效
 pie.control {action:stop}
 ```
-渲染类 bug（整张精灵表、黑背景、角色叠原点）现在**编辑器内即可定位**，不必反复打包。
+- 截图返回体带 `captureMethod`（`slate_gamelayer` / `slate_window_crop` / `slate_widget` / `readpixels`）与 `containsUMG`。
+  `slate_gamelayer`/`slate_window_crop` 为合成路径，**会包含已显示的 UMG/HUD**；`containsUMG` 表示"该路径合成游戏层"，不代表画面里一定有 UI 像素。
+- **重要诊断**：截图与玩家所见一致。若 `runtime.query widgets` 显示某 widget visibility=Visible，但截图**和 OS 截屏都**看不到它，
+  说明该 widget 从未真正 `AddToViewport`（游戏侧问题），**不是插件截图缺陷**。先用 OS 截屏对照再归因。
+- 渲染类 bug（整张精灵表、黑背景、角色叠原点）现在**编辑器内即可定位**，不必反复打包。
 
 ## 5. python.exec 助手与护栏（重要）
 
@@ -100,6 +105,12 @@ pie.control {action:stop}
 - **材质引脚名按类不同**：TextureSample 的 UV 输入可能叫 `UVs` 或 `Coordinates`；**先 `material.graph pins` 读真实引脚名再 connect**，错名会报错（不再静默 False）。
 - **PIE 期间编辑器 world/资产加载返回 None**：`actor.query`/`material.graph`/`load_asset` 请在**非 PIE** 上下文用；PIE 内读状态用 `ue_runtime_query`。
 - 打包成品无编辑器 Python：运行时逻辑写 C++/BP。
+- **UMG 树编辑**：`className` 现在支持短名（`TextBlock`/`CanvasPanel`）或全路径（`/Script/UMG.TextBlock`）；
+  错类名→`INVALID_ARGUMENT`、重名→`ALREADY_EXISTS`、父节点缺失→`INVALID_ARGUMENT`（不再合并成一句 EXECUTION_ERROR）。
+  `create` 后自动编译；`list_widgets`/`add_widget` 对未编译资产会自动补编译（不再静默返回空树）。
+  `describe.generatedClass` 取不到时给 warning 而非 null。
+- **限流**：bridge 默认 30 req/s；MCP server 对 429 `RATE_LIMITED` 已内建指数退避重试（ honoring retryAfterMs ）。
+  直连 RPC 的调用方需自行按 `retryable:true` + `retryAfterMs` 退避重试。
 
 ## 6. 常见错误码速查
 

@@ -80,7 +80,24 @@ export class BridgeClient {
     opts: CallOptions = {},
   ): Promise<BridgeCallResult<T>> {
     const t = Math.min(Math.max(1000, timeoutMs), MAX_TIMEOUT_MS);
-    const first = await this.attempt<T>(method, params, t);
+    let first = await this.attempt<T>(method, params, t);
+    // 429 RATE_LIMITED: the bridge rejects before enqueueing (no side effect),
+    // so bounded exponential backoff is safe for read AND write methods.
+    // Honour retryAfterMs when present (project feedback 2026-12, P3).
+    for (
+      let attempt = 0;
+      attempt < 4 &&
+      !first.ok &&
+      first.error?.code === "RATE_LIMITED" &&
+      first.error.retryable;
+      attempt++
+    ) {
+      const retryAfter = Number(first.error.details?.retryAfterMs ?? 0) || 0;
+      const backoff = Math.min(Math.max(retryAfter, 100 * Math.pow(2, attempt)), 2000);
+      this.log.debug("bridge_retry_ratelimit", { method, attempt: attempt + 1, backoffMs: backoff });
+      await new Promise((r) => setTimeout(r, backoff));
+      first = await this.attempt<T>(method, params, t);
+    }
     if (
       !first.ok &&
       opts.retriable === true &&

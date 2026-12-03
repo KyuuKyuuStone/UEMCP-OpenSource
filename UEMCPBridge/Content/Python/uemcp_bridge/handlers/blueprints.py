@@ -459,13 +459,19 @@ def _save_asset(path):
 def handle(server, params):
     action = params.get("action")
     if action in EDIT_ACTIONS:
+        ue_version = getattr(server, "ue_version", "") or "this engine"
         raise RpcError(
             "CAPABILITY_UNAVAILABLE",
-            "Blueprint node editing is not available in UE 5.4 Python",
+            "Blueprint node editing is not exposed by UE %s editor Python "
+            "(engine API limitation, not an installation problem)" % ue_version,
             {
                 "capability": "blueprintNodeEdit",
                 "action": action,
-                "suggestion": "需要 C++ 辅助模块（P2）",
+                "ueVersion": ue_version,
+                "suggestion": "Node create/connect/delete is a roadmap gap; the "
+                              "UEMCPRuntime C++ module (0.2.0) does not implement it "
+                              "either. Use C++ / BlueprintEditorLibrary or python.exec "
+                              "for node-level work.",
             },
         )
 
