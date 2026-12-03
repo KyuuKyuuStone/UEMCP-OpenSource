@@ -15,6 +15,8 @@
             COMPAT-UE57.md        (5.7 compatibility table, shipped with the package)
             LICENSE               (full MIT text copied from the repository root - NOT a pointer)
             Content/...           (copied recursively; __pycache__ / *.py[cod] pruned)
+            Source/...            (UEMCPRuntime C++ editor module; compiled by the target engine)
+            Resources/...         (plugin icon)
             Tests/                (self-check scripts + SMOKE-REAL-ENGINE.md; *.ps1 executors,
                                    smoke-runs/ run artifacts, __pycache__, *.py[cod] are
                                    excluded - maintainer-only material stays out)
@@ -122,7 +124,11 @@ function Verify-Package([string]$ZipPath, $VersionInfo, [string]$LicenseHash) {
                             'UEMCPBridge/COMPAT-UE57.md',
                             'UEMCPBridge/LICENSE',
                             'UEMCPBridge/Content/Python/uemcp_bridge/server.py',
-                            'UEMCPBridge/Content/Python/init_unreal.py')) {
+                            'UEMCPBridge/Content/Python/init_unreal.py',
+                            'UEMCPBridge/Source/UEMCPRuntime/UEMCPRuntime.Build.cs',
+                            'UEMCPBridge/Source/UEMCPRuntime/Private/UEMCPRuntimeLibrary.cpp',
+                            'UEMCPBridge/Source/UEMCPRuntime/Public/UEMCPRuntimeLibrary.h',
+                            'UEMCPBridge/Resources/Icon128.png')) {
             if ($names -notcontains $must) { throw "verification failed: required entry missing: $must" }
         }
         if (@($names | Where-Object { $_ -like 'UEMCPBridge/Tests/*' }).Count -lt 1) {
@@ -163,7 +169,12 @@ function Verify-Package([string]$ZipPath, $VersionInfo, [string]$LicenseHash) {
             throw "verification failed: EngineVersion='$($up.EngineVersion)' does not match $v"
         }
         if ("$($up.Type)" -ne 'Editor') { throw "verification failed: Type='$($up.Type)' is not Editor" }
-        if (@($up.Modules).Count -ne 0) { throw 'verification failed: Modules is not empty' }
+        # 0.2.0 ships the optional C++ editor module; it must be declared exactly
+        # once as an Editor module and its sources must be in the package.
+        $mods = @($up.Modules)
+        if ($mods.Count -ne 1) { throw "verification failed: expected exactly 1 module (UEMCPRuntime), got $($mods.Count)" }
+        if ("$($mods[0].Name)" -ne 'UEMCPRuntime') { throw "verification failed: module name '$($mods[0].Name)' is not UEMCPRuntime" }
+        if ("$($mods[0].Type)" -ne 'Editor') { throw "verification failed: UEMCPRuntime Type='$($mods[0].Type)' is not Editor" }
         $depNames = @($up.Plugins | ForEach-Object { $_.Name })
         foreach ($dep in @('PythonScriptPlugin', 'EditorScriptingUtilities')) {
             if ($depNames -notcontains $dep) { throw "verification failed: dependency missing: $dep" }
@@ -211,7 +222,7 @@ try {
     Write-Host ("pack-bridge: versions = " + (($versions | ForEach-Object { "$($_.Input) (EngineVersion=$($_.Full))" }) -join ', '))
 
     # ---------------------------------------------------------------- fail fast on missing sources
-    foreach ($required in @($pluginDir, $upluginSrc, $pluginReadme, $compatDoc, $contentDir, $testsDir, $repoLicense)) {
+    foreach ($required in @($pluginDir, $upluginSrc, $pluginReadme, $compatDoc, $contentDir, $testsDir, $repoLicense, (Join-Path $pluginDir 'Source'), (Join-Path $pluginDir 'Resources'))) {
         if (-not (Test-Path $required)) { throw "Required source not found: $required" }
     }
     if (-not (Test-Path (Join-Path $contentDir 'Python'))) { throw "Required source not found: $(Join-Path $contentDir 'Python')" }
@@ -232,9 +243,12 @@ try {
     New-Item -ItemType Directory -Path $commonPlugin -Force | Out-Null
 
     Copy-Item $pluginReadme (Join-Path $commonPlugin 'README.md')
+    Copy-Item (Join-Path $pluginDir 'AI-USAGE-GUIDE.md') (Join-Path $commonPlugin 'AI-USAGE-GUIDE.md')
     Copy-Item $compatDoc    (Join-Path $commonPlugin 'COMPAT-UE57.md')
     Copy-Item $repoLicense  (Join-Path $commonPlugin 'LICENSE')   # full MIT text, not a pointer
     Copy-Item $contentDir (Join-Path $commonPlugin 'Content') -Recurse
+    Copy-Item (Join-Path $pluginDir 'Source') (Join-Path $commonPlugin 'Source') -Recurse
+    Copy-Item (Join-Path $pluginDir 'Resources') (Join-Path $commonPlugin 'Resources') -Recurse
     Copy-Item $testsDir   (Join-Path $commonPlugin 'Tests')   -Recurse
 
     # prune junk everywhere in the snapshot
