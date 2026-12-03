@@ -581,6 +581,30 @@ def _apply_properties(actor, properties):
     return modified
 
 
+def _destroy_spawned(results):
+    """Destroy actors spawned by this batch (atomic rollback on UE 5.7).
+
+    ScopedEditorTransaction.cancel() does not undo spawns on 5.7, so rollback
+    must explicitly destroy them.  Returns the number that could NOT be removed.
+    """
+    leftover = 0
+    for item in results:
+        if not item.get("ok") or item.get("op") != "spawn":
+            continue
+        for ref in item.get("created") or []:
+            path = ref.get("objectPath") or ref.get("actorPath")
+            if not path:
+                leftover += 1
+                continue
+            try:
+                actor = resolve_actor({"kind": "objectPath", "value": path})
+                if not actor_subsystem().destroy_actor(actor):
+                    leftover += 1
+            except Exception:
+                leftover += 1
+    return leftover
+
+
 def _execute_operation(operation, index):
     unreal = get_unreal()
     path = "operations[%d]" % index
@@ -799,6 +823,17 @@ def handle_edit(server, params):
                         except Exception:
                             rolled_back = False
                             warnings.append("ROLLBACK_FAILED: ScopedEditorTransaction.cancel() failed")
+                        # UE 5.7: transaction.cancel() does NOT undo spawned
+                        # actors (field feedback round 2, P1).  Explicitly
+                        # destroy anything this batch spawned so "rolledBack"
+                        # is truthful.
+                        leftover = _destroy_spawned(results)
+                        if leftover:
+                            rolled_back = False
+                            warnings.append(
+                                "ROLLBACK_INCOMPLETE: %d spawned actor(s) could not "
+                                "be destroyed" % leftover
+                            )
                         raise
     except RpcError as exc:
         if not atomic:

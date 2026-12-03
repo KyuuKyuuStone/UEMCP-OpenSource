@@ -174,23 +174,23 @@ def _create(params):
             "WidgetBlueprint already exists: %s/%s" % (package_path, name),
             {"assetPath": "%s/%s" % (package_path, name)},
         )
-    # New WidgetBlueprints have no GeneratedClass/widget tree until compiled;
-    # compile immediately so list_widgets / add_widget work right after create.
-    compiled = False
-    try:
-        unreal.BlueprintEditorLibrary.compile_blueprint(asset)
-        compiled = True
-    except Exception:
-        compiled = False
+    # NOTE: do NOT auto-compile here.  Compiling a freshly created WBP inside a
+    # heavy scene (many actors / pending transactions) crashed the editor on
+    # UE 5.7 (field feedback round 2, P0).  Tree editing/listing now reads
+    # UWidgetBlueprint::WidgetTree directly and needs no compiled class; call
+    # action=compile explicitly (ideally before heavy scene work) when the
+    # widget must be instantiable at runtime.
     return HandlerResult(
         {
             "action": "create",
             "path": str(asset.get_path_name()),
             "name": name,
             "packageName": package_path,
-            "compiled": compiled,
+            "compiled": False,
         },
-        [] if compiled else ["CREATE_NOT_COMPILED: compile failed; run action=compile"],
+        ["CREATE_NOT_COMPILED: tree is editable without compiling; run "
+         "action=compile before runtime use (compile in a clean scene to avoid "
+         "the UE 5.7 heavy-scene compile crash)."],
     )
 
 
@@ -281,6 +281,15 @@ def _add_widget(params):
             {"assetPath": asset_path, "state": state},
         )
     # Classify failures instead of one opaque EXECUTION_ERROR.
+    if not parent_name:
+        existing = lib.list_widgets(asset_path) or []
+        if existing:
+            raise RpcError(
+                "INVALID_ARGUMENT",
+                "parentName is empty but the tree already has a root; naming no "
+                "parent would overwrite it. Specify parentName.",
+                {"issues": [{"path": "parentName", "code": "root_exists", "message": "root already present"}]},
+            )
     resolved = class_name
     if hasattr(lib, "resolve_widget_class"):
         resolved = str(lib.resolve_widget_class(class_name) or "")

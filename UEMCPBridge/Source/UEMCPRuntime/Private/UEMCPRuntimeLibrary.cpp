@@ -148,6 +148,13 @@ static UWidgetTree* GetWidgetTree(const FString& BlueprintPath)
 	{
 		return nullptr;
 	}
+	// Prefer the editor-authoring tree: it exists on saved assets even before
+	// (re)compile, whereas GeneratedClass->GetWidgetTreeArchetype() is empty on
+	// a freshly loaded / uncompiled blueprint (read/write inconsistency bug).
+	if (WB->WidgetTree)
+	{
+		return WB->WidgetTree;
+	}
 	UWidgetBlueprintGeneratedClass* WBPClass =
 		Cast<UWidgetBlueprintGeneratedClass>(WB->GeneratedClass);
 	if (!WBPClass)
@@ -211,6 +218,13 @@ FString UUEMCPRuntimeLibrary::GetWidgetTreeState(const FString& BlueprintPath)
 	{
 		return TEXT("not_found");
 	}
+	// The editor-authoring tree is sufficient for tree editing/listing; a
+	// compiled generated class is only needed to instantiate the widget at
+	// runtime, not to read/modify the asset tree.
+	if (WB->WidgetTree)
+	{
+		return TEXT("ok");
+	}
 	UWidgetBlueprintGeneratedClass* WBPClass =
 		Cast<UWidgetBlueprintGeneratedClass>(WB->GeneratedClass);
 	if (!WBPClass || !WBPClass->GetWidgetTreeArchetype())
@@ -263,6 +277,11 @@ bool UUEMCPRuntimeLibrary::AddWidget(const FString& BlueprintPath, const FString
 	}
 	if (ParentName.IsEmpty())
 	{
+		// Never silently replace an existing root; callers must name a parent.
+		if (Tree->RootWidget)
+		{
+			return false;
+		}
 		Tree->RootWidget = NewWidget;
 	}
 	else

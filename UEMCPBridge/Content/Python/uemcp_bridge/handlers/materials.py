@@ -277,6 +277,7 @@ def _apply_parameters(material, parameters):
             )
 
     applied = []
+    warnings = []
     for item in parameters:
         name = item["name"]
         kind = item["type"]
@@ -291,15 +292,44 @@ def _apply_parameters(material, parameters):
         setter = getattr(unreal.MaterialEditingLibrary, _VALUE_SETTERS[kind])
         ok = setter(material, unreal.Name(name), value)
         if not ok:
-            raise RpcError(
-                "EXECUTION_ERROR",
-                "Failed to set material parameter %s" % name,
-                {"parameterName": name},
+            # UE 5.7 setters can return False even though the value was applied
+            # (field feedback round 2, P1).  Verify by read-back before failing.
+            actual = _read_value(material, kind, name)
+            if not _value_matches(kind, value, actual):
+                raise RpcError(
+                    "EXECUTION_ERROR",
+                    "Failed to set material parameter %s" % name,
+                    {"parameterName": name},
+                )
+            warnings.append(
+                "SET_RETURNED_FALSE_BUT_APPLIED: %s read-back matches; treated as "
+                "success (engine setter return value unreliable on this build)" % name
             )
         applied.append(name)
 
     unreal.MaterialEditingLibrary.update_material_instance(material)
-    return applied
+    return applied, warnings
+
+
+def _value_matches(kind, value, actual):
+    if actual is None:
+        return False
+    try:
+        if kind == "scalar":
+            return abs(float(value) - float(actual)) < 1e-4
+        if kind == "vector":
+            return all(
+                abs(float(getattr(value, ch)) - float(actual[ch])) < 1e-4
+                for ch in ("r", "g", "b", "a")
+            )
+        if kind == "staticSwitch":
+            return bool(value) == bool(actual)
+        if kind == "texture":
+            want = str(get_unreal().SystemLibrary.get_path_name(value))
+            return want == str(actual)
+    except Exception:
+        return False
+    return False
 
 
 def _split_asset_path(asset_path):
@@ -378,7 +408,7 @@ def handle(server, params):
             )
         raw_parameters = params.get("parameters")
         parameters = _validate_parameters(raw_parameters)
-        applied = _apply_parameters(material, parameters)
+        applied, set_warnings = _apply_parameters(material, parameters)
         saved = False
         if save:
             saved = bool(asset_path_save(instance_path or path))
@@ -393,7 +423,8 @@ def handle(server, params):
                     ), "value": None, "editable": True}
                     for name in applied
                 ],
-            }
+            },
+            set_warnings,
         )
 
     if action == "create_instance":

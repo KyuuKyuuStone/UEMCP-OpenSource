@@ -14,6 +14,7 @@ from . import (
     get_list,
     get_unreal,
     get_editor_world,
+    get_game_world,
     is_pie_running,
     level_subsystem,
     rot_dict,
@@ -117,6 +118,12 @@ def _asset_registry_loading():
 
 def _level_section():
     world = get_editor_world()
+    is_pie_world = False
+    if world is None:
+        # During PIE the editor world is None; report the live play world so
+        # the level section is useful instead of empty (feedback r2 P2).
+        world = get_game_world()
+        is_pie_world = world is not None
     dirty_names = _dirty_package_names()
     if world is None:
         return {
@@ -153,6 +160,7 @@ def _level_section():
         "name": name,
         "isDirty": is_dirty,
         "isPartitioned": is_partitioned,
+        "isPieWorld": is_pie_world,
         "dirtyPackageCount": len(dirty_names),
     }
 

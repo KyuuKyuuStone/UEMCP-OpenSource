@@ -107,8 +107,23 @@ pie.control {action:stop}
 - 打包成品无编辑器 Python：运行时逻辑写 C++/BP。
 - **UMG 树编辑**：`className` 现在支持短名（`TextBlock`/`CanvasPanel`）或全路径（`/Script/UMG.TextBlock`）；
   错类名→`INVALID_ARGUMENT`、重名→`ALREADY_EXISTS`、父节点缺失→`INVALID_ARGUMENT`（不再合并成一句 EXECUTION_ERROR）。
-  `create` 后自动编译；`list_widgets`/`add_widget` 对未编译资产会自动补编译（不再静默返回空树）。
+  **`create` 不再自动编译**（第二轮 P0：重场景下自动编译新 WBP 会崩溃编辑器）；返回 `compiled:false` + `CREATE_NOT_COMPILED` 警告。
+  树编辑/`list_widgets` 直接读 `UWidgetBlueprint::WidgetTree`（已落盘资产也能读到原有控件，不再静默空树）；
+  需要运行时实例化时**显式 `action:compile`，且尽量在搭场景之前/干净场景里编译**。
+  `add_widget` 传空 `parentName` 但树已有根 → `INVALID_ARGUMENT`（`root_exists`），不会覆盖原有 RootWidget；请显式指定 `parentName`。
   `describe.generatedClass` 取不到时给 warning 而非 null。
+- **材质 set 误报已修**（第二轮 P1）：UE 5.7 setter 可能返回 False 但值已写入；现在回读校验，
+  值已生效→成功 + `SET_RETURNED_FALSE_BUT_APPLIED` 警告（不再误报 `EXECUTION_ERROR`）；真失败才报错。
+- **atomic 真回滚**（第二轮 P1）：UE 5.7 `transaction.cancel()` 不撤销已 spawn 的 actor；
+  现在批量失败时显式销毁本批 spawn，`rolledBack` 如实反映（销毁不干净→`rolledBack:false` + `ROLLBACK_INCOMPLETE`）。
+- **Niagara 保存护栏**（第二轮 P0-2）：`python.exec` spawn NiagaraActor 后 `level.control save_current` 会崩溃编辑器（引擎侧）。
+  现在保存前检测关卡内 Niagara actor：未传 `confirm:true` → `CONFIRMATION_REQUIRED`（附 `niagaraActors`）；
+  传 `confirm:true` 才保存并回 `NIAGARA_SAVE_RISK` 警告。**安全做法：场景火焰/特效改由 C++ 运行时生成，不要经 bridge 生成 Niagara actor 再落盘。**
+- **PIE 截图尺寸/目标**（第二轮 P2）：native 截图按 Slate 视口实际尺寸输出，请求尺寸不符→`SIZE_MISMATCH` 警告（以返回体 `width/height` 为准）；
+  返回体带 `pieWorldPath` 标识被截的 PIE world（空关卡 PIE 可能抓到编辑器主视口，用它确认目标）。
+- **editor.status PIE 关卡**（第二轮 P2）：PIE 运行时 `level` 段回退到 play world，带 `isPieWorld:true` 与真实路径（不再恒空）。
+- **log.query 级别过滤**（第二轮 P3）：`pattern` 是整行正则，`Error|Warning` 会命中含这些词的普通 Log 行（如 `GetLastError=126`）；
+  按级别过滤请用 `levels:["Error","Warning"]`（结构化），含级别词的 pattern 会回 `PATTERN_MATCHES_LEVEL_WORDS` 提示。
 - **限流**：bridge 默认 30 req/s；MCP server 对 429 `RATE_LIMITED` 已内建指数退避重试（ honoring retryAfterMs ）。
   直连 RPC 的调用方需自行按 `retryable:true` + `retryAfterMs` 退避重试。
 
@@ -123,7 +138,8 @@ pie.control {action:stop}
 
 ## 7. 离线自检（不启动编辑器即可跑）
 
-`UEMCPBridge/Tests/` 下 `check_*.py` + `test_*.py` 共 23 个，任意 Python 3.11+ 逐个执行应全部 exit 0。
+`UEMCPBridge/Tests/` 下 `check_*.py` + `test_*.py` 共 24 个，任意 Python 3.11+ 逐个执行应全部 exit 0。
+其中 `test_020_round2.py` 锁定第二轮修复（材质回读、atomic 真回滚、PIE 截图尺寸/UMG/world、status PIE 关卡、Niagara 保存护栏、UMG 不自动编译+根护栏、log 级别提示）。
 真机冒烟见 `Tests/SMOKE-REAL-ENGINE.md`。
 
 ---

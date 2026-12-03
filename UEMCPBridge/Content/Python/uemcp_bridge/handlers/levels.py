@@ -3,6 +3,7 @@
 from ..errors import RpcError
 from . import (
     HandlerResult,
+    actor_subsystem,
     asset_exists,
     check_keys,
     ensure_not_pie,
@@ -101,6 +102,35 @@ def _level_asset_exists(path):
     return False
 
 
+def _niagara_actors_in_world():
+    """Names of Niagara actors currently in the editor world.
+
+    Field feedback round 2 P0-2: spawning a NiagaraActor via ``python.exec``
+    and then calling ``save_current_level`` crashes UE 5.7 (stack contains
+    UnrealEd / LevelEditor / PythonScriptPlugin).  The crash is engine-side and
+    the plugin cannot prevent it once the save runs, so the guardrail must fire
+    BEFORE the save.  We detect Niagara actors by class name and gate the save
+    behind ``confirm=true`` (see ``save_current``), pointing the caller at the
+    safe path: spawn Niagara at runtime from C++ instead of persisting it.
+    """
+    names = []
+    try:
+        actors = actor_subsystem().get_all_level_actors()
+    except Exception:
+        return names
+    for actor in actors or []:
+        try:
+            class_name = str(actor.get_class().get_name())
+        except Exception:
+            continue
+        if "Niagara" in class_name:
+            try:
+                names.append(str(actor.get_name()))
+            except Exception:
+                names.append(class_name)
+    return names
+
+
 def handle(server, params):
     check_keys(
         params,
@@ -177,6 +207,28 @@ def handle(server, params):
         return HandlerResult(_current_info(previous_path=previous))
 
     if action == "save_current":
+        warnings = []
+        niagara = _niagara_actors_in_world()
+        if niagara and not confirm:
+            raise RpcError(
+                "CONFIRMATION_REQUIRED",
+                "Level contains %d Niagara actor(s); saving can crash UE 5.7 "
+                "(field feedback round 2 P0-2). Spawn Niagara at runtime from "
+                "C++ instead of persisting it, or pass confirm=true to save "
+                "anyway." % len(niagara),
+                {
+                    "niagaraActors": niagara[:20],
+                    "niagaraCount": len(niagara),
+                    "gate": "level.save_current.niagaraSaveRisk",
+                },
+            )
+        if niagara:
+            warnings.append(
+                "NIAGARA_SAVE_RISK: %d Niagara actor(s) present; save proceeded "
+                "because confirm=true. If the editor crashes, spawn Niagara at "
+                "runtime from C++ instead of persisting it via the bridge."
+                % len(niagara)
+            )
         try:
             saved = bool(subsystem.save_current_level())
         except Exception as exc:
@@ -189,7 +241,7 @@ def handle(server, params):
                 "save_current_level returned false",
                 {"reason": "save_current_level returned false"},
             )
-        return HandlerResult(_current_info(saved=True))
+        return HandlerResult(_current_info(saved=True), warnings)
 
     if action == "save_all":
         if not confirm:
@@ -197,6 +249,15 @@ def handle(server, params):
                 "CONFIRMATION_REQUIRED",
                 "save_all overwrites every dirty package; confirm=true is required",
                 {"dirtyPackages": [item["path"] or item["name"] for item in _package_entries()]},
+            )
+        warnings = []
+        niagara = _niagara_actors_in_world()
+        if niagara:
+            warnings.append(
+                "NIAGARA_SAVE_RISK: %d Niagara actor(s) present; save_all can "
+                "crash UE 5.7 (field feedback round 2 P0-2). If the editor "
+                "crashes, spawn Niagara at runtime from C++ instead of "
+                "persisting it via the bridge." % len(niagara)
             )
         try:
             saved = bool(subsystem.save_all_dirty_levels())
@@ -210,7 +271,7 @@ def handle(server, params):
                 "save_all_dirty_levels returned false",
                 {"reason": "save_all_dirty_levels returned false"},
             )
-        return HandlerResult(_current_info(saved=True))
+        return HandlerResult(_current_info(saved=True), warnings)
 
     if action == "new":
         if not level_path:

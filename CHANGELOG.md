@@ -33,12 +33,27 @@ Driven by the Fighter2D field report (`06-Fighter2D实战问题与插件优化.m
 ### Fixed (UE 5.7 field feedback, D3RCFPS)
 
 - **PIE capture composites the game layer**: `CapturePIEViewport` now screenshots the `SGameLayerManager` widget (common parent of scene slot + UMG player canvas), falling back to a hosting-window crop, the viewport widget, then `ReadPixels`. Returns `captureMethod` + `containsUMG` so callers never assume a complete frame. Verified on 5.7: capture matches the OS-visible frame; a "missing HUD" that also absent from OS screenshots is a game-side `AddToViewport` issue, not a capture defect (documented in AI-USAGE-GUIDE).
-- **UMG tree editing**: `className` accepts short names (`TextBlock`) via `ResolveWidgetClass`; failures classified (`INVALID_ARGUMENT` bad class / missing parent, `ALREADY_EXISTS` duplicate) instead of one opaque `EXECUTION_ERROR`; `create` auto-compiles and tree actions auto-compile uncompiled assets (no more silent empty tree); `describe.generatedClass` falls back to the C++ module with a warning instead of null.
+- **UMG tree editing**: `className` accepts short names (`TextBlock`) via `ResolveWidgetClass`; failures classified (`INVALID_ARGUMENT` bad class / missing parent, `ALREADY_EXISTS` duplicate) instead of one opaque `EXECUTION_ERROR`; tree actions read the editor-authoring `UWidgetBlueprint::WidgetTree` (no silent empty tree on saved assets); `describe.generatedClass` falls back to the C++ module with a warning instead of null. (Round 1 auto-compiled on `create`; round 2 removed that — see below.)
 - **UE 5.7 deprecation cleanup**: `FInputKeyParams`→`FInputKeyEventArgs` (5.6+), `GetInputsView`→`FExpressionInputIterator` (5.5+), version-guarded so 5.4 still compiles; 5.7 build now warning-free.
 - **Docs synced to 0.2.0**: plugin README (C++ module, 20 tools, version), COMPAT-UE57, root README, README-DEV, HANDOFF; AI-USAGE-GUIDE is the authoritative onboarding doc.
 - **Stale discovery**: startup `cleanup_stale` removes dead-pid `bridge.json`; guide tells direct-RPC consumers to pid/port-check.
 - **Dynamic capability text**: `blueprint.query` node-edit rejection reports the actual engine version and distinguishes engine-API limitation from missing C++ module.
 - **429 backoff**: MCP server retries `RATE_LIMITED` with bounded exponential backoff honouring `retryAfterMs` (safe: rejection precedes enqueue).
+
+### Fixed (UE 5.7 field feedback round 2, D3RCFPS — `UEMCP-0.2.0-修复验证与游戏交付.md`)
+
+Round 1 fixes confirmed working by the field AI (game 《落日镇：最后防线》 delivered + PIE loop closed). Round 2 addresses the newly reported crashes and contract gaps:
+
+- **[P0] UMG `create` no longer auto-compiles**: compiling a freshly created WBP inside a heavy scene (many actors / pending transactions) crashed the editor on 5.7. `create` now returns `compiled:false` + a `CREATE_NOT_COMPILED` warning; tree editing/listing reads `UWidgetBlueprint::WidgetTree` directly (needs no compiled class). Call `action:compile` explicitly, ideally before heavy scene work.
+- **[P0] Niagara save guardrail**: `python.exec`-spawned NiagaraActor + `level.control save_current` crashed the editor (engine-side). `save_current` now detects Niagara actors in the world and gates the save behind `confirm:true` (`CONFIRMATION_REQUIRED` + `niagaraActors`); a confirmed save proceeds with a `NIAGARA_SAVE_RISK` warning. `save_all` carries the same warning. Safe path documented: spawn Niagara at runtime from C++ instead of persisting it.
+- **[P1] UMG saved-asset tree read/write consistency**: `GetWidgetTree()` now prefers the editor-authoring `WB->WidgetTree` over `GeneratedClass->GetWidgetTreeArchetype()` (empty on freshly loaded/uncompiled assets); `GetWidgetTreeState` reports `ok` when the editor tree exists. `AddWidget` with an empty parent refuses to overwrite an existing root (`root_exists`), mirrored by a Python-side pre-check.
+- **[P1] Material `set` false-error**: UE 5.7 setters can return `False` even when the value was applied. `_apply_parameters` now verifies by read-back (`_value_matches`): applied → success + `SET_RETURNED_FALSE_BUT_APPLIED` warning; genuine failure → `EXECUTION_ERROR`.
+- **[P1] `actor.edit atomic` truthful rollback**: `ScopedEditorTransaction.cancel()` does not undo spawns on 5.7, so rollback explicitly destroys this batch's spawned actors (`_destroy_spawned`); `rolledBack` reflects reality (`ROLLBACK_INCOMPLETE` + `rolledBack:false` when any survive).
+- **[P2] PIE capture size/target honesty**: native capture reports the actual Slate viewport size with a `SIZE_MISMATCH` warning when it differs from the request, and a `pieWorldPath` identifying the captured PIE world (empty-level PIE can otherwise grab the editor viewport).
+- **[P2] `editor.status` PIE level**: the `level` section falls back to the play world when the editor world is None during PIE, flagging `isPieWorld:true` with the real path instead of empty strings.
+- **[P3] `log.query` level-word hint**: a whole-line `pattern` containing level words (e.g. `Error|Warning`) now returns a `PATTERN_MATCHES_LEVEL_WORDS` warning pointing at the structured `levels` filter (which already classifies verbosity correctly).
+- **Docs**: root README feature tables completed to 20 tools (added `ue_material_graph` / `ue_runtime_query` / `ue_input` / `ue_project_check`), material-graph capability claim corrected (introspection + connect supported; node create/delete not), status/release version clarified (source/Desktop 0.2.0 vs last published Release v0.1.6), optional C++ module noted; plugin README script table + counts synced to 24; AI-USAGE-GUIDE round-2 pitfalls added.
+- New offline self-check `Tests/test_020_round2.py` (24 total).
 
 ## [0.1.7] - 2026-12-01
 

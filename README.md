@@ -22,7 +22,7 @@ UEMCP 是**客户端无关**的 Unreal Engine 5.4/5.7 编辑器 MCP（Model Cont
 - **本地优先**：默认只绑定 `127.0.0.1`，开箱即用，无需部署。
 - **UE 侧核心零编译**：Python 核心不需要 C++ 工具链；可选 C++ 模块 `UEMCPRuntime`（PIE/输入/运行时查询/UMG 树/材质图/PIE 截图）随 Source 分发、首次加载编译。
 
-> 适用引擎：UE **5.4 / 5.7**（实测 5.4.4 / 5.7.4）。状态：MVP（v0.1.2），API 可能随迭代调整。
+> 适用引擎：UE **5.4 / 5.7**（实测 5.4.4 / 5.7.4）。状态：源码与桌面交付包已迭代至 **0.2.0**（API 可能随迭代调整）；GitHub Release 下载链接仍指向最新已发布版本（见下方「下载」节）。
 
 ---
 
@@ -43,11 +43,15 @@ UEMCP 是**客户端无关**的 Unreal Engine 5.4/5.7 编辑器 MCP（Model Cont
 | `ue_policy_explain` | 列出每个工具在当前策略下是否可见及原因（`server.policy` / `--allow-console` / `--allow-exec`） | 是 |
 | `ue_reflect` | 反射任意对象/关卡 Actor 上**可调用的函数清单**（名字、参数个数），替代「grep 源码才知道有哪些命令」（0.1.7 起 Bridge `allowReflection` 默认关） | 是 |
 | `ue_call_function` | **按名调用任意 `BlueprintCallable` 函数**，JSON 传参；有返回值直接回，`void` 返回 `returnedVoid:true` 并可用 `captureLog:true` 拿调用窗口日志（`logLines`）；通用能力，不需要使用者改自己的框架（0.1.7 起另需 Bridge `allowReflection`） | standard 起（需 Bridge `allowWrite`） |
-| `ue_log_query` | 按正则/级别/时间窗检索编辑器日志，返回命中行与行号；只能读本工程 `Saved/Logs/`。级别规则：显式 `: Error:`/`: Warning:` 等段优先，`LogXxx:` 隐式行视为 `Log`，无法判定则 `level=null`（不计入 levels 过滤，带 `unclassified` 计数） | 是 |
+| `ue_log_query` | 按正则/级别/时间窗检索编辑器日志，返回命中行与行号；只能读本工程 `Saved/Logs/`。级别规则：显式 `: Error:`/`: Warning:` 等段优先，`LogXxx:` 隐式行视为 `Log`，无法判定则 `level=null`（不计入 levels 过滤，带 `unclassified` 计数）。`pattern` 是整行正则，按级别过滤请用 `levels`（含级别词的 pattern 会回提示） | 是 |
+| `ue_material_graph` | 材质节点图 introspection（`nodes`/`pins`）+ `connect` 连线（写动作，未知引脚报错而非静默 False）；引脚名随表达式类不同（TextureSample=`UVs`、TextureSampleParameter2D=`Coordinates`），先读 `pins`；introspection 需 C++ 模块且在 PIE 外运行 | 是（read-only 收窄为 `nodes`/`pins`） |
+| `ue_runtime_query` | 读取 PIE 运行时状态：`actors`/`actor_state`/`widgets`/`widget_tree`（需 UEMCPRuntime C++ 模块 + 运行中的 PIE；只读） | 是 |
+| `ue_input` | 向运行中的 PIE 注入按键/鼠标（`key`/`mouse_move`/`mouse_button`），驱动玩法与 UMG 按钮做自动化试玩（需 C++ 模块 + PIE + Bridge `allowWrite`） | standard 起 |
+| `ue_project_check` | 打包前只读就绪校验：默认地图/GameMode 配置、代码引用引擎资产的 cook 目录覆盖（BasicShapes/EngineFonts）、需烘焙光照的静态灯、编辑器 Python 不入包提醒；按 severity（error/warning/info）返回 findings | 是 |
 | `ue_console_command` | 执行控制台命令（白名单限制） | **默认隐藏** |
 | `ue_python_exec` | 在编辑器游戏线程执行 Python（无沙箱） | **默认隐藏** |
 
-**明确不支持**：PIE 内 Actor 操作、蓝图节点创建/连线/动画蓝图编辑（需 P2 C++ 模块）、材质节点图编辑、资产导入/导出/移动、控制台输出回读、编辑器 UI/Slate 操作、Sequencer/Niagara、远程多人服务。
+**明确不支持**：PIE 内 Actor 操作、蓝图节点创建/连线/动画蓝图编辑（需 P2 C++ 模块）、材质节点创建/删除（`ue_material_graph` 已支持节点/引脚 introspection 与 `connect` 连线）、资产导入/导出/移动、控制台输出回读、编辑器 UI/Slate 操作、Sequencer/Niagara、远程多人服务。
 
 ---
 
@@ -89,7 +93,7 @@ UEMCP 是**客户端无关**的 Unreal Engine 5.4/5.7 编辑器 MCP（Model Cont
 
 ### 下载
 
-当前版本 **v0.1.6**，四个附件（[全部版本](https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases)）：
+最新已发布 Release **v0.1.6**，四个附件（[全部版本](https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases)）。源码与桌面交付包已迭代至 **0.2.0**，尚未发布到 GitHub Release，故下方下载链接仍指向 v0.1.6：
 
 - UE 5.4 插件包：<https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases/download/v0.1.6/UEMCPBridge-5.4.zip>
 - UE 5.7 插件包：<https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases/download/v0.1.6/UEMCPBridge-5.7.zip>
@@ -322,13 +326,13 @@ UEMCP is a **client-agnostic** MCP (Model Context Protocol) service for the Unre
 - **Client-agnostic**: MCP is the only boundary. No chat UI is embedded (Streamable HTTP, legacy SSE, and stdio transports).
 - **Editor-only**: acts on the editor process; does not parse offline `.uasset` files and does not drive packaged runtime games.
 - **Local-first**: binds to `127.0.0.1` only by default; works out of the box, no deployment.
-- **No C++ on the UE side**: a pure Python plugin with no C++ toolchain; the UE side depends on the Python standard library only.
+- **Zero-compilation UE core**: the Python core needs no C++ toolchain; the optional `UEMCPRuntime` C++ module (PIE / input / runtime query / UMG tree / material graph / PIE capture) ships as Source and compiles on first load.
 
-> Engine: UE **5.4 / 5.7** (tested on 5.4.4 / 5.7.4). Status: MVP (v0.1.2); APIs may change between iterations.
+> Engine: UE **5.4 / 5.7** (tested on 5.4.4 / 5.7.4). Status: the source tree and Desktop delivery package are at **0.2.0** (APIs may change between iterations); the GitHub Release download links below still point to the latest published version.
 
 ---
 
-### Features (16 tools)
+### Features (20 tools)
 
 | Tool | What it does | Visible by default |
 |---|---|---|
@@ -345,11 +349,15 @@ UEMCP is a **client-agnostic** MCP (Model Context Protocol) service for the Unre
 | `ue_policy_explain` | List every tool's visibility under the current policy and why (`server.policy` / `--allow-console` / `--allow-exec`) | Yes |
 | `ue_reflect` | Reflect the **callable functions** exposed by any object or level actor (names, parameter counts) — replaces "grep the source to find out which commands exist" (bridge `allowReflection` default off since 0.1.7) | Yes |
 | `ue_call_function` | **Call any `BlueprintCallable` function by name** with JSON arguments; non-void functions return their return value, `void` functions return `returnedVoid:true` and accept `captureLog:true` to also receive the in-call log window (`logLines`). Generic: requires no change to your own framework (also needs bridge `allowReflection` since 0.1.7) | standard and above (needs bridge `allowWrite`) |
-| `ue_log_query` | Search the editor log by regex / level / time window and return matched lines with line numbers; restricted to this project's `Saved/Logs/`. Level rule: explicit `: Error:` / `: Warning:` segments win, implicit `LogXxx:` lines count as `Log`, otherwise `level=null` (excluded from `levels` filtering; reported via `unclassified`) | Yes |
+| `ue_log_query` | Search the editor log by regex / level / time window and return matched lines with line numbers; restricted to this project's `Saved/Logs/`. Level rule: explicit `: Error:` / `: Warning:` segments win, implicit `LogXxx:` lines count as `Log`, otherwise `level=null` (excluded from `levels` filtering; reported via `unclassified`). `pattern` is a whole-line regex — use `levels` for verbosity filtering (a pattern containing level words returns a hint) | Yes |
+| `ue_material_graph` | Material node-graph introspection (`nodes` / `pins`) plus `connect` wiring (a write action that raises on an unknown pin instead of a silent False); pin names are class-dependent (TextureSample=`UVs`, TextureSampleParameter2D=`Coordinates`) so read `pins` first; introspection needs the C++ module and must run outside PIE | Yes (read-only narrows to `nodes` / `pins`) |
+| `ue_runtime_query` | Read live PIE runtime state: `actors` / `actor_state` / `widgets` / `widget_tree` (needs the UEMCPRuntime C++ module and a running PIE session; read-only) | Yes |
+| `ue_input` | Inject key / mouse events into a running PIE session (`key` / `mouse_move` / `mouse_button`) to drive gameplay and UMG buttons for automated playtesting (needs the C++ module + PIE + bridge `allowWrite`) | standard and above |
+| `ue_project_check` | Read-only pre-packaging readiness check: default map / GameMode config, cook-directory coverage for code-referenced engine assets (BasicShapes/EngineFonts), static-mobility lights that need built lighting, and a reminder that editor Python does not run in a packaged game; findings carry severity (error/warning/info) | Yes |
 | `ue_console_command` | Run console commands (allowlist-restricted) | **Hidden** |
 | `ue_python_exec` | Run Python on the editor game thread (no sandbox) | **Hidden** |
 
-**Explicitly not supported**: actor edits while PIE is running; Blueprint node creation, wiring and animation Blueprint editing (needs a P2 C++ module); material graph editing; asset import, export or move; console output capture; editor UI/Slate automation; Sequencer/Niagara; remote multi-user service.
+**Explicitly not supported**: actor edits while PIE is running; Blueprint node creation, wiring and animation Blueprint editing (needs a P2 C++ module); material node creation/deletion (`ue_material_graph` already supports node/pin introspection and `connect` wiring); asset import, export or move; console output capture; editor UI/Slate automation; Sequencer/Niagara; remote multi-user service.
 
 ---
 
@@ -387,11 +395,11 @@ UEMCP is a **client-agnostic** MCP (Model Context Protocol) service for the Unre
 - Unreal Engine **5.4.x** + PythonScriptPlugin + EditorScriptingUtilities (bundled with the engine; tested on 5.4.4)
 - Unreal Engine **5.7.x** + the same three plugins (bundled with the engine; tested on 5.7.4)
 - Node.js **>= 20**, pnpm 11 (or corepack)
-- No Python packaging on the UE side (standard library only); no C++ build
+- No Python packaging on the UE side (standard library only); the Python core needs no C++ build (the optional UEMCPRuntime module compiles on first load)
 
 ### Download
 
-Current release: **v0.1.6**, four assets ([all releases](https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases)):
+Latest published release: **v0.1.6**, four assets ([all releases](https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases)). The source tree and Desktop delivery package are at **0.2.0**, not yet published to GitHub Releases, so the download links below still point to v0.1.6:
 
 - UE 5.4 plugin: <https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases/download/v0.1.6/UEMCPBridge-5.4.zip>
 - UE 5.7 plugin: <https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases/download/v0.1.6/UEMCPBridge-5.7.zip>
@@ -405,7 +413,7 @@ Install in three steps:
 
 > Prefer source? Copy the repository's `UEMCPBridge/` directory into `Plugins/` instead.
 
-> The plugin is pure Python: there is no build step after download — unzip it into `Plugins/` and the editor loads it directly.
+> The Python core has no build step — unzip it into `Plugins/` and the editor loads it directly. The optional `UEMCPRuntime` C++ module (PIE control, input injection, runtime query, UMG tree editing, material-graph introspection, PIE capture) compiles on first load; without it those actions degrade to `CAPABILITY_UNAVAILABLE` while asset-level operations stay pure Python.
 
 ### Install (UE plugin)
 
@@ -571,7 +579,7 @@ UE-side self-checks (20 scripts that need no engine, plus 4 that require one) ar
 ├─ UEMCPBridge/        # UE 5.4/5.7 pure-Python plugin (bridge + self-tests)
 ├─ uemcp/              # MCP server (pnpm workspace: packages/shared + packages/server)
 │  ├─ packages/shared/ # tool names, zod schemas, error codes (@uemcp/shared)
-│  ├─ packages/server/ # CLI, transports, discovery, policy, audit, 16 tools (@uemcp/server)
+│  ├─ packages/server/ # CLI, transports, discovery, policy, audit, 20 tools (@uemcp/server)
 │  ├─ scripts/         # smoke.mjs, mock-bridge.mjs, start/stop-server.ps1
 │  └─ tests/           # node --test unit and black-box tests
 ├─ LICENSE             # MIT

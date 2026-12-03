@@ -285,4 +285,17 @@ def handle(server, params):
     }
     if crash_only:
         data["crash"] = _extract_crash(all_lines)
-    return HandlerResult(data)
+    warnings = []
+    if regex is not None and not levels and re.search(
+        r"Error|Warning|Display", pattern, re.IGNORECASE
+    ):
+        # ``pattern`` is a whole-line regex, so "Error|Warning" also matches
+        # ordinary Log lines that merely contain those words (e.g.
+        # ``GetLastError=126``).  Point callers at the structured verbosity
+        # filter instead (field feedback round 2 P3).
+        warnings.append(
+            'PATTERN_MATCHES_LEVEL_WORDS: pattern is a whole-line regex and also '
+            'hits Log lines containing those words. Use levels=["Error","Warning"] '
+            "for structured verbosity filtering (pattern still narrows the text)."
+        )
+    return HandlerResult(data, warnings)

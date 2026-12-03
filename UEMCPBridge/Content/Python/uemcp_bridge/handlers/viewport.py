@@ -26,6 +26,7 @@ from . import (
     get_int,
     get_obj,
     get_unreal,
+    get_game_world,
     is_pie_running,
     resolve_actor,
     rotator,
@@ -603,6 +604,21 @@ def _capture_pie_native(target_path, width, height, image_format, return_mode,
         )
     if image_format != "png":
         warnings.append("FORMAT_MISMATCH: native PIE capture always writes PNG")
+    if (actual_w, actual_h) != (width, height):
+        warnings.append(
+            "SIZE_MISMATCH: requested %dx%d but the native PIE viewport is %dx%d; "
+            "the image uses the actual size (width/height fields)."
+            % (width, height, actual_w, actual_h)
+        )
+    # Identify what was captured so callers can confirm the right target
+    # (empty-level PIE can otherwise grab the editor viewport; feedback r2 P2).
+    pie_world_path = ""
+    try:
+        world = get_game_world()
+        if world is not None:
+            pie_world_path = str(world.get_path_name())
+    except Exception:
+        pie_world_path = ""
     try:
         sha256 = _sha256_file(target_path)
         mtime = _mtime_iso(target_path)
@@ -632,6 +648,7 @@ def _capture_pie_native(target_path, width, height, image_format, return_mode,
         "returnMode": return_mode,
         "containsUMG": contains_umg,
         "captureMethod": method,
+        "pieWorldPath": pie_world_path,
         "activation": _activation_payload(activate_window, activation_info),
     }
     return HandlerResult(data, warnings)
