@@ -13,6 +13,12 @@
 
 > **Unreal and Unreal Engine are trademarks or registered trademarks of Epic Games, Inc. in the United States and elsewhere. This project is an independent, community-developed tool and is not affiliated with, endorsed by, or sponsored by Epic Games, Inc. "Unreal" is used solely to describe compatibility with Unreal Engine. All other trademarks are the property of their respective owners.**
 
+## 快速开始 / Quick start
+
+1. 解压插件包到 `<工程>/Plugins/` — unzip `UEMCPBridge-5.4.zip` / `-5.7.zip` into `<Project>/Plugins/` ([v0.2.0 下载](https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases/tag/v0.2.0))。
+2. `npm i -g ./uemcp-server-0.2.0.tgz`（Node ≥ 20；离线内置，不访问 npm registry / offline bundle, no registry access）。
+3. 启动编辑器，MCP 客户端连 `http://127.0.0.1:18777/mcp` — launch the editor, point any MCP client at it（或 `uemcp --transport stdio`）。
+
 ## 中文
 
 UEMCP 是**客户端无关**的 Unreal Engine 5.4/5.7 编辑器 MCP（Model Context Protocol）服务：用 Claude Code、Cursor 或任意 HTTP 客户端，通过标准 MCP 协议操作**当前打开的编辑器**——搭场景/摆 Actor、资产管线（创建/导入/改名/移动/删除）、材质与节点图、关卡保存、蓝图查询与节点编辑、UMG 资产与运行时刷新，以及完整的 **PIE 运行时验证闭环**（真 PIE 启停、键鼠注入、运行时状态/动画查询、真实游戏画面截图）。29 个工具，全部写操作受双向门禁与审计约束。

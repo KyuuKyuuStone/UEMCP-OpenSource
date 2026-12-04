@@ -1,0 +1,6 @@
+{
+ "allowWrite": true,
+ "allowExec": true,
+ "allowConsole": true,
+ "allowReflection": false
+}

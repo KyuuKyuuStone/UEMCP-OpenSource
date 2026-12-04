@@ -1,0 +1,59 @@
+{
+ "tool": "ue_viewport_capture",
+ "request": {
+  "target": "level_viewport",
+  "width": 1920,
+  "height": 1080,
+  "camera": {
+   "mode": "explicit",
+   "location": {
+    "x": 520,
+    "y": -520,
+    "z": 330
+   },
+   "rotation": {
+    "pitch": -22,
+    "yaw": 135,
+    "roll": 0
+   }
+  },
+  "hideEditorUI": true
+ },
+ "response": {
+  "ok": true,
+  "data": {
+   "path": "C:\\UE5_P\\5.7\\UEMCPVerify\\Saved\\UEMCP\\fab-02-editor.png",
+   "targetPath": "C:\\UE5_P\\5.7\\UEMCPVerify\\Saved\\UEMCP\\fab-02-editor.png",
+   "isPath": true,
+   "partial": false,
+   "width": 1920,
+   "height": 1080,
+   "format": "png",
+   "bytes": 2167931,
+   "sha256": "ca28cfbd92e93ac02eb2e73625de6446f8c5be53f2c138861b250cfd715bca28",
+   "mtime": "2026-12-04T04:41:59.854813Z",
+   "stats": {
+    "statsAvailable": true,
+    "statsAlgorithm": "png-scanlines-sample-v1",
+    "uniqueColors": 2726,
+    "nonZeroRatio": 1.0,
+    "isBlack": false,
+    "statsSampledPixels": 61440,
+    "statsSampledRows": 96
+   },
+   "capturedAt": "2026-12-04T04:41:59.967453Z",
+   "returnMode": "file",
+   "activation": {
+    "requested": false
+   }
+  },
+  "warnings": [],
+  "meta": {
+   "requestId": 1,
+   "durationMs": 375,
+   "queuedMs": 47,
+   "ueVersion": "5.7.4-51494982+++UE5+Release-5.7",
+   "pluginVersion": "0.2.0"
+  }
+ }
+}

@@ -1,0 +1,48 @@
+{
+ "ok": true,
+ "data": {
+  "editor": {
+   "ueVersion": "5.7.4-51494982+++UE5+Release-5.7",
+   "pluginVersion": "0.2.0",
+   "bridgeProtocol": 1,
+   "processId": 44844,
+   "isPieRunning": false,
+   "isSimulating": false,
+   "isCompiling": false,
+   "isAssetRegistryLoading": false
+  },
+  "level": {
+   "path": "/Game/Maps/FabShowcase.FabShowcase",
+   "name": "FabShowcase",
+   "isDirty": false,
+   "isPartitioned": false,
+   "isPieWorld": false,
+   "dirtyPackageCount": 0
+  },
+  "selection": {
+   "count": 0,
+   "actors": [],
+   "truncated": false
+  },
+  "capabilities": {
+   "python": true,
+   "screenshot": true,
+   "blueprintRead": true,
+   "blueprintNodeRead": false,
+   "blueprintCompile": true,
+   "animBlueprintEdit": false,
+   "assetRegistry": true,
+   "console": true,
+   "pieControl": true,
+   "pixelStreaming": false
+  }
+ },
+ "warnings": [],
+ "meta": {
+  "requestId": 1,
+  "durationMs": 31,
+  "queuedMs": 31,
+  "ueVersion": "5.7.4-51494982+++UE5+Release-5.7",
+  "pluginVersion": "0.2.0"
+ }
+}

@@ -1,0 +1,758 @@
+{
+ "tool": "ue_actor_edit",
+ "request": {
+  "batch1_spawn": {
+   "operations": [
+    {
+     "op": "spawn",
+     "class": "SkyLight",
+     "label": "Fab_Sky"
+    },
+    {
+     "op": "spawn",
+     "class": "SkyAtmosphere",
+     "label": "Fab_Atmo"
+    },
+    {
+     "op": "spawn",
+     "class": "DirectionalLight",
+     "label": "Fab_Key",
+     "rotation": {
+      "pitch": -50,
+      "yaw": 35,
+      "roll": 0
+     }
+    },
+    {
+     "op": "spawn",
+     "class": "StaticMeshActor",
+     "label": "Fab_Floor",
+     "assetPath": "/Engine/BasicShapes/Plane.Plane",
+     "location": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "scale": {
+      "x": 400,
+      "y": 400,
+      "z": 1
+     }
+    },
+    {
+     "op": "spawn",
+     "class": "SkeletalMeshActor",
+     "label": "Fab_Skel",
+     "assetPath": "/Engine/EngineMeshes/SkeletalCube.SkeletalCube",
+     "location": {
+      "x": 0,
+      "y": -520,
+      "z": 120
+     }
+    },
+    {
+     "op": "spawn",
+     "class": "PlayerStart",
+     "label": "Fab_PlayerStart",
+     "location": {
+      "x": 430,
+      "y": -430,
+      "z": 200
+     },
+     "rotation": {
+      "pitch": -12,
+      "yaw": 135,
+      "roll": 0
+     }
+    },
+    {
+     "op": "spawn",
+     "class": "StaticMeshActor",
+     "label": "Fab_Cube_0",
+     "assetPath": "/Engine/BasicShapes/Cube.Cube",
+     "location": {
+      "x": -260,
+      "y": -260,
+      "z": 60
+     },
+     "scale": {
+      "x": 1.1,
+      "y": 1.1,
+      "z": 1.1
+     }
+    },
+    {
+     "op": "spawn",
+     "class": "StaticMeshActor",
+     "label": "Fab_Sphere_1",
+     "assetPath": "/Engine/BasicShapes/Sphere.Sphere",
+     "location": {
+      "x": 0,
+      "y": -260,
+      "z": 105
+     },
+     "scale": {
+      "x": 1.1,
+      "y": 1.1,
+      "z": 1.6
+     }
+    },
+    {
+     "op": "spawn",
+     "class": "StaticMeshActor",
+     "label": "Fab_Cone_2",
+     "assetPath": "/Engine/BasicShapes/Cone.Cone",
+     "location": {
+      "x": 260,
+      "y": -260,
+      "z": 150
+     },
+     "scale": {
+      "x": 1.1,
+      "y": 1.1,
+      "z": 2.1
+     }
+    },
+    {
+     "op": "spawn",
+     "class": "StaticMeshActor",
+     "label": "Fab_Cylinder_3",
+     "assetPath": "/Engine/BasicShapes/Cylinder.Cylinder",
+     "location": {
+      "x": -260,
+      "y": 0,
+      "z": 195
+     },
+     "scale": {
+      "x": 1.1,
+      "y": 1.1,
+      "z": 1.1
+     }
+    },
+    {
+     "op": "spawn",
+     "class": "StaticMeshActor",
+     "label": "Fab_Cube_4",
+     "assetPath": "/Engine/BasicShapes/Cube.Cube",
+     "location": {
+      "x": 0,
+      "y": 0,
+      "z": 60
+     },
+     "scale": {
+      "x": 1.1,
+      "y": 1.1,
+      "z": 1.6
+     }
+    },
+    {
+     "op": "spawn",
+     "class": "StaticMeshActor",
+     "label": "Fab_Sphere_5",
+     "assetPath": "/Engine/BasicShapes/Sphere.Sphere",
+     "location": {
+      "x": 260,
+      "y": 0,
+      "z": 105
+     },
+     "scale": {
+      "x": 1.1,
+      "y": 1.1,
+      "z": 2.1
+     }
+    },
+    {
+     "op": "spawn",
+     "class": "StaticMeshActor",
+     "label": "Fab_Cone_6",
+     "assetPath": "/Engine/BasicShapes/Cone.Cone",
+     "location": {
+      "x": -260,
+      "y": 260,
+      "z": 150
+     },
+     "scale": {
+      "x": 1.1,
+      "y": 1.1,
+      "z": 1.1
+     }
+    },
+    {
+     "op": "spawn",
+     "class": "StaticMeshActor",
+     "label": "Fab_Cylinder_7",
+     "assetPath": "/Engine/BasicShapes/Cylinder.Cylinder",
+     "location": {
+      "x": 0,
+      "y": 260,
+      "z": 195
+     },
+     "scale": {
+      "x": 1.1,
+      "y": 1.1,
+      "z": 1.6
+     }
+    },
+    {
+     "op": "spawn",
+     "class": "StaticMeshActor",
+     "label": "Fab_Cube_8",
+     "assetPath": "/Engine/BasicShapes/Cube.Cube",
+     "location": {
+      "x": 260,
+      "y": 260,
+      "z": 60
+     },
+     "scale": {
+      "x": 1.1,
+      "y": 1.1,
+      "z": 2.1
+     }
+    }
+   ]
+  },
+  "batch2_materials": {
+   "operations": [
+    {
+     "op": "set_properties",
+     "selector": {
+      "kind": "label",
+      "value": "Fab_Floor"
+     },
+     "properties": {
+      "materials": {
+       "0": "/Game/Fab/M_Gray"
+      }
+     }
+    },
+    {
+     "op": "set_properties",
+     "selector": {
+      "kind": "label",
+      "value": "Fab_Skel"
+     },
+     "properties": {
+      "materials": {
+       "0": "/Game/Fab/M_Blue"
+      }
+     }
+    },
+    {
+     "op": "set_properties",
+     "selector": {
+      "kind": "label",
+      "value": "Fab_Cube_0"
+     },
+     "properties": {
+      "materials": {
+       "0": "/Game/Fab/M_Red"
+      }
+     }
+    },
+    {
+     "op": "set_properties",
+     "selector": {
+      "kind": "label",
+      "value": "Fab_Sphere_1"
+     },
+     "properties": {
+      "materials": {
+       "0": "/Game/Fab/M_Green"
+      }
+     }
+    },
+    {
+     "op": "set_properties",
+     "selector": {
+      "kind": "label",
+      "value": "Fab_Cone_2"
+     },
+     "properties": {
+      "materials": {
+       "0": "/Game/Fab/M_Blue"
+      }
+     }
+    },
+    {
+     "op": "set_properties",
+     "selector": {
+      "kind": "label",
+      "value": "Fab_Cylinder_3"
+     },
+     "properties": {
+      "materials": {
+       "0": "/Game/Fab/M_Amber"
+      }
+     }
+    },
+    {
+     "op": "set_properties",
+     "selector": {
+      "kind": "label",
+      "value": "Fab_Cube_4"
+     },
+     "properties": {
+      "materials": {
+       "0": "/Game/Fab/M_Red"
+      }
+     }
+    },
+    {
+     "op": "set_properties",
+     "selector": {
+      "kind": "label",
+      "value": "Fab_Sphere_5"
+     },
+     "properties": {
+      "materials": {
+       "0": "/Game/Fab/M_Green"
+      }
+     }
+    },
+    {
+     "op": "set_properties",
+     "selector": {
+      "kind": "label",
+      "value": "Fab_Cone_6"
+     },
+     "properties": {
+      "materials": {
+       "0": "/Game/Fab/M_Blue"
+      }
+     }
+    },
+    {
+     "op": "set_properties",
+     "selector": {
+      "kind": "label",
+      "value": "Fab_Cylinder_7"
+     },
+     "properties": {
+      "materials": {
+       "0": "/Game/Fab/M_Amber"
+      }
+     }
+    },
+    {
+     "op": "set_properties",
+     "selector": {
+      "kind": "label",
+      "value": "Fab_Cube_8"
+     },
+     "properties": {
+      "materials": {
+       "0": "/Game/Fab/M_Red"
+      }
+     }
+    }
+   ]
+  }
+ },
+ "response": {
+  "batch1": {
+   "ok": true,
+   "data": {
+    "dryRun": false,
+    "results": [
+     {
+      "index": 0,
+      "op": "spawn",
+      "ok": true,
+      "created": [
+       {
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.SkyLight_1",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.SkyLight_1",
+        "name": "SkyLight_1",
+        "label": "Fab_Sky",
+        "class": "SkyLight",
+        "classPath": "/Script/Engine.SkyLight",
+        "levelPath": "/Game/Maps/FabShowcase.FabShowcase"
+       }
+      ]
+     },
+     {
+      "index": 1,
+      "op": "spawn",
+      "ok": true,
+      "created": [
+       {
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.SkyAtmosphere_0",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.SkyAtmosphere_0",
+        "name": "SkyAtmosphere_0",
+        "label": "Fab_Atmo",
+        "class": "SkyAtmosphere",
+        "classPath": "/Script/Engine.SkyAtmosphere",
+        "levelPath": "/Game/Maps/FabShowcase.FabShowcase"
+       }
+      ]
+     },
+     {
+      "index": 2,
+      "op": "spawn",
+      "ok": true,
+      "created": [
+       {
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.DirectionalLight_1",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.DirectionalLight_1",
+        "name": "DirectionalLight_1",
+        "label": "Fab_Key",
+        "class": "DirectionalLight",
+        "classPath": "/Script/Engine.DirectionalLight",
+        "levelPath": "/Game/Maps/FabShowcase.FabShowcase"
+       }
+      ]
+     },
+     {
+      "index": 3,
+      "op": "spawn",
+      "ok": true,
+      "created": [
+       {
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_10",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_10",
+        "name": "StaticMeshActor_10",
+        "label": "Fab_Floor",
+        "class": "StaticMeshActor",
+        "classPath": "/Script/Engine.StaticMeshActor",
+        "levelPath": "/Game/Maps/FabShowcase.FabShowcase"
+       }
+      ]
+     },
+     {
+      "index": 4,
+      "op": "spawn",
+      "ok": true,
+      "created": [
+       {
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.SkeletalMeshActor_0",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.SkeletalMeshActor_0",
+        "name": "SkeletalMeshActor_0",
+        "label": "Fab_Skel",
+        "class": "SkeletalMeshActor",
+        "classPath": "/Script/Engine.SkeletalMeshActor",
+        "levelPath": "/Game/Maps/FabShowcase.FabShowcase"
+       }
+      ]
+     },
+     {
+      "index": 5,
+      "op": "spawn",
+      "ok": true,
+      "created": [
+       {
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.PlayerStart_1",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.PlayerStart_1",
+        "name": "PlayerStart_1",
+        "label": "Fab_PlayerStart",
+        "class": "PlayerStart",
+        "classPath": "/Script/Engine.PlayerStart",
+        "levelPath": "/Game/Maps/FabShowcase.FabShowcase"
+       }
+      ]
+     },
+     {
+      "index": 6,
+      "op": "spawn",
+      "ok": true,
+      "created": [
+       {
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_11",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_11",
+        "name": "StaticMeshActor_11",
+        "label": "Fab_Cube_0",
+        "class": "StaticMeshActor",
+        "classPath": "/Script/Engine.StaticMeshActor",
+        "levelPath": "/Game/Maps/FabShowcase.FabShowcase"
+       }
+      ]
+     },
+     {
+      "index": 7,
+      "op": "spawn",
+      "ok": true,
+      "created": [
+       {
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_12",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_12",
+        "name": "StaticMeshActor_12",
+        "label": "Fab_Sphere_1",
+        "class": "StaticMeshActor",
+        "classPath": "/Script/Engine.StaticMeshActor",
+        "levelPath": "/Game/Maps/FabShowcase.FabShowcase"
+       }
+      ]
+     },
+     {
+      "index": 8,
+      "op": "spawn",
+      "ok": true,
+      "created": [
+       {
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_13",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_13",
+        "name": "StaticMeshActor_13",
+        "label": "Fab_Cone_2",
+        "class": "StaticMeshActor",
+        "classPath": "/Script/Engine.StaticMeshActor",
+        "levelPath": "/Game/Maps/FabShowcase.FabShowcase"
+       }
+      ]
+     },
+     {
+      "index": 9,
+      "op": "spawn",
+      "ok": true,
+      "created": [
+       {
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_14",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_14",
+        "name": "StaticMeshActor_14",
+        "label": "Fab_Cylinder_3",
+        "class": "StaticMeshActor",
+        "classPath": "/Script/Engine.StaticMeshActor",
+        "levelPath": "/Game/Maps/FabShowcase.FabShowcase"
+       }
+      ]
+     },
+     {
+      "index": 10,
+      "op": "spawn",
+      "ok": true,
+      "created": [
+       {
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_15",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_15",
+        "name": "StaticMeshActor_15",
+        "label": "Fab_Cube_4",
+        "class": "StaticMeshActor",
+        "classPath": "/Script/Engine.StaticMeshActor",
+        "levelPath": "/Game/Maps/FabShowcase.FabShowcase"
+       }
+      ]
+     },
+     {
+      "index": 11,
+      "op": "spawn",
+      "ok": true,
+      "created": [
+       {
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_16",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_16",
+        "name": "StaticMeshActor_16",
+        "label": "Fab_Sphere_5",
+        "class": "StaticMeshActor",
+        "classPath": "/Script/Engine.StaticMeshActor",
+        "levelPath": "/Game/Maps/FabShowcase.FabShowcase"
+       }
+      ]
+     },
+     {
+      "index": 12,
+      "op": "spawn",
+      "ok": true,
+      "created": [
+       {
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_17",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_17",
+        "name": "StaticMeshActor_17",
+        "label": "Fab_Cone_6",
+        "class": "StaticMeshActor",
+        "classPath": "/Script/Engine.StaticMeshActor",
+        "levelPath": "/Game/Maps/FabShowcase.FabShowcase"
+       }
+      ]
+     },
+     {
+      "index": 13,
+      "op": "spawn",
+      "ok": true,
+      "created": [
+       {
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_18",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_18",
+        "name": "StaticMeshActor_18",
+        "label": "Fab_Cylinder_7",
+        "class": "StaticMeshActor",
+        "classPath": "/Script/Engine.StaticMeshActor",
+        "levelPath": "/Game/Maps/FabShowcase.FabShowcase"
+       }
+      ]
+     },
+     {
+      "index": 14,
+      "op": "spawn",
+      "ok": true,
+      "created": [
+       {
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_19",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_19",
+        "name": "StaticMeshActor_19",
+        "label": "Fab_Cube_8",
+        "class": "StaticMeshActor",
+        "classPath": "/Script/Engine.StaticMeshActor",
+        "levelPath": "/Game/Maps/FabShowcase.FabShowcase"
+       }
+      ]
+     }
+    ],
+    "summary": {
+     "requested": 15,
+     "succeeded": 15,
+     "failed": 0,
+     "rolledBack": false
+    }
+   },
+   "warnings": [],
+   "meta": {
+    "requestId": 1,
+    "durationMs": 14,
+    "queuedMs": 0,
+    "ueVersion": "5.7.4-51494982+++UE5+Release-5.7",
+    "pluginVersion": "0.2.0"
+   }
+  },
+  "batch2": {
+   "ok": true,
+   "data": {
+    "dryRun": false,
+    "results": [
+     {
+      "index": 0,
+      "op": "set_properties",
+      "ok": true,
+      "modified": [
+       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_10"
+      ],
+      "properties": [
+       "materials"
+      ]
+     },
+     {
+      "index": 1,
+      "op": "set_properties",
+      "ok": true,
+      "modified": [
+       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.SkeletalMeshActor_0"
+      ],
+      "properties": [
+       "materials"
+      ]
+     },
+     {
+      "index": 2,
+      "op": "set_properties",
+      "ok": true,
+      "modified": [
+       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_11"
+      ],
+      "properties": [
+       "materials"
+      ]
+     },
+     {
+      "index": 3,
+      "op": "set_properties",
+      "ok": true,
+      "modified": [
+       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_12"
+      ],
+      "properties": [
+       "materials"
+      ]
+     },
+     {
+      "index": 4,
+      "op": "set_properties",
+      "ok": true,
+      "modified": [
+       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_13"
+      ],
+      "properties": [
+       "materials"
+      ]
+     },
+     {
+      "index": 5,
+      "op": "set_properties",
+      "ok": true,
+      "modified": [
+       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_14"
+      ],
+      "properties": [
+       "materials"
+      ]
+     },
+     {
+      "index": 6,
+      "op": "set_properties",
+      "ok": true,
+      "modified": [
+       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_15"
+      ],
+      "properties": [
+       "materials"
+      ]
+     },
+     {
+      "index": 7,
+      "op": "set_properties",
+      "ok": true,
+      "modified": [
+       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_16"
+      ],
+      "properties": [
+       "materials"
+      ]
+     },
+     {
+      "index": 8,
+      "op": "set_properties",
+      "ok": true,
+      "modified": [
+       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_17"
+      ],
+      "properties": [
+       "materials"
+      ]
+     },
+     {
+      "index": 9,
+      "op": "set_properties",
+      "ok": true,
+      "modified": [
+       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_18"
+      ],
+      "properties": [
+       "materials"
+      ]
+     },
+     {
+      "index": 10,
+      "op": "set_properties",
+      "ok": true,
+      "modified": [
+       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_19"
+      ],
+      "properties": [
+       "materials"
+      ]
+     }
+    ],
+    "summary": {
+     "requested": 11,
+     "succeeded": 11,
+     "failed": 0,
+     "rolledBack": false
+    }
+   },
+   "warnings": [],
+   "meta": {
+    "requestId": 1,
+    "durationMs": 0,
+    "queuedMs": 0,
+    "ueVersion": "5.7.4-51494982+++UE5+Release-5.7",
+    "pluginVersion": "0.2.0"
+   }
+  }
+ }
+}

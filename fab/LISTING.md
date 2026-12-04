@@ -94,24 +94,53 @@ CAPABILITY_UNAVAILABLE，资产级操作仍纯 Python 可用。
 - 默认只读策略；写/控制台/Python/反射逐项显式开启；反射默认关（5.7 崩溃风险）
 - 仅编辑器进程；不解析离线 .uasset；不驱动打包后游戏
 
-## 截图清单（建议 5–8 张，1920×1080）
+## 截图清单（已备 6 张，1920×1080，位于 `assets/fab/screenshots/`）
 
-1. MCP 客户端 tools/list 29 工具 + 一次 actor.edit 调用（终端/客户端界面）。
-2. 编辑器场景：由 MCP 搭建的彩色场景（可用 UEMCPVerify 工程摆色块+灯光）。
-3. PIE 真实画面截图（含 UMG HUD）——`Saved/UEMCP/captures/` 现成产物。
-4. runtime.query animation 返回（状态机 live 状态）JSON 截图。
-5. viewport.capture 返回 + 图像对照（证明截图=玩家所见）。
-6. 门禁/审计：bridge-settings + audit jsonl 片段。
-7. 打包成品玩法画面（Snake3D / Fighter2D / RGB 游戏截图，证明闭环产出）。
+1. `01-tools-and-actor-edit.png` — 发行包 server 的 tools/list（29 工具，`--policy full`）+ 一次
+   `ue_actor_edit` 批量搭场景的请求/响应（真实 payload）。
+2. `02-editor-scene.png` — MCP 搭出的彩色场景在编辑器视口中的真实截图（`ue_viewport_capture`
+   `target=level_viewport`，`hideEditorUI=true`）。
+3. `03-pie-umg.png` — **PIE 真实游戏画面含 UMG HUD**（HUD 文本经 `ue_umg_runtime set_text`
+   运行时刷新；天空/光照/机位均由 MCP 调用搭建）。
+4. `04-runtime-animation.png` — `ue_runtime_query action=animation` 的 live 状态机返回
+   （PIE 中 `TutorialAnimationBlueprint_C` 机器 0 当前状态 `Static`）。
+5. `05-capture-proof.png` — `ue_viewport_capture` 返回元数据（path/sha256/stats）+ 返回 PNG
+   打开对照，证明截图=所见。
+6. `06-gates-audit.png` — 活体会话 `bridge-settings.json`（`allowReflection:false`）+
+   `Saved/UEMCP/rpc-requests.jsonl` 审计尾行。
 
-现成素材位置：`C:/UE5_P/5.7/UEMCPVerify/Saved/UEMCP/captures/`、
-`C:/UE5_P/5.4/UEMCPVerify54/Saved/UEMCP/captures/`（PIE 真帧）；
-其余需按清单补拍（一次性工程内操作，不碰载体游戏资产）。
+再生成：`python assets/fab/make-screenshots.py live`（需一次性验证工程的活体桥接）→
+`python assets/fab/make-screenshots.py tools` → `python assets/fab/render-fab-cards.py`。
+原始请求/响应留证在 `assets/fab/payloads/`（无令牌、无敏感信息）。
+
+缓补（不阻塞提交）：第 7 张「打包成品玩法画面」。Snake3D/Fighter2D 演示工程已清理，暂无来源；
+Fab 媒体页要求展示的是**本商品本身**，上述 6 张已满足；成品闭环证据见 Release 说明的双引擎 E2E
+记录。下次重建演示工程或获授权的用户游戏截图后补拍，**不用无关图片冒充**。
 
 ## 上架步骤（维护者账号）
 
 1. Fab 卖家后台 → 新建产品 → Tools 类 → 填上表基本信息与长短描述。
-2. 上传 cover-1024.png / banner-1920x1080.png / Icon128.png + 截图清单产物。
-3. 分发方式：链接到 GitHub Release v0.2.0 附件（或按 Fab 要求上传 zip 包）。
-4. 声明：独立社区工具，与 Epic 无关联（README 商标声明同文）；MIT 仅覆盖项目代码。
-5. 提交审核；审核问答备料：引擎版本支持、C++ 首载编译说明、默认只读安全模型。
+2. 上传 cover-1024.png / banner-1920x1080.png / Icon128.png + 上述 6 张截图。
+3. **分发方式：文件上传到 Fab，由平台分发**（官方规则：UE 格式上传含插件文件夹的 .zip，
+   每个引擎版本单独添加；外链只能作为描述里的补充资源，不能作分发方式）。
+   上传包已备好：`assets/fab/upload/UEMCPBridge-5.4-fab.zip` / `-5.7-fab.zip`
+   （= Release 插件包 + `UEMCPBridge/Server/uemcp-server-0.2.0.tgz` + `Server/INSTALL.md`，
+   再生成 `python assets/fab/make-upload-zips.py`）。描述里可附 GitHub Release 链接作补充。
+4. **代码插件自动编译**：Fab 会对上传的代码插件按所选引擎版本自动构建；失败会退回 draft 并给
+   错误。UEMCPRuntime 已在本地 5.4.4 / 5.7.4 编译+活体验证；若 Fab 构建机报错按日志修后重传。
+5. 声明：独立社区工具，与 Epic 无关联（README 商标声明同文）；MIT 仅覆盖项目代码。
+6. 提交审核；审核问答备料见下节。
+
+## 审核备料（提交时主动写进描述/备注，别等审核问）
+
+- **Node 依赖主动说明**：桥接核心是纯 Python（引擎自带 PythonScriptPlugin）；MCP Server 需
+  独立运行 Node.js ≥ 20，安装包为离线 tgz、已随插件包内置（`UEMCPBridge/Server/`），安装不访问
+  npm registry。英文一句：*The bridge core is pure Python; the MCP server requires a separate
+  Node.js ≥ 20 runtime. Its offline tarball ships inside the plugin zip and installs without
+  contacting the npm registry.*
+- 引擎支持：UE 5.4.x / 5.7.x（实测 5.4.4 / 5.7.4，双引擎活体全链路）。
+- C++ 首载编译：可选模块 UEMCPRuntime 随 Source 分发、首载编译；纯 BP 工程也会编译插件模块；
+  缺失时相关动作报 `CAPABILITY_UNAVAILABLE`，资产级操作仍纯 Python 可用。
+- 安全模型：默认只读；写/控制台/Python/反射逐项显式开启（Server 策略 × Bridge 配置双门）；
+  反射默认关（5.7 崩溃风险）；全部调用留审计；不支持的操作给错误/原因码，绝不静默空成功。
+- 商标：README 顶部免责声明同文放入描述。

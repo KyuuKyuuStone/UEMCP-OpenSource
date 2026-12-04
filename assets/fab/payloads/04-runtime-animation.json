@@ -1,0 +1,52 @@
+{
+ "actor": {
+  "name": "SkeletalMeshActor_0",
+  "class": "SkeletalMeshActor",
+  "label": "Fab_Skel",
+  "location": {
+   "x": 0.0,
+   "y": -520.0,
+   "z": 120.0
+  }
+ },
+ "pieActors": [
+  {
+   "name": "SkeletalMeshActor_0",
+   "class": "SkeletalMeshActor",
+   "label": "Fab_Skel",
+   "location": {
+    "x": 0.0,
+    "y": -520.0,
+    "z": 120.0
+   }
+  }
+ ],
+ "response": {
+  "ok": true,
+  "data": {
+   "actorName": "SkeletalMeshActor_0",
+   "count": 1,
+   "meshes": [
+    {
+     "component": "SkeletalMeshComponent0",
+     "states": [
+      {
+       "machineIndex": 0,
+       "state": "Static"
+      }
+     ],
+     "curves": [],
+     "animInstanceClass": "TutorialAnimationBlueprint_C"
+    }
+   ]
+  },
+  "warnings": [],
+  "meta": {
+   "requestId": 1,
+   "durationMs": 0,
+   "queuedMs": 0,
+   "ueVersion": "5.7.4-51494982+++UE5+Release-5.7",
+   "pluginVersion": "0.2.0"
+  }
+ }
+}

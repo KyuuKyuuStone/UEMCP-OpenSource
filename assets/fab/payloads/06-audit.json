@@ -1,0 +1,83 @@
+{
+ "file": "Saved/UEMCP/rpc-requests.jsonl",
+ "lastLines": [
+  {
+   "ts": "2026-12-04T04:42:01.768740Z",
+   "requestId": "1",
+   "method": "viewport.capture",
+   "ok": true,
+   "errorCode": null,
+   "httpStatus": 200,
+   "durationMs": 140,
+   "queuedMs": 0,
+   "origin": null,
+   "stage": null,
+   "gate": null
+  },
+  {
+   "ts": "2026-12-04T04:42:01.776459Z",
+   "requestId": "1",
+   "method": "runtime.query",
+   "ok": true,
+   "errorCode": null,
+   "httpStatus": 200,
+   "durationMs": 15,
+   "queuedMs": 15,
+   "origin": null,
+   "stage": null,
+   "gate": null
+  },
+  {
+   "ts": "2026-12-04T04:42:01.783400Z",
+   "requestId": "1",
+   "method": "runtime.query",
+   "ok": true,
+   "errorCode": null,
+   "httpStatus": 200,
+   "durationMs": 0,
+   "queuedMs": 0,
+   "origin": null,
+   "stage": null,
+   "gate": null
+  },
+  {
+   "ts": "2026-12-04T04:42:01.879708Z",
+   "requestId": "1",
+   "method": "pie.control",
+   "ok": true,
+   "errorCode": null,
+   "httpStatus": 200,
+   "durationMs": 93,
+   "queuedMs": 15,
+   "origin": null,
+   "stage": null,
+   "gate": null
+  },
+  {
+   "ts": "2026-12-04T04:42:01.986166Z",
+   "requestId": "1",
+   "method": "level.control",
+   "ok": true,
+   "errorCode": null,
+   "httpStatus": 200,
+   "durationMs": 93,
+   "queuedMs": 0,
+   "origin": null,
+   "stage": null,
+   "gate": null
+  },
+  {
+   "ts": "2026-12-04T04:42:02.014197Z",
+   "requestId": "1",
+   "method": "editor.status",
+   "ok": true,
+   "errorCode": null,
+   "httpStatus": 200,
+   "durationMs": 31,
+   "queuedMs": 31,
+   "origin": null,
+   "stage": null,
+   "gate": null
+  }
+ ]
+}

@@ -79,3 +79,6 @@ feedback-review/qa-backup/
 feedback-review/rel016-backup/
 feedback-review/ts-backup/
 feedback-review/tsfix2-backup/
+
+# Fab upload packages are regenerable binaries (scripts/make-upload-zips.py); never commit
+assets/fab/upload/
