@@ -15,14 +15,14 @@
 
 ## 中文
 
-UEMCP 是**客户端无关**的 Unreal Engine 5.4/5.7 编辑器 MCP（Model Context Protocol）服务：用 Claude Code、Cursor 或任意 HTTP 客户端，通过标准 MCP 协议操作**当前打开的编辑器**——查询与编辑 Actor、管理关卡、搜索资产、调整材质实例参数、截取视口、查询与编译蓝图。
+UEMCP 是**客户端无关**的 Unreal Engine 5.4/5.7 编辑器 MCP（Model Context Protocol）服务：用 Claude Code、Cursor 或任意 HTTP 客户端，通过标准 MCP 协议操作**当前打开的编辑器**——搭场景/摆 Actor、资产管线（创建/导入/改名/移动/删除）、材质与节点图、关卡保存、蓝图查询与节点编辑、UMG 资产与运行时刷新，以及完整的 **PIE 运行时验证闭环**（真 PIE 启停、键鼠注入、运行时状态/动画查询、真实游戏画面截图）。29 个工具，全部写操作受双向门禁与审计约束。
 
 - **客户端无关**：MCP 协议是唯一边界，不内嵌聊天 UI（Streamable HTTP / 旧版 SSE / stdio 三种传输）。
 - **仅编辑器**：直接作用于编辑器进程，不解析离线 `.uasset`，不支持打包后的运行时游戏。
 - **本地优先**：默认只绑定 `127.0.0.1`，开箱即用，无需部署。
-- **UE 侧核心零编译**：Python 核心不需要 C++ 工具链；可选 C++ 模块 `UEMCPRuntime`（PIE/输入/运行时查询/UMG 树/材质图/PIE 截图）随 Source 分发、首次加载编译。
+- **UE 侧核心零编译**：Python 核心不需要 C++ 工具链；可选 C++ 模块 `UEMCPRuntime`（PIE/输入/输入诊断/运行时查询/动画读/UMG 树与运行时/材质图/PIE 截图/蓝图节点编辑/控制台捕获）随 Source 分发、首次加载编译；缺失时相关动作明确报 `CAPABILITY_UNAVAILABLE`，不假成功。
 
-> 适用引擎：UE **5.4 / 5.7**（实测 5.4.4 / 5.7.4）。状态：源码与桌面交付包已迭代至 **0.2.0**（API 可能随迭代调整）；GitHub Release 下载链接仍指向最新已发布版本（见下方「下载」节）。
+> 适用引擎：UE **5.4 / 5.7**（实测 5.4.4 / 5.7.4，双引擎活体验证）。当前版本 **0.2.0**（API 可能随迭代调整）；下载见下方「下载」节。
 
 ---
 
@@ -38,7 +38,7 @@ UEMCP 是**客户端无关**的 Unreal Engine 5.4/5.7 编辑器 MCP（Model Cont
 | `ue_asset_detail` | 任意资产结构化只读元数据：类/类路径/包名/diskSize + 可读属性（name/type/value，C++ ExportText 纯属性读不调用函数）+ 可选依赖/引用包列表；缺 C++ 模块属性带 `unavailable` 原因码（绝不静默空成功）；缺失资产报 `ASSET_NOT_FOUND`；只读，PIE 外运行 | 是 |
 | `ue_asset_manage` | 资产管线：白名单 `create`（material/material_instance/niagara_system/sound_cue/curve_float/data_asset/blueprint/widget_blueprint）、`import`（FBX/PNG/JPG/WAV/OGG/TGA/BMP/EXR）、`rename`/`move`/`copy`/`delete`/`save`；blueprint 类创建不自动编译（`compiled:false` + `CREATE_NOT_COMPILED`，P0-3）；create 预检存在性直接 `CONFLICT`（不弹覆写框阻塞游戏线程）；delete 需 `confirm`；空导入结果带原因码 | standard 起（需 Bridge `allowWrite`；read-only 不注册） |
 | `ue_material_params` | 读取材质/实例参数；设置材质实例参数；创建实例 | 是（写动作 standard 起） |
-| `ue_viewport_capture` | 截取关卡视口或 PIE 画面（PNG/JPEG）；`activateWindow`（**默认 false**，不传则不置前）开启后置前并校验前台，失败**立即** `EDITOR_UNSAFE_STATE` 而非干等超时；返回**绝对路径** + `sha256` + `stats`（可自判空图） | 是 |
+| `ue_viewport_capture` | 截取关卡视口或 PIE 画面（PNG/JPEG）；`target=pie` 为**真实游戏画面（含 UMG）**；`activateWindow`（**默认 false**）开启后置前并校验前台，失败**立即** `EDITOR_UNSAFE_STATE`；`strictSize:true` 时尺寸不符报 `SIZE_MISMATCH` 错误；返回**绝对路径** + `sha256` + `stats`（可自判空图）+ 窗口标识 | 是 |
 | `ue_blueprint` | 查询蓝图结构（父类/生成类/类型/命名图）；触发编译（变量与节点数受引擎限制，见已知限制） | 是 |
 | `ue_blueprint_edit` | 蓝图图节点编辑（AI 改逻辑总闸门，P1-6）：`add_node`（knot/comment/variable_get/variable_set/call_function/event，call_function/event 在父类上解析）、`connect`/`disconnect`（输出引脚→输入引脚）、`delete_node`；UEMCPRuntime C++ 实现，事务 + 指针校验（P0-3 防崩）；需 `allowWrite` + `confirm`、已加载蓝图、C++ 模块；编辑后不自动编译/保存（调用方显式 compile） | standard 起（需 Bridge `allowWrite` + confirm；read-only 不注册） |
 | `ue_pie_control` | 启停 PIE：`start`/`stop`/`restart`/`status`，可选 `simulate`；**不再需要 `--allow-exec`**（写动作走 `allowWrite`） | 是（只读下仅 `status`） |
@@ -53,14 +53,14 @@ UEMCP 是**客户端无关**的 Unreal Engine 5.4/5.7 编辑器 MCP（Model Cont
 | `ue_animation_inspect` | 动画资产只读 introspection：AnimSequence（playLength/skeleton + C++ 补全帧数/帧率/骨骼轨道/曲线/notifies/rootMotion）、Skeleton（骨骼树）、BlendSpace（轴/采样）、AnimMontage（section/slot）；受保护字段需 UEMCPRuntime C++ 模块，缺失返回 `unavailable` 原因码 + 警告（绝不静默空成功）；不支持的类报 `UNSUPPORTED_ANIM_CLASS`；只读，PIE 外运行 | 是 |
 | `ue_animation_blueprint` | AnimBlueprint 只读 introspection：targetSkeleton（Python）+ AnimGraph 节点列表/状态机状态（需 C++ 模块）+ variables（引擎 Python 受保护，返回原因码而非空列表）；`include` 选 skeleton/nodes/stateMachines/variables；非 AnimBlueprint 报 `NOT_AN_ANIM_BLUEPRINT`；只读 | 是 |
 | `ue_runtime_query` | 读取 PIE 运行时状态：`actors`/`actor_state`/`widgets`/`widget_tree`/`animation`（动画动作读每个 SkeletalMeshComponent 的 AnimInstance 类/当前蒙太奇+位置+播放速率+section/活动曲线/状态机当前状态；需 UEMCPRuntime C++ 模块 + 运行中的 PIE；只读） | 是 |
-| `ue_input` | 向运行中的 PIE 注入按键/鼠标（`key`/`mouse_move`/`mouse_button`），驱动玩法与 UMG 按钮做自动化试玩（需 C++ 模块 + PIE + Bridge `allowWrite`） | standard 起 |
+| `ue_input` | 向运行中的 PIE 注入按键/鼠标（`key`/`mouse_move`/`mouse_button`）+ 只读 `context` 输入目标诊断（焦点/控制器/Pawn/捕获模式）；注入返回体带 context 与「送达≠消费」警告（需 C++ 模块 + PIE + Bridge `allowWrite`；context 免 allowWrite） | standard 起 |
 | `ue_project_check` | 打包前只读就绪校验：默认地图/GameMode 配置、代码引用引擎资产的 cook 目录覆盖（BasicShapes/EngineFonts）、需烘焙光照的静态灯、编辑器 Python 不入包提醒；按 severity（error/warning/info）返回 findings | 是 |
-| `ue_project_settings` | 工程配置读 + 白名单安全写：`read` 返回 GameMapsSettings/CookerSettings/RendererSettings/InputSettings/CollisionProfile/ProjectSettings ini 配置组 + writableKeys；`set` 仅写白名单标量键（如 GameMapsSettings.GameDefaultMap），类型校验 + 回读，非白名单拒绝并列出可用键；纯 ini 编辑无通用反射；read-only 收窄为 read；PIE 中不可用 | 是（read-only 收窄为 `read`） |
+| `ue_project_settings` | 工程配置读 + 白名单安全写：`read` 返回 ini 配置组 + 规范化 UE 数组值（`arrays`）+ writableKeys/arrayWritableKeys；`set` 仅写白名单标量键；`array_add`/`array_remove` 仅写白名单数组键（如 `CookerSettings.DirectoriesToAlwaysCook`，格式校验+幂等+回读）；纯 ini 编辑无通用反射；read-only 收窄为 read；PIE 中不可用 | 是（read-only 收窄为 `read`） |
 | `ue_set_property` | 安全 primitive UPROPERTY 写（`ue_call_function` 的低风险替代）：按名写 bool/int/float/string/name/enum/byte 标量属性，类型校验 + 回读；object/struct/array 属性拒绝（崩溃风险隔离，报 `INVALID_ARGUMENT`）；需 UEMCPRuntime C++ 模块 + `allowWrite`；read-only 不注册 | standard 起（需 Bridge `allowWrite`） |
-| `ue_console_command` | 执行控制台命令（白名单限制） | **默认隐藏** |
+| `ue_console_command` | 执行控制台命令（白名单限制）；`captureOutput:true` 捕获**同步**日志输出（需 C++ 模块；异步输出走 `ue_log_query`/`ue_event_wait`） | **默认隐藏** |
 | `ue_python_exec` | 在编辑器游戏线程执行 Python（无沙箱） | **默认隐藏** |
 
-**明确不支持**：PIE 内 Actor 操作、蓝图节点创建/连线/动画蓝图编辑（需 P2 C++ 模块）、材质节点创建/删除（`ue_material_graph` 已支持节点/引脚 introspection 与 `connect` 连线）、资产导入/导出/移动、控制台输出回读、编辑器 UI/Slate 操作、Sequencer/Niagara、远程多人服务。
+**明确不支持**：PIE 内 Actor 编辑（先停 PIE）、材质节点创建/删除（`ue_material_graph` 支持节点/引脚读与 `connect` 连线）、动画蓝图图编辑（`ue_animation_blueprint` 只读）、资产导出、编辑器 UI/Slate 自动化、Sequencer/Niagara 编辑、远程多人服务、打包后运行时游戏（无编辑器 Python）。蓝图节点编辑仅限白名单节点类型（knot/comment/变量读写/call_function/event），复杂玩法逻辑归 C++/蓝图。
 
 ---
 
@@ -98,15 +98,16 @@ UEMCP 是**客户端无关**的 Unreal Engine 5.4/5.7 编辑器 MCP（Model Cont
 - Unreal Engine **5.4.x** + PythonScriptPlugin + EditorScriptingUtilities（引擎自带；实测 5.4.4）
 - Unreal Engine **5.7.x** + 同上三个插件（引擎自带；实测 5.7.4）
 - Node.js **>= 20**、pnpm 11（或 corepack）
-- 无需 Python 包管理（UE 侧仅标准库）；无需 C++ 编译
+- 无需 Python 包管理（UE 侧仅标准库）；Python 核心免编译，可选 C++ 模块首次加载时编译（需对应引擎的 C++ 环境）
 
 ### 下载
 
-最新已发布 Release **v0.1.6**，四个附件（[全部版本](https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases)）。源码与桌面交付包已迭代至 **0.2.0**，尚未发布到 GitHub Release，故下方下载链接仍指向 v0.1.6：
+最新已发布 Release **v0.2.0**，四个附件（[全部版本](https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases)）：
 
-- UE 5.4 插件包：<https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases/download/v0.1.6/UEMCPBridge-5.4.zip>
-- UE 5.7 插件包：<https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases/download/v0.1.6/UEMCPBridge-5.7.zip>
-- 校验和：<https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases/download/v0.1.6/SHA256SUMS.txt>
+- UE 5.4 插件包：<https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases/download/v0.2.0/UEMCPBridge-5.4.zip>
+- UE 5.7 插件包：<https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases/download/v0.2.0/UEMCPBridge-5.7.zip>
+- MCP Server：<https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases/download/v0.2.0/uemcp-server-0.2.0.tgz>
+- 校验和：<https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases/download/v0.2.0/SHA256SUMS.txt>
 
 安装三步：
 
@@ -116,7 +117,7 @@ UEMCP 是**客户端无关**的 Unreal Engine 5.4/5.7 编辑器 MCP（Model Cont
 
 > 不用发行包时，把仓库里的 `UEMCPBridge/` 目录放进 `Plugins/` 等价。
 
-> 插件为纯 Python，下载后无需编译：解压到 `Plugins/` 后由编辑器直接加载。
+> Python 核心下载后无需编译：解压到 `Plugins/` 后由编辑器直接加载。可选 C++ 模块 `UEMCPRuntime`（PIE/输入/运行时查询/动画读/UMG/材质图/PIE 截图/蓝图节点编辑/控制台捕获）首次加载编译；缺失时相关动作报 `CAPABILITY_UNAVAILABLE`，资产级操作仍纯 Python 可用。
 
 ### 安装（UE 侧插件）
 
@@ -143,7 +144,7 @@ curl -s http://127.0.0.1:18778/health
 接到真实工程前，按这个顺序做：
 
 1. **先备份，或确保版本控制是干净的。** 插件不会自动存盘，但编辑器里的改动会被后续保存写入工程；没有备份就不要开始。
-2. **第一轮只用只读。** 默认策略就是 `read-only`（7 个只读工具）。先用 `editor.status` / `actor.query` / `asset.search` 核对返回是否符合预期；大工程重点看 `asset.search` 的耗时与 `SEARCH_TIMEOUT`（默认 20s，可用 `searchTimeoutMs` 调大）。
+2. **第一轮只用只读。** 默认策略就是 `read-only`（21 个只读工具）。先用 `editor.status` / `actor.query` / `asset.search` 核对返回是否符合预期；大工程重点看 `asset.search` 的耗时与 `SEARCH_TIMEOUT`（默认 20s，可用 `searchTimeoutMs` 调大）。
 3. **写操作先 `dryRun`。** `actor.edit` 支持 `dryRun: true` 预演，确认变更清单后再真实执行；真实写入在编辑器事务内完成，**可用 `Ctrl+Z` 撤销**。
 4. **`allowWrite` 按需临时开启，用完立即关闭。** Server 用 `--policy standard`，Bridge 设 `"allowWrite": true`，两边都要开；Bridge 配置只在启动时读取，**改完立即改回 `false` 并重启编辑器**。
 5. **截图/视口操作时保持编辑器窗口在前台。** 无焦点时 UE 会把 tick 降到约 3 fps，`viewport.capture` 可能返回 `CAPTURE_TIMEOUT`；保持窗口可见，或增大 `timeoutMs`，或重试。
@@ -156,11 +157,11 @@ curl -s http://127.0.0.1:18778/health
 
 前置：Node.js ≥ 20。该包**未发布到 npm registry**（`npm view @uemcp/server` 返回 404 属预期），只能从 Release 附件下载。
 
-1. 从最新 Release 下载 [`uemcp-server-0.1.6.tgz`](https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases/download/v0.1.6/uemcp-server-0.1.6.tgz)（字节数与 SHA256 以同一 Release 的附件 `SHA256SUMS.txt` 为准，本文不写死——本 README 会打进该 tgz，写死其哈希即构成自我引用）。
+1. 从最新 Release 下载 [`uemcp-server-0.2.0.tgz`](https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases/download/v0.2.0/uemcp-server-0.2.0.tgz)（字节数与 SHA256 以同一 Release 的附件 `SHA256SUMS.txt` 为准，本文不写死——本 README 会打进该 tgz，写死其哈希即构成自我引用）。
 2. 全局安装（纯本地，不访问 registry）：
 
 ```bash
-npm install -g ./uemcp-server-0.1.6.tgz
+npm install -g ./uemcp-server-0.2.0.tgz
 ```
 
 3. 启动并自检：
@@ -269,12 +270,12 @@ curl -s -D - -X POST http://127.0.0.1:18777/mcp \
 
 ```bash
 cd uemcp
-pnpm smoke        # Server 自测：SMOKE RESULT: 87/87 passed
-pnpm test         # node --test：单测 + 黑盒 82 项
+pnpm smoke        # Server 自测：SMOKE RESULT: 90/90 passed
+pnpm test         # node --test：单测 + 黑盒 + CLI 文档一致性 96 项
 pnpm typecheck && pnpm build
 ```
 
-UE 侧自检（无需引擎的 20 个脚本 + 需引擎的 4 个）见 [UEMCPBridge/README.md](UEMCPBridge/README.md) §7。测试端口约定：smoke 用 18999/19001–19008、单测用 19101–19199，避开真实服务端口 18777/18778。
+UE 侧自检（无需编辑器的 41 个脚本 + 需引擎的冒烟/E2E）见 [UEMCPBridge/README.md](UEMCPBridge/README.md) §7/§10.2。测试端口约定：smoke 用 18999/19001–19008、单测用 19101–19199、CLI 文档冒烟 19210–19219，避开真实服务端口 18777/18778。
 
 ### 目录结构
 
@@ -311,7 +312,7 @@ UE 侧自检（无需引擎的 20 个脚本 + 需引擎的 4 个）见 [UEMCPBri
 
 ### 已知限制
 
-- 蓝图：节点创建/连线/删除与动画蓝图编辑**不支持**（`CAPABILITY_UNAVAILABLE`，需 P2 C++ 模块）。`blueprint.query` 现在能读到**父类 / 生成类 / 蓝图类型 / `EventGraph` / `UserConstructionScript` / `AnimGraph`**；但**变量列表与每图节点数读不到**（`UBlueprint.NewVariables`、`EdGraph.Nodes` 是引擎 protected 属性，需 C++ 模块），返回里会带 `variablesUnavailable` 说明而不是假空数组。
+- 蓝图：节点编辑经 `ue_blueprint_edit` 支持**白名单节点类型**（knot/comment/变量读写/call_function/event）+ connect/disconnect/delete_node（C++ 事务+指针校验，allowWrite+confirm，不自动编译）；**动画蓝图图编辑仍不支持**（`ue_animation_blueprint` 只读）。`blueprint.query` 能读**父类 / 生成类 / 蓝图类型 / `EventGraph` / `UserConstructionScript` / `AnimGraph`**；**变量列表与每图节点数**在引擎 Python 受保护，返回带 `variablesUnavailable`/`nodesUnavailable` 原因码而不是假空数组。
 - PIE 运行中的 Actor 编辑**不支持**：写操作返回 `EDITOR_UNSAFE_STATE`，只读查询仍可用。
 - 本插件只作用于编辑器进程：不解析离线 `.uasset`，不操作打包后的运行时。
 - 编辑器窗口失去焦点/最小化时，UE 会降低 tick 频率（实测约 3.1 fps），`viewport.capture` 可能返回 `CAPTURE_TIMEOUT`（HTTP 504 / `-32037` / `retryable=true`）。传 `activateWindow: true` 时桥接会置前并**校验前台**：若窗口仍最小化或未能置前，会**立即**返回 `EDITOR_UNSAFE_STATE`（`reason=window_not_foreground`），不再干等到超时；保持窗口在前台，或传 `activateWindow: false` 自行保证前台。
@@ -324,20 +325,20 @@ UE 侧自检（无需引擎的 20 个脚本 + 需引擎的 4 个）见 [UEMCPBri
 
 ### 贡献与反馈
 
-<!-- TODO: 补充 CONTRIBUTING.md、Issue/PR 指引、行为准则链接 -->
-- Bug 反馈与功能建议：请开 Issue（附 UE 版本、客户端、`/health` 输出与错误码）。
-- 安全问题：请勿公开披露，通过私有渠道联系维护者（占位：待补 SECURITY.md）。
+<!-- 贡献指引见 CONTRIBUTING.md；安全策略见 SECURITY.md -->
+- Bug 反馈与功能建议：请开 Issue（附 UE 版本、客户端、`/health` 输出与错误码）；贡献流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+- 安全问题：请勿公开披露，按 [SECURITY.md](SECURITY.md) 的私有渠道联系维护者。
 
 ## English
 
-UEMCP is a **client-agnostic** MCP (Model Context Protocol) service for the Unreal Engine 5.4/5.7 editor. Point Claude Code, Cursor, or any HTTP client at it and drive **the editor that is currently open** over the standard MCP protocol: query and edit actors, manage levels, search assets, tune material-instance parameters, capture the viewport, and inspect or compile Blueprints.
+UEMCP is a **client-agnostic** MCP (Model Context Protocol) service for the Unreal Engine 5.4/5.7 editor. Point Claude Code, Cursor, or any HTTP client at it and drive **the editor that is currently open** over the standard MCP protocol: build scenes and place actors, run the asset pipeline (create/import/rename/move/delete), materials and node graphs, level saves, Blueprint inspection and node editing, UMG assets plus runtime refresh, and a complete **PIE runtime verification loop** (real PIE start/stop, key/mouse injection, runtime state and animation queries, captures of the actual displayed game frame). 29 tools; every write is gated on both sides and audited.
 
 - **Client-agnostic**: MCP is the only boundary. No chat UI is embedded (Streamable HTTP, legacy SSE, and stdio transports).
 - **Editor-only**: acts on the editor process; does not parse offline `.uasset` files and does not drive packaged runtime games.
 - **Local-first**: binds to `127.0.0.1` only by default; works out of the box, no deployment.
-- **Zero-compilation UE core**: the Python core needs no C++ toolchain; the optional `UEMCPRuntime` C++ module (PIE / input / runtime query / UMG tree / material graph / PIE capture) ships as Source and compiles on first load.
+- **Zero-compilation UE core**: the Python core needs no C++ toolchain; the optional `UEMCPRuntime` C++ module (PIE / input / input diagnostics / runtime query / animation reads / UMG tree & runtime / material graph / PIE capture / Blueprint node editing / console capture) ships as Source and compiles on first load; without it the affected actions raise `CAPABILITY_UNAVAILABLE` instead of faking success.
 
-> Engine: UE **5.4 / 5.7** (tested on 5.4.4 / 5.7.4). Status: the source tree and Desktop delivery package are at **0.2.0** (APIs may change between iterations); the GitHub Release download links below still point to the latest published version.
+> Engine: UE **5.4 / 5.7** (tested on 5.4.4 / 5.7.4, live-verified on both). Current version **0.2.0** (APIs may change between iterations); downloads in the Download section below.
 
 ---
 
@@ -353,7 +354,7 @@ UEMCP is a **client-agnostic** MCP (Model Context Protocol) service for the Unre
 | `ue_asset_detail` | Structured read-only metadata for any asset: class/classPath/packageName/diskSize plus readable properties (name/type/value via the C++ module's safe ExportText — pure property read, never invokes functions) and optional dependency/referencer package lists; without the C++ module properties carry an `unavailable` reason code (never a silent empty success); missing asset raises `ASSET_NOT_FOUND`; read-only, run outside PIE | Yes |
 | `ue_asset_manage` | Asset pipeline: whitelist `create` (material/material_instance/niagara_system/sound_cue/curve_float/data_asset/blueprint/widget_blueprint), `import` (FBX/PNG/JPG/WAV/OGG/TGA/BMP/EXR), `rename`/`move`/`copy`/`delete`/`save`; blueprint-ish creations are not auto-compiled (`compiled:false` + `CREATE_NOT_COMPILED`, P0-3); create pre-checks existence and raises `CONFLICT` (no modal overwrite dialog blocking the game thread); delete needs `confirm`; an empty import result carries a reason code | standard and above (needs bridge `allowWrite`; not registered under read-only) |
 | `ue_material_params` | Read material and material-instance parameters; set instance parameters; create instances | Yes (write actions: standard and above) |
-| `ue_viewport_capture` | Capture the level viewport or the PIE frame (PNG/JPEG); `activateWindow` (**default false** — no activation unless requested) restores and verifies the foreground window and fails **fast** with `EDITOR_UNSAFE_STATE` instead of waiting for the timeout; the result carries an **absolute path** + `sha256` + `stats` (self-detect blank frames) | Yes |
+| `ue_viewport_capture` | Capture the level viewport or the PIE frame (PNG/JPEG); `target=pie` is the **actual displayed game frame including UMG**; `activateWindow` (**default false**) restores and verifies the foreground window and fails **fast** with `EDITOR_UNSAFE_STATE`; `strictSize:true` turns a size mismatch into a `SIZE_MISMATCH` error; the result carries an **absolute path** + `sha256` + `stats` (self-detect blank frames) + window identity | Yes |
 | `ue_blueprint` | Inspect Blueprint structure (parent class, generated class, type, named graphs); trigger a compile (variables and node counts are engine-limited, see known limitations) | Yes |
 | `ue_blueprint_edit` | Blueprint graph node editing (the master gate for AI logic editing, P1-6): `add_node` (knot/comment/variable_get/variable_set/call_function/event; call_function/event resolve on the parent class), `connect`/`disconnect` (output pin → input pin), `delete_node`; implemented in the UEMCPRuntime C++ module with transactions + pointer validation (P0-3 crash-safety); needs `allowWrite` + `confirm`, a loaded blueprint and the C++ module; edits are not auto-compiled or auto-saved (caller compiles explicitly) | standard and above (needs bridge `allowWrite` + confirm; not registered under read-only) |
 | `ue_pie_control` | Control Play-In-Editor: `start` / `stop` / `restart` / `status`, optional `simulate`; **no longer needs `--allow-exec`** (write actions use `allowWrite`) | Yes (read-only: `status` only) |
@@ -368,14 +369,14 @@ UEMCP is a **client-agnostic** MCP (Model Context Protocol) service for the Unre
 | `ue_animation_inspect` | Read-only animation asset introspection: AnimSequence (playLength/skeleton plus C++-only numFrames/frameRate/boneTracks/curves/notifies/rootMotion), Skeleton (bone tree), BlendSpace (axes/samples), AnimMontage (sections/slots); protected fields need the UEMCPRuntime C++ module and otherwise carry an `unavailable` reason code + warning (never a silent empty success); unsupported classes raise `UNSUPPORTED_ANIM_CLASS`; read-only, run outside PIE | Yes |
 | `ue_animation_blueprint` | Read-only AnimBlueprint introspection: targetSkeleton (Python) plus AnimGraph node list / state-machine states (need the C++ module) and variables (protected in engine Python — reported with a reason code, not a hollow empty list); `include` selects skeleton/nodes/stateMachines/variables; non-AnimBlueprint assets raise `NOT_AN_ANIM_BLUEPRINT`; read-only | Yes |
 | `ue_runtime_query` | Read live PIE runtime state: `actors` / `actor_state` / `widgets` / `widget_tree` / `animation` (the animation action reads each SkeletalMeshComponent's AnimInstance class, current montage + position + play rate + section, active curves and live state-machine states; needs the UEMCPRuntime C++ module and a running PIE session; read-only) | Yes |
-| `ue_input` | Inject key / mouse events into a running PIE session (`key` / `mouse_move` / `mouse_button`) to drive gameplay and UMG buttons for automated playtesting (needs the C++ module + PIE + bridge `allowWrite`) | standard and above |
+| `ue_input` | Inject key / mouse events into a running PIE session (`key` / `mouse_move` / `mouse_button`) plus a read-only `context` input-target diagnostic (focus / controller / pawn / capture mode); injections return a context snapshot and a delivered-not-consumed warning (needs the C++ module + PIE + bridge `allowWrite`; `context` needs no allowWrite) | standard and above |
 | `ue_project_check` | Read-only pre-packaging readiness check: default map / GameMode config, cook-directory coverage for code-referenced engine assets (BasicShapes/EngineFonts), static-mobility lights that need built lighting, and a reminder that editor Python does not run in a packaged game; findings carry severity (error/warning/info) | Yes |
-| `ue_project_settings` | Read project config + whitelisted safe write: `read` returns GameMapsSettings/CookerSettings/RendererSettings/InputSettings/CollisionProfile/ProjectSettings ini groups + writableKeys; `set` writes only whitelisted scalar keys (e.g. GameMapsSettings.GameDefaultMap) with type validation + read-back, rejecting others with the available key list; pure ini editing, no generic reflection; read-only narrows to `read`; unavailable during PIE | Yes (read-only narrows to `read`) |
+| `ue_project_settings` | Read project config + whitelisted safe write: `read` returns ini groups + normalized UE array values (`arrays`) + writableKeys/arrayWritableKeys; `set` writes only whitelisted scalar keys; `array_add`/`array_remove` write only whitelisted array keys (e.g. `CookerSettings.DirectoriesToAlwaysCook`, format-validated, idempotent, read-back verified); pure ini editing, no generic reflection; read-only narrows to `read`; unavailable during PIE | Yes (read-only narrows to `read`) |
 | `ue_set_property` | Safe primitive UPROPERTY write (the low-risk alternative to `ue_call_function`): write a bool/int/float/string/name/enum/byte scalar property by name with type validation + read-back; object/struct/array properties are rejected for crash safety (`INVALID_ARGUMENT`); needs the UEMCPRuntime C++ module + `allowWrite`; not registered under read-only | standard and above (needs bridge `allowWrite`) |
-| `ue_console_command` | Run console commands (allowlist-restricted) | **Hidden** |
+| `ue_console_command` | Run console commands (allowlist-restricted); `captureOutput:true` captures the **synchronous** log output (needs the C++ module; async output belongs to `ue_log_query` / `ue_event_wait`) | **Hidden** |
 | `ue_python_exec` | Run Python on the editor game thread (no sandbox) | **Hidden** |
 
-**Explicitly not supported**: actor edits while PIE is running; Blueprint node creation, wiring and animation Blueprint editing (needs a P2 C++ module); material node creation/deletion (`ue_material_graph` already supports node/pin introspection and `connect` wiring); asset import, export or move; console output capture; editor UI/Slate automation; Sequencer/Niagara; remote multi-user service.
+**Explicitly not supported**: actor edits while PIE is running (stop PIE first); material node creation/deletion (`ue_material_graph` supports node/pin reads and `connect` wiring); animation-Blueprint graph editing (`ue_animation_blueprint` is read-only); asset export; editor UI/Slate automation; Sequencer/Niagara editing; remote multi-user service; packaged runtime games (no editor Python there). Blueprint node editing is limited to whitelisted node types (knot/comment/variable get-set/call_function/event); complex gameplay logic belongs in C++/Blueprint.
 
 ---
 
@@ -417,11 +418,12 @@ UEMCP is a **client-agnostic** MCP (Model Context Protocol) service for the Unre
 
 ### Download
 
-Latest published release: **v0.1.6**, four assets ([all releases](https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases)). The source tree and Desktop delivery package are at **0.2.0**, not yet published to GitHub Releases, so the download links below still point to v0.1.6:
+Latest published release: **v0.2.0**, four assets ([all releases](https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases)):
 
-- UE 5.4 plugin: <https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases/download/v0.1.6/UEMCPBridge-5.4.zip>
-- UE 5.7 plugin: <https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases/download/v0.1.6/UEMCPBridge-5.7.zip>
-- Checksums: <https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases/download/v0.1.6/SHA256SUMS.txt>
+- UE 5.4 plugin: <https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases/download/v0.2.0/UEMCPBridge-5.4.zip>
+- UE 5.7 plugin: <https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases/download/v0.2.0/UEMCPBridge-5.7.zip>
+- MCP server: <https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases/download/v0.2.0/uemcp-server-0.2.0.tgz>
+- Checksums: <https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases/download/v0.2.0/SHA256SUMS.txt>
 
 Install in three steps:
 
@@ -458,7 +460,7 @@ curl -s http://127.0.0.1:18778/health
 Before pointing it at a production project, work through this list in order:
 
 1. **Back up first, or make sure version control is clean.** The plugin never saves on its own, but editor changes are written to the project by later saves. Do not start without a backup.
-2. **Start read-only.** The default policy is `read-only` (7 read-only tools). Check that `editor.status` / `actor.query` / `asset.search` return what you expect; on large projects watch `asset.search` latency and `SEARCH_TIMEOUT` (20 s by default, raise `searchTimeoutMs` if needed).
+2. **Start read-only.** The default policy is `read-only` (21 read-only tools). Check that `editor.status` / `actor.query` / `asset.search` return what you expect; on large projects watch `asset.search` latency and `SEARCH_TIMEOUT` (20 s by default, raise `searchTimeoutMs` if needed).
 3. **Rehearse writes with `dryRun`.** `actor.edit` accepts `dryRun: true`; review the planned changes before running for real. Writes run inside an editor transaction, so **`Ctrl+Z` undoes them**.
 4. **Turn `allowWrite` on only when needed, and off right after.** Enable both sides: server `--policy standard` and bridge `"allowWrite": true`. The bridge reads its settings at startup, so **set it back to `false` and restart the editor** when you are done.
 5. **Keep the editor window in the foreground for captures.** Without focus, UE throttles ticks to about 3 fps and `viewport.capture` may return `CAPTURE_TIMEOUT`; keep the window visible, raise `timeoutMs`, or retry.
@@ -471,11 +473,11 @@ Before pointing it at a production project, work through this list in order:
 
 Requires Node.js ≥ 20. This package is **not published to the npm registry** — `npm view @uemcp/server` returning 404 is expected; download it from the Release assets only.
 
-1. Download [`uemcp-server-0.1.6.tgz`](https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases/download/v0.1.6/uemcp-server-0.1.6.tgz) from the latest Release (size in bytes and SHA256 are authoritative in the same release's `SHA256SUMS.txt` asset and intentionally not hard-coded here — this README ships inside that tgz, so quoting its own hash would be self-referential).
+1. Download [`uemcp-server-0.2.0.tgz`](https://github.com/KyuuKyuuStone/UEMCP-OpenSource/releases/download/v0.2.0/uemcp-server-0.2.0.tgz) from the latest Release (size in bytes and SHA256 are authoritative in the same release's `SHA256SUMS.txt` asset and intentionally not hard-coded here — this README ships inside that tgz, so quoting its own hash would be self-referential).
 2. Install it globally (purely local, no registry access):
 
 ```bash
-npm install -g ./uemcp-server-0.1.6.tgz
+npm install -g ./uemcp-server-0.2.0.tgz
 ```
 
 3. Start it and check the health endpoint:
@@ -584,12 +586,12 @@ Enable writes in this order (both sides must agree):
 
 ```bash
 cd uemcp
-pnpm smoke        # server self-test: SMOKE RESULT: 87/87 passed
-pnpm test         # node --test: unit + black-box, 82 cases
+pnpm smoke        # server self-test: SMOKE RESULT: 90/90 passed
+pnpm test         # node --test: unit + black-box + CLI-docs consistency, 96 cases
 pnpm typecheck && pnpm build
 ```
 
-UE-side self-checks (20 scripts that need no engine, plus 4 that require one) are documented in [UEMCPBridge/README.md](UEMCPBridge/README.md) §7. Test ports: 18999 and 19001–19008 for smoke, 19101–19199 for unit tests, so the real 18777/18778 ports are never touched.
+UE-side self-checks (41 scripts that need no engine, plus live smoke/E2E that require one) are documented in [UEMCPBridge/README.md](UEMCPBridge/README.md) §7/§10.2. Test ports: 18999 and 19001–19008 for smoke, 19101–19199 for unit tests, 19210–19219 for the CLI-docs smoke, so the real 18777/18778 ports are never touched.
 
 ### Repository layout
 
@@ -626,7 +628,7 @@ Three pitfalls that cost our business team real debugging time during a two-day 
 
 ### Known limitations
 
-- Blueprint: node creation, wiring, deletion and animation Blueprint editing are **not supported** (`CAPABILITY_UNAVAILABLE`; needs a P2 C++ module). `blueprint.query` now reads **parent class / generated class / Blueprint type / `EventGraph` / `UserConstructionScript` / `AnimGraph`**; **variable lists and per-graph node counts remain unreadable** (`UBlueprint.NewVariables` and `EdGraph.Nodes` are protected engine properties and need a C++ module). The response says so via `variablesUnavailable` instead of returning a fake empty array.
+- Blueprint: node editing is supported via `ue_blueprint_edit` for **whitelisted node types** (knot/comment/variable get-set/call_function/event) plus connect/disconnect/delete_node (C++ transactions + pointer validation, allowWrite+confirm, no auto-compile); **animation-Blueprint graph editing remains unsupported** (`ue_animation_blueprint` is read-only). `blueprint.query` reads **parent class / generated class / Blueprint type / `EventGraph` / `UserConstructionScript` / `AnimGraph`**; **variable lists and per-graph node counts** are protected in engine Python and come back with `variablesUnavailable`/`nodesUnavailable` reason codes instead of fake empty arrays.
 - Actor edits inside PIE are **not supported**: write operations return `EDITOR_UNSAFE_STATE`; read-only queries still work.
 - The plugin acts on the editor process only: it does not parse offline `.uasset` files and does not operate on packaged runtimes.
 - When the editor window is minimized or unfocused, UE throttles ticks (about 3.1 fps in our test), so `viewport.capture` may return `CAPTURE_TIMEOUT` (HTTP 504 / `-32037` / `retryable=true`). With `activateWindow: true` the bridge restores the window and **verifies the foreground window**: if it is still minimized or could not be brought forward, the call fails **immediately** with `EDITOR_UNSAFE_STATE` (`reason=window_not_foreground`) instead of waiting for the timeout. Keep the window in the foreground, or pass `activateWindow: false` and guarantee it yourself.
@@ -639,6 +641,6 @@ Three pitfalls that cost our business team real debugging time during a two-day 
 
 ### Contributing
 
-<!-- TODO: add CONTRIBUTING.md, issue/PR guidelines and a code-of-conduct link -->
-- Bugs and feature requests: open an issue (include your UE version, MCP client, `/health` output and error code).
-- Security: do not disclose publicly; contact the maintainers privately (placeholder: SECURITY.md pending).
+<!-- Contribution guidelines: CONTRIBUTING.md; security policy: SECURITY.md -->
+- Bugs and feature requests: open an issue (include your UE version, MCP client, `/health` output and error code); contribution flow in [CONTRIBUTING.md](CONTRIBUTING.md).
+- Security: do not disclose publicly; contact the maintainers via the private channel in [SECURITY.md](SECURITY.md).

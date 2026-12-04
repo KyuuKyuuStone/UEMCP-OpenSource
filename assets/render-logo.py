@@ -1,281 +1,133 @@
 #!/usr/bin/env python3
-"""Render the UEMCP brand PNGs from the same vector geometry as the SVGs.
+"""Render UEMCP brand assets from the approved owl master (01-blindbox).
 
-The mark is a U-shaped bridge: two port nodes at the top, one curved span, and
-a diamond gateway node where the span bottoms out.  The wordmark is a monoline
-"UEMCP" built from the same stroke weight family.
+Identity (user-approved 2026-12-01): 3D soft-cute blind-box baby owl perched on
+a glowing glass cube (UE), AI neural orb + light arc, navy background with
+cyan/violet rim light. Master: ../UEMCPBridge/Resources/Icon-Master-1328.png.
 
-Everything is drawn at 4x and downsampled with LANCZOS, so the PNGs stay crisp
-at every size.  Coordinates here mirror the numbers in logo.svg,
-logo-mark.svg and logo-on-dark.svg (512 x 512 design grid).
+Outputs (all reproducible, Pillow only):
+  logo-128.png / logo-512.png  rounded owl badge, transparent outside
+  logo.svg / logo-on-dark.svg  SVG containers embedding the light/dark lockup
+                               (badge + UEMCP wordmark); raster art cannot be
+                               vectorized honestly, so the SVG wraps PNG data
+  logo-mark.svg                SVG container embedding the badge only
+  social-preview.png           1280x640 GitHub social preview (navy + owl + tagline)
 
-Usage:
-    python assets/render-logo.py
-    python assets/render-logo.py --out-dir assets
-
-Requires Pillow (only third-party dependency, and only for this script).
+Usage: python assets/render-logo.py
 """
 
-import argparse
-import math
+import base64
+import io
 import os
 
 from PIL import Image, ImageDraw, ImageFont
 
-# --------------------------------------------------------------------------
-# Brand palette
-# --------------------------------------------------------------------------
-INK = "#0B1220"
-PAPER = "#F7F9FC"
-ACCENT = "#22D3EE"
-ACCENT_DEEP = "#0891B2"
-SLATE = "#7C8CA6"
-NIGHT = "#0B1220"
+HERE = os.path.dirname(os.path.abspath(__file__))
+MASTER = os.path.join(HERE, "..", "UEMCPBridge", "Resources", "Icon-Master-1328.png")
 
-DESIGN = 512
-SUPERSAMPLE = 4
+INK = (11, 18, 32, 255)        # #0B1220
+PAPER = (247, 249, 252, 255)   # #F7F9FC
+ACCENT = (34, 211, 238, 255)   # #22D3EE
+SLATE = (124, 140, 166, 255)   # #7C8CA6
+NAVY = (11, 18, 32, 255)
 
-# --------------------------------------------------------------------------
-# Geometry (512 x 512 design grid)
-# --------------------------------------------------------------------------
-MARK_STROKE = 40.0
-PORT_RADIUS = 40.0
-PORT_LEFT = (150.0, 94.0)
-PORT_RIGHT = (362.0, 94.0)
-SPAN_CENTER = (256.0, 214.0)
-SPAN_RADIUS = 106.0
-DIAMOND_CENTER = (256.0, 320.0)
-DIAMOND_HALF = 36.0
-
-WORD_STROKE = 22.0
-WORD_TOP = 402.0
-WORD_BOTTOM = 460.0
-LETTER_W = 48.0
-LETTER_X = [90.0, 164.0, 238.0, 312.0, 386.0]
-
-DESIGN_TOP = PORT_LEFT[1] - PORT_RADIUS
-DESIGN_BOTTOM = WORD_BOTTOM + WORD_STROKE / 2.0
+FONT_CANDIDATES = [
+    "C:/Windows/Fonts/arablack.ttf",   # Arial Black
+    "C:/Windows/Fonts/arialbd.ttf",
+    "C:/Windows/Fonts/segoeuib.ttf",
+]
 
 
-def _arc(cx, cy, radius, start_deg, end_deg, steps=96):
-    points = []
-    for index in range(steps + 1):
-        angle = math.radians(start_deg + (end_deg - start_deg) * index / steps)
-        points.append((cx + radius * math.cos(angle), cy + radius * math.sin(angle)))
-    return points
+def font(size):
+    for path in FONT_CANDIDATES:
+        if os.path.isfile(path):
+            return ImageFont.truetype(path, size)
+    return ImageFont.load_default()
 
 
-def u_span():
-    """Left port -> down -> bottom semicircle -> up -> right port."""
-    points = [PORT_LEFT, (PORT_LEFT[0], SPAN_CENTER[1])]
-    points += _arc(SPAN_CENTER[0], SPAN_CENTER[1], SPAN_RADIUS, 180.0, 0.0)
-    points += [(PORT_RIGHT[0], SPAN_CENTER[1]), PORT_RIGHT]
-    return points
+def rounded_badge(master, size, radius_ratio=0.16):
+    badge = master.resize((size, size), Image.LANCZOS).convert("RGBA")
+    mask = Image.new("L", (size, size), 0)
+    d = ImageDraw.Draw(mask)
+    d.rounded_rectangle([0, 0, size - 1, size - 1], radius=int(size * radius_ratio), fill=255)
+    badge.putalpha(mask)
+    return badge
 
 
-def wordmark_paths():
-    """Five monoline letters on the 512 grid, centred at x=256."""
-    top, bottom = WORD_TOP, WORD_BOTTOM
-    paths = []
-
-    # U
-    x = LETTER_X[0]
-    radius = LETTER_W / 2.0
-    paths.append([(x, top), (x, bottom - radius)])
-    paths.append(_arc(x + radius, bottom - radius, radius, 180.0, 0.0, 48))
-    paths.append([(x + LETTER_W, bottom - radius), (x + LETTER_W, top)])
-
-    # E
-    x = LETTER_X[1]
-    paths.append([(x + LETTER_W, top), (x, top), (x, bottom), (x + LETTER_W, bottom)])
-    paths.append([(x, (top + bottom) / 2.0), (x + LETTER_W - 6, (top + bottom) / 2.0)])
-
-    # M
-    x = LETTER_X[2]
-    paths.append([
-        (x, bottom), (x, top),
-        (x + LETTER_W / 2.0, bottom - 24),
-        (x + LETTER_W, top), (x + LETTER_W, bottom),
-    ])
-
-    # C (open to the right)
-    x = LETTER_X[3]
-    radius = (bottom - top) / 2.0
-    center_y = (top + bottom) / 2.0
-    paths.append(_arc(x + radius, center_y, radius, -49.2, -310.8, 96))
-
-    # P (narrower bowl)
-    x = LETTER_X[4]
-    bowl_w = 40.0
-    bowl_h = 34.0
-    bowl_r = bowl_h / 2.0
-    bowl_y = top + bowl_h / 2.0
-    paths.append([(x, bottom), (x, top), (x + bowl_w - bowl_r, top)]
-                 + _arc(x + bowl_w - bowl_r, bowl_y, bowl_r, -90.0, 90.0, 32)
-                 + [(x, top + bowl_h)])
-    return paths
+def wordmark(draw, text, cx, y, size, color):
+    f = font(size)
+    # manual letter spacing for a chunky wordmark
+    spacing = int(size * 0.06)
+    widths = [draw.textlength(ch, font=f) for ch in text]
+    total = sum(widths) + spacing * (len(text) - 1)
+    x = cx - total / 2
+    for ch, w in zip(text, widths):
+        draw.text((x, y), ch, font=f, fill=color)
+        x += w + spacing
+    return total
 
 
-def _stroke(draw, points, color, width):
-    """Round-cap, round-join stroke drawn by stamping discs along the path.
-
-    Pillow's wide-line joints leave spokes on long curves, so the path is
-    resampled and stamped instead; this also matches SVG round joins exactly.
-    """
-    if len(points) < 2:
-        return
-    radius = width / 2.0
-    step = max(0.6, width / 6.0)
-    for (x0, y0), (x1, y1) in zip(points, points[1:]):
-        distance = math.hypot(x1 - x0, y1 - y0)
-        count = max(1, int(distance / step))
-        for index in range(count + 1):
-            t = index / float(count)
-            x = x0 + (x1 - x0) * t
-            y = y0 + (y1 - y0) * t
-            draw.ellipse([x - radius, y - radius, x + radius, y + radius], fill=color)
+def lockup(badge_size, word_color, canvas=512):
+    img = Image.new("RGBA", (canvas, canvas), (0, 0, 0, 0))
+    badge = rounded_badge(Image.open(MASTER).convert("RGBA"), badge_size)
+    bx = (canvas - badge_size) // 2
+    img.paste(badge, (bx, 24), badge)
+    d = ImageDraw.Draw(img)
+    wordmark(d, "UEMCP", canvas / 2, badge_size + 40, int(canvas * 0.155), word_color)
+    return img
 
 
-def _diamond(draw, center, half, color):
-    cx, cy = center
-    draw.polygon(
-        [(cx, cy - half), (cx + half, cy), (cx, cy + half), (cx - half, cy)],
-        fill=color,
+def svg_wrap(png_bytes, viewBox="0 0 512 512"):
+    b64 = base64.b64encode(png_bytes).decode("ascii")
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+        'viewBox="%s" width="512" height="512">\n'
+        '  <image width="512" height="512" xlink:href="data:image/png;base64,%s"/>\n'
+        '</svg>\n' % (viewBox, b64)
     )
 
 
-def draw_logo(image, offset, scale, palette, wordmark=True):
-    draw = ImageDraw.Draw(image)
-    ox, oy = offset
-    stroke = MARK_STROKE * scale
-    span = [(ox + x * scale, oy + y * scale) for x, y in u_span()]
-    _stroke(draw, span, palette["mark"], stroke)
-    for port in (PORT_LEFT, PORT_RIGHT):
-        cx, cy = ox + port[0] * scale, oy + port[1] * scale
-        r = PORT_RADIUS * scale
-        draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=palette["mark"])
-    _diamond(
-        draw,
-        (ox + DIAMOND_CENTER[0] * scale, oy + DIAMOND_CENTER[1] * scale),
-        DIAMOND_HALF * scale,
-        palette["accent"],
-    )
-    if wordmark:
-        for path in wordmark_paths():
-            scaled = [(ox + x * scale, oy + y * scale) for x, y in path]
-            _stroke(draw, scaled, palette["word"], WORD_STROKE * scale)
+def png_bytes(img):
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
 
 
-def _canvas(size):
-    return Image.new("RGBA", (size * SUPERSAMPLE, size * SUPERSAMPLE), (0, 0, 0, 0))
+def social_preview():
+    W, H = 1280, 640
+    img = Image.new("RGBA", (W, H), NAVY)
+    d = ImageDraw.Draw(img)
+    badge = rounded_badge(Image.open(MASTER).convert("RGBA"), 440)
+    img.paste(badge, (90, 100), badge)
+    wordmark(d, "UEMCP", 880, 150, 110, PAPER)
+    d.rectangle([660, 300, 1100, 306], fill=ACCENT)
+    f32 = font(34)
+    d.text((660, 340), "Client-agnostic MCP bridge", font=f32, fill=PAPER)
+    d.text((660, 386), "for the Unreal Editor", font=f32, fill=PAPER)
+    f26 = font(24)
+    d.text((660, 452), "UE 5.4 / 5.7  ·  29 tools  ·  verified on both engines", font=f26, fill=SLATE)
+    d.text((660, 492), "scene · assets · materials · PIE · input · capture · UMG", font=f26, fill=SLATE)
+    return img.convert("RGB")
 
 
-def _downsample(image, size):
-    return image.resize((size, size), Image.LANCZOS)
-
-
-def render_logo(size, palette, wordmark=True):
-    big = _canvas(size)
-    scale = (size * SUPERSAMPLE) / float(DESIGN)
-    draw_logo(big, (0.0, 0.0), scale, palette, wordmark=wordmark)
-    return _downsample(big, size)
-
-
-# --------------------------------------------------------------------------
-# Social preview (1280 x 640)
-# --------------------------------------------------------------------------
-SOCIAL_W, SOCIAL_H = 1280, 640
-
-
-def _font(size, bold=False):
-    candidates = []
-    if bold:
-        candidates += ["segoeuib.ttf", "seguisb.ttf", "arialbd.ttf", "DejaVuSans-Bold.ttf"]
-    else:
-        candidates += ["segoeui.ttf", "arial.ttf", "DejaVuSans.ttf"]
-    for name in candidates:
-        try:
-            return ImageFont.truetype(name, size)
-        except OSError:
-            continue
-    try:
-        return ImageFont.load_default(size=size)
-    except TypeError:  # Pillow < 10.1
-        return ImageFont.load_default()
-
-
-def _centered(draw, text, font, y, fill, width=SOCIAL_W):
-    left, top, right, bottom = draw.textbbox((0, 0), text, font=font)
-    draw.text(((width - (right - left)) / 2.0 - left, y - top), text, font=font, fill=fill)
-
-
-def render_social(path):
-    scale_factor = SUPERSAMPLE // 2  # 2x is enough for 1280 px
-    width, height = SOCIAL_W * scale_factor, SOCIAL_H * scale_factor
-    image = Image.new("RGBA", (width, height), NIGHT)
-    draw = ImageDraw.Draw(image)
-
-    # Gradient wash: a soft accent glow behind the logo.
-    glow = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-    glow_draw = ImageDraw.Draw(glow)
-    cx, cy = width // 2, int(height * 0.33)
-    for step in range(10, 0, -1):
-        radius = int(width * 0.055 * step)
-        alpha = max(0, 10 - step) * 2
-        glow_draw.ellipse(
-            [cx - radius, cy - radius * 0.6, cx + radius, cy + radius * 0.6],
-            fill=(34, 211, 238, alpha),
-        )
-    image = Image.alpha_composite(image, glow)
-    draw = ImageDraw.Draw(image)
-
-    # Logo lockup, vertically centred around 33% of the canvas height.
-    scale = 0.58 * scale_factor
-    ox = width / 2.0 - 256.0 * scale
-    oy = height * 0.335 - ((DESIGN_TOP + DESIGN_BOTTOM) / 2.0) * scale
-    draw_logo(image, (ox, oy), scale, {"mark": PAPER, "word": PAPER, "accent": ACCENT})
-
-    rule_w = int(64 * scale_factor)
-    rule_y = int(height * 0.635)
-    draw.rounded_rectangle(
-        [width // 2 - rule_w // 2, rule_y, width // 2 + rule_w // 2, rule_y + int(4 * scale_factor)],
-        radius=int(2 * scale_factor),
-        fill=ACCENT,
-    )
-
-    headline_font = _font(int(38 * scale_factor), bold=True)
-    sub_font = _font(int(23 * scale_factor), bold=False)
-    url_font = _font(int(19 * scale_factor), bold=False)
-    _centered(draw, "Client-agnostic MCP gateway for editor automation",
-              headline_font, int(height * 0.685), PAPER, width=width)
-    _centered(draw, "Pure Python bridge  ·  no C++ build  ·  loopback only",
-              sub_font, int(height * 0.785), SLATE, width=width)
-    _centered(draw, "github.com/KyuuKyuuStone/UEMCP-OpenSource",
-              url_font, int(height * 0.92), "#4B5B73", width=width)
-
-    image = image.resize((SOCIAL_W, SOCIAL_H), Image.LANCZOS)
-    image.convert("RGB").save(path, "PNG", optimize=True)
-
-
-# --------------------------------------------------------------------------
 def main():
-    parser = argparse.ArgumentParser(description="Render UEMCP brand PNGs")
-    parser.add_argument("--out-dir", default=os.path.dirname(os.path.abspath(__file__)))
-    args = parser.parse_args()
-    out_dir = os.path.abspath(args.out_dir)
-    os.makedirs(out_dir, exist_ok=True)
+    master = Image.open(MASTER).convert("RGBA")
+    badge512 = rounded_badge(master, 512)
+    badge128 = rounded_badge(master, 128)
+    badge512.save(os.path.join(HERE, "logo-512.png"))
+    badge128.save(os.path.join(HERE, "logo-128.png"))
 
-    light = {"mark": INK, "word": INK, "accent": ACCENT_DEEP}
-    dark = {"mark": PAPER, "word": PAPER, "accent": ACCENT}
+    light = lockup(360, INK)
+    dark = lockup(360, PAPER)
+    with open(os.path.join(HERE, "logo.svg"), "w", encoding="utf-8") as fh:
+        fh.write(svg_wrap(png_bytes(light)))
+    with open(os.path.join(HERE, "logo-on-dark.svg"), "w", encoding="utf-8") as fh:
+        fh.write(svg_wrap(png_bytes(dark)))
+    with open(os.path.join(HERE, "logo-mark.svg"), "w", encoding="utf-8") as fh:
+        fh.write(svg_wrap(png_bytes(badge512)))
 
-    render_logo(DESIGN, light).save(os.path.join(out_dir, "logo-512.png"), "PNG", optimize=True)
-    render_logo(128, light).save(os.path.join(out_dir, "logo-128.png"), "PNG", optimize=True)
-    render_social(os.path.join(out_dir, "social-preview.png"))
-
-    for name in ("logo-512.png", "logo-128.png", "social-preview.png"):
-        path = os.path.join(out_dir, name)
-        with Image.open(path) as check:
-            print("%s  %dx%d %s  %d bytes" % (name, check.width, check.height, check.format, os.path.getsize(path)))
+    social_preview().save(os.path.join(HERE, "social-preview.png"))
+    print("BRAND_RENDER ok: logo-128/512.png, logo.svg, logo-on-dark.svg, logo-mark.svg, social-preview.png")
 
 
 if __name__ == "__main__":

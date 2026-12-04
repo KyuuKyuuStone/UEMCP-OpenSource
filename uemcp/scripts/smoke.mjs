@@ -14,6 +14,14 @@ import { mkdtempSync, readdirSync, readFileSync, existsSync, rmSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { validate, outputSchemaBranches } from "./output-schema-validator.mjs";
+import { TOOL_NAMES } from "../packages/shared/dist/index.js";
+
+// R4: policy matrices derive from the single-source catalog, not hand lists.
+const ALL_TOOLS = [...TOOL_NAMES].sort();
+const P2_TOOLS = ["ue_console_command", "ue_python_exec"];
+const WRITE_PRIMS = ["ue_actor_edit", "ue_call_function", "ue_input", "ue_set_property", "ue_asset_manage", "ue_blueprint_edit"];
+const STD_TOOLS = ALL_TOOLS.filter((n) => !P2_TOOLS.includes(n));
+const RO_TOOLS = STD_TOOLS.filter((n) => !WRITE_PRIMS.includes(n));
 
 const SERVER = new URL("../packages/server/dist/index.js", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
 const MOCK = new URL("./mock-bridge.mjs", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
@@ -223,11 +231,7 @@ async function runSuite(home) {
   section("tools/list: policy matrix (PROTO-03)");
   const listStd = await rpc(PORT, { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }, { headers: H });
   const namesStd = (listStd.json?.result?.tools ?? []).map((t) => t.name).sort();
-  check("standard = exactly 16 tools", namesStd.length === 16 && JSON.stringify(namesStd) === JSON.stringify([
-    "ue_actor_edit", "ue_actor_query", "ue_asset_search", "ue_blueprint", "ue_call_function",
-    "ue_editor_status", "ue_input", "ue_level_control", "ue_log_query", "ue_material_params",
-    "ue_pie_control", "ue_policy_explain", "ue_project_check", "ue_reflect", "ue_umg_control", "ue_viewport_capture",
-  ]), JSON.stringify(namesStd));
+  check(`standard = exactly ${STD_TOOLS.length} tools`, namesStd.length === STD_TOOLS.length && JSON.stringify(namesStd) === JSON.stringify(STD_TOOLS), JSON.stringify(namesStd));
   const stdTool = (n) => listStd.json.result.tools.find((t) => t.name === n);
   check("standard: ue_editor_status readOnlyHint=true (§5.0.4)", stdTool("ue_editor_status").annotations?.readOnlyHint === true);
   check("standard: ue_level_control readOnlyHint=false", stdTool("ue_level_control").annotations?.readOnlyHint === false);
@@ -300,11 +304,7 @@ async function runSuite(home) {
   }
   const ro = await toolNames(PORT2);
   const roNames = ro.tools.map((t) => t.name).sort();
-  check("read-only = exactly 13 tools", roNames.length === 13 && JSON.stringify(roNames) === JSON.stringify([
-    "ue_actor_query", "ue_asset_search", "ue_blueprint", "ue_editor_status",
-    "ue_level_control", "ue_log_query", "ue_material_params", "ue_pie_control",
-    "ue_policy_explain", "ue_project_check", "ue_reflect", "ue_umg_control", "ue_viewport_capture",
-  ]), JSON.stringify(roNames));
+  check(`read-only = exactly ${RO_TOOLS.length} tools`, roNames.length === RO_TOOLS.length && JSON.stringify(roNames) === JSON.stringify(RO_TOOLS), JSON.stringify(roNames));
   const roLevel = ro.tools.find((t) => t.name === "ue_level_control");
   check("read-only ue_level_control action enum narrowed", JSON.stringify(roLevel.inputSchema.properties.action.enum) === JSON.stringify(["get_current", "list_dirty"]), JSON.stringify(roLevel.inputSchema.properties.action));
   const roMat = ro.tools.find((t) => t.name === "ue_material_params");
@@ -323,7 +323,7 @@ async function runSuite(home) {
 
   const full = await toolNames(PORT3);
   const fullNames = full.tools.map((t) => t.name).sort();
-  check("full + both switches = exactly 18 tools", fullNames.length === 18 && fullNames.includes("ue_console_command") && fullNames.includes("ue_python_exec"));
+  check(`full + both switches = exactly ${ALL_TOOLS.length} tools`, fullNames.length === ALL_TOOLS.length && fullNames.includes("ue_console_command") && fullNames.includes("ue_python_exec"));
   check("read-only hides ue_input (write-class)", !roNames.includes("ue_input"), JSON.stringify(roNames));
   check("ue_project_check visible in all policies with readOnlyHint=true", [ro.tools, listStd.json.result.tools, full.tools].every((ts) => { const t = ts.find((x) => x.name === "ue_project_check"); return t && t.annotations.readOnlyHint === true; }));
   check("ue_policy_explain visible in read-only, standard and full", [roNames, namesStd, fullNames].every((n) => n.includes("ue_policy_explain")), JSON.stringify({ ro: roNames.includes("ue_policy_explain"), std: namesStd.includes("ue_policy_explain"), full: fullNames.includes("ue_policy_explain") }));
@@ -575,7 +575,7 @@ async function runSuite(home) {
   const stdioLines = stdioResult.out.split("\n").filter((l) => l.trim());
   check("stdio stdout: every line valid JSON-RPC (PROTO-16)", stdioLines.length >= 2 && stdioLines.every((l) => { try { const j = JSON.parse(l); return j.jsonrpc === "2.0"; } catch { return false; } }), stdioResult.out.slice(0, 200));
   const stdioTools = (() => { for (const l of stdioLines) { try { const j = JSON.parse(l); if (j.id === 2) return j.result?.tools?.length; } catch { /* skip */ } } return undefined; })();
-  check("stdio tools/list = 16 (standard)", stdioTools === 16, `got ${stdioTools}`);
+  check(`stdio tools/list = ${STD_TOOLS.length} (standard)`, stdioTools === STD_TOOLS.length, `got ${stdioTools}`);
   check("stdio stderr has JSON log", (() => stdioResult.errOut.split("\n").some((l) => { try { const j = JSON.parse(l); return typeof j.event === "string"; } catch { return false; } }))());
 
   // ---- cleanup ----
