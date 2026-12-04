@@ -69,6 +69,7 @@ ERROR_TABLE = {
     "ACTOR_NOT_FOUND": (-32044, 404, False),
     "UNSUPPORTED_ANIM_CLASS": (-32045, 400, False),
     "NOT_AN_ANIM_BLUEPRINT": (-32046, 400, False),
+    "SIZE_MISMATCH": (-32047, 409, False),
 }
 
 # JSON-RPC envelope-level codes (not tool errors).

@@ -577,7 +577,8 @@ def _finalize_file(target_path, started_at):
 
 
 def _capture_pie_native(target_path, width, height, image_format, return_mode,
-                        activate_window, activation_info, capture_warnings):
+                        activate_window, activation_info, capture_warnings,
+                        strict_size=False):
     """Capture the real PIE backbuffer via the C++ helper (0.2.0 P0 fix).
 
     ``take_high_res_screenshot`` reads the editor level viewport and returns a
@@ -631,6 +632,16 @@ def _capture_pie_native(target_path, width, height, image_format, return_mode,
     if image_format != "png":
         warnings.append("FORMAT_MISMATCH: native PIE capture always writes PNG")
     if (actual_w, actual_h) != (width, height):
+        if strict_size:
+            # R4 P2-6: callers that need exact dimensions (image comparison /
+            # visual automation) can opt into a hard failure instead of a warning.
+            raise RpcError(
+                "SIZE_MISMATCH",
+                "strictSize: requested %dx%d but the native PIE viewport is %dx%d"
+                % (width, height, actual_w, actual_h),
+                {"requestedWidth": width, "requestedHeight": height,
+                 "width": actual_w, "height": actual_h},
+            )
         warnings.append(
             "SIZE_MISMATCH: requested %dx%d but the native PIE viewport is %dx%d; "
             "the image uses the actual size (width/height fields)."
@@ -704,6 +715,7 @@ def handle(server, params):
             "activateWindow",
             "timeoutMs",
             "path",
+            "strictSize",
         },
     )
     target = get_enum(params, "target", {"level_viewport", "pie"}, default="level_viewport")
@@ -714,6 +726,7 @@ def handle(server, params):
     return_mode = get_enum(params, "returnMode", {"image", "file"}, default="image")
     get_bool(params, "hideEditorUI", default=True)
     activate_window = get_bool(params, "activateWindow", default=False)
+    strict_size = get_bool(params, "strictSize", default=False)
     timeout_ms = get_int(params, "timeoutMs", default=15000, minimum=1000, maximum=30000)
     camera = get_obj(params, "camera") or {"mode": "current"}
     mode = get_enum(camera, "mode", _CAMERA_MODES, default="current", required=True)
@@ -847,6 +860,7 @@ def handle(server, params):
         native = _capture_pie_native(
             native_path, width, height, image_format, return_mode,
             activate_window, activation_info, capture_warnings,
+            strict_size=strict_size,
         )
         if native is not None:
             return _attach_image_data(native, return_mode)

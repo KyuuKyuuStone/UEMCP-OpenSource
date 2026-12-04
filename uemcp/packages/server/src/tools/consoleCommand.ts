@@ -18,7 +18,7 @@ export const consoleCommandTool: ToolDef = {
   rpcMethod: "console.command",
   title: "Execute Console Command",
   description:
-    "Execute an Unreal console command in the editor or PIE world. P2: requires --policy full + --allow-console (server) AND bridge allowConsole. Bridge enforces allowlist and a permanent deny table (quit/exec/py/...). Output capture is not supported in MVP (outputAvailable=false).",
+    "Execute an Unreal console command in the editor or PIE world. P2: requires --policy full + --allow-console (server) AND bridge allowConsole. Bridge enforces allowlist and a permanent deny table (quit/exec/py/...). R4: captureOutput=true captures the synchronous log output via UEMCPRuntime (outputAvailable=true, output=[{category,verbosity,message}]); without the C++ module the command still runs fire-and-forget (outputAvailable=false + OUTPUT_CAPTURE_UNSUPPORTED). Async command output is never captured — use ue_log_query / ue_event_wait.",
   timeoutMs: 30000,
   schemaFor(_p: PolicyState) {
     return ConsoleCommandInput;

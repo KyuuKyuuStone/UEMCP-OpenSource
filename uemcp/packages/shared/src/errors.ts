@@ -67,6 +67,7 @@ export const TOOL_ERROR_CODES = [
   "CONFIRMATION_DENIED",
   "UNSUPPORTED_ANIM_CLASS",
   "NOT_AN_ANIM_BLUEPRINT",
+  "SIZE_MISMATCH",
 ] as const;
 
 export type ToolErrorCode = (typeof TOOL_ERROR_CODES)[number];
@@ -126,6 +127,7 @@ export const TOOL_ERROR_TABLE: Record<ToolErrorCode, ToolErrorMeta> = {
   CONFIRMATION_DENIED: { bridgeJsonRpc: -32018, bridgeHttp: 403, retryable: false },
   UNSUPPORTED_ANIM_CLASS: { bridgeJsonRpc: -32045, bridgeHttp: 400, retryable: false },
   NOT_AN_ANIM_BLUEPRINT: { bridgeJsonRpc: -32046, bridgeHttp: 400, retryable: false },
+  SIZE_MISMATCH: { bridgeJsonRpc: -32047, bridgeHttp: 409, retryable: false },
 };
 
 export function isToolErrorCode(code: string): code is ToolErrorCode {

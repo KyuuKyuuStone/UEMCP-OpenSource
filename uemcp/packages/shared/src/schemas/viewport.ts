@@ -40,6 +40,9 @@ export const ViewportCaptureInput = z
     timeoutMs: z.number().int().min(1000).max(20000).default(15000),
     // P2-12：可选自定义输出路径（限工程 Saved 目录下，.png/.jpg/.jpeg）；缺省 uuid 文件名
     path: z.string().max(512).optional(),
+    // R4 P2-6：true 时原生 PIE 截图尺寸与请求不符 → SIZE_MISMATCH 错误（而非警告）；
+    // 供图像比对/视觉自动化等必须精确尺寸的调用方使用。默认 false（以返回体 width/height 为准）。
+    strictSize: z.boolean().default(false),
   })
   .strict();
 

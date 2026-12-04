@@ -12,6 +12,8 @@ non-idempotent footguns recorded in the Fighter2D feedback (06 doc):
 * ``material_expressions`` / ``expression_pins`` / ``connect`` — readable node
   graph and pin names, and a connect that raises on an unknown pin instead of
   returning a silent ``False`` (the "UVs" vs "UV" sprite-sheet bug).
+* ``editor_world`` / ``pie_world`` (R4 P2-9) — world accessors that work during
+  PIE (``get_editor_world()`` alone can return None there); read-only intent.
 
 Everything degrades gracefully when the optional C++ ``UEMCPRuntime`` module
 is not compiled in: graph/pin introspection then falls back to whatever the
@@ -52,6 +54,32 @@ def asset_exists(path):
         return bool(_asset_subsystem().does_asset_exist(str(path)))
     except Exception:
         return False
+
+
+def editor_world():
+    """The editor persistent world (may be None while PIE is running)."""
+    try:
+        unreal = _unreal()
+        return unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+    except Exception:
+        return None
+
+
+def pie_world():
+    """R4 P2-9: the live PIE world, or None when PIE is not running.
+
+    Read-only convenience: during PIE ``get_editor_world()`` can return None,
+    which made object-level PIE debugging awkward. This returns the play world
+    via ``UnrealEditorSubsystem.get_game_world()`` (the same accessor the
+    bridge's runtime handlers use). PIE objects are transient — do not author
+    persistent content against this world; use runtime.query for structured
+    reads and the editor-side tools for authoring.
+    """
+    try:
+        unreal = _unreal()
+        return unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world()
+    except Exception:
+        return None
 
 
 def load_or_create_asset(asset_name, package_path, asset_class, factory=None):

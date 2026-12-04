@@ -28,7 +28,7 @@ UEMCPBridge/
 │     ├─ serialization.py           # UE 类型 → JSON
 │     └─ handlers/                  # 28 个工具对应的 30 个 RPC method（MCP server 共暴露 29 个工具：另含无 RPC 的 ue_policy_explain）
 ├─ Tools/stamp_uplugin.py           # 打包时注入 EngineVersion（标准库；仅源码仓库，发行包内不含）
-└─ Tests/                           # 37 个无编辑器自检 + 引擎冒烟/探针
+└─ Tests/                           # 41 个无编辑器自检 + 引擎冒烟/探针
 ```
 
 > **发行包（zip）与源码仓库的差异**：发行包内含 `UEMCPBridge.uplugin`（打包时已注入 `EngineVersion` 与版本化 `Description`）、`Content/`、`README.md`、`LICENSE`（MIT 全文）、`COMPAT-UE57.md`（5.7 兼容核查表）与 `Tests/`（`*.py` 自检脚本及 `Tests/SMOKE-REAL-ENGINE.md` 真机验证说明；不含 `*.ps1` 执行器与 `smoke-runs/` 运行产物）。`Tools/` 与 `Tests/*.ps1` **仅在源码仓库中提供**（not included in the archive）：`Tools/stamp_uplugin.py` 由维护者在打包时执行，`ue_smoke_run.ps1` / `ue_probe_run.ps1` / `ue_common.ps1` 是维护者的一键真机执行器，二者均不随包分发；下文凡引用上述文件之处，均指源码仓库中的副本。发行包内的 `Tests/*.py` 自检可在解包后直接运行（第 19 项 `test_uplugin_metadata.py` 依赖 `Tools/`，请在源码检出中运行）。
@@ -185,7 +185,7 @@ curl -s http://127.0.0.1:18778/health
 
 1. 启动编辑器后看 `GET /health`：`ueVersion` 应为 `5.4.x` 或 `5.7.x`，`capabilities` 含 `screenshot` / `blueprintCompile` / `pieControl`，并出现 `rateLimit`；
 2. 同一响应里核对可追溯字段：`pluginVersion`（应等于 `.uplugin` 的 `VersionName`，本版为 `0.2.0`）、`buildHash`（插件 Python 全量 sha256）、`buildTime`、`sourcePath`（**实际加载的插件目录**，用于排除「备份目录顶替」）、`instanceId`；
-3. 跑 §10.2 的 37 个无编辑器自检，全部 exit 0；
+3. 跑 §10.2 的 41 个无编辑器自检，全部 exit 0；
 4. 需要引擎的用例按 §10.1 跑 `smoke_bridge.py`（看到 `SMOKE_RESULT PASS`）与 `probe_ue57.py`（看到 `RESULT PASS`，报告写入 `<YourProject>/Saved/UEMCP/probe_ue57.json`）。
 
 ## 9. 已知限制
@@ -224,7 +224,7 @@ curl -s http://127.0.0.1:18778/health
 - `smoke_bridge.py`：启动 HTTP 层（同步 dispatcher，commandlet 无 Slate tick），自检 `/health`、`bridge.ping`、错误 token（401）、执行门（`EXEC_DISABLED`）、写门（`PERMISSION_DENIED`）、参数校验路径（`INVALID_ARGUMENT` → HTTP 400 / -32602 / `details.issues`），随后保持监听 `SMOKE_HOLD_SECONDS`（默认 12 秒）供外部 curl。判定：`SMOKE_RESULT PASS`。
 - `probe_ue57.py`：默认只读，输出各 `unreal.*` API 的可用性与取值到 `Saved/UEMCP/probe_ue57.json`；`--live-actors`、`--capture`、`--console` 会创建编辑器状态，仅在一次性测试工程使用；可加 `--blueprint /Game/<BP>`、`--material /Game/<MI>`。判定：`RESULT PASS`。
 
-### 10.2 无需编辑器的 37 个自检
+### 10.2 无需编辑器的 41 个自检
 
 用引擎自带 Python（UE 5.4.4 / 5.7.4 均为 3.11.8）逐个执行，也可用任意 Python 3.11+：
 
@@ -235,7 +235,7 @@ Get-ChildItem "<RepoRoot>\UEMCPBridge\Tests" -Filter *.py |
   ForEach-Object { & $py $_.FullName; "exit=$LASTEXITCODE  $($_.Name)" }
 ```
 
-预期 37 个脚本全部 `exit=0`：
+预期 41 个脚本全部 `exit=0`：
 
 | # | 脚本 | 覆盖 |
 | --- | --- | --- |
@@ -253,31 +253,35 @@ Get-ChildItem "<RepoRoot>\UEMCPBridge\Tests" -Filter *.py |
 | 12 | `test_bridge_fixes.py` | 第二批修复回归（`/health` 18 键 schema、错误来源、请求级日志、BFS 上限、`nextOffset`、`settings.source`） |
 | 13 | `test_bridge_timeout_http.py` | 真实 dispatcher 超时 → HTTP 504 `BRIDGE_TIMEOUT` |
 | 14 | `test_class_path_resolution.py` | 类名 / 类路径 / 蓝图生成类解析（stub） |
-| 15 | `test_dependency_options.py` | 依赖选项映射与查询降级 |
-| 16 | `test_discovery_lifecycle.py` | 发现文件清理与 stale 标记 |
-| 17 | `test_dispatcher_meta.py` | 入队等待时间 `queuedMs`（异步 / 同步 dispatcher） |
-| 18 | `test_error_origin.py` | 错误来源 `origin`/`stage` 与 HTTP 层拒绝路径 |
-| 19 | `test_events.py` | Batch4 P1-10：event.wait_for 轮询日志 marker 命中（并发追加）、超时 found:false + TIMEOUT 原因码 + 警告、坏正则 INVALID_ARGUMENT、缺日志 NOT_FOUND |
-| 20 | `test_level_snapshot.py` | Batch3 P2-13：level.control snapshot 保存+复制 .umap 到 Saved/UEMCP/snapshots、restore 复制回+重载、参数/缺失文件护栏 |
-| 21 | `test_log_query.py` | 日志查询过滤与游标 |
-| 22 | `test_object_call.py` | `object.call` 参数校验与黑名单 |
-| 23 | `test_pie_capture_identity.py` | 第三轮 P2-12：PIE 原生截图返回 captureTarget（窗口/视口标识），helper 缺失降级为空串不报错 |
-| 24 | `test_pie_control.py` | PIE 状态机与写门 |
-| 25 | `test_port_fallback.py` | 占用 18778，断言回退到 18779 |
-| 26 | `test_project_check_arrays.py` | R4 P1-2：UE ini 数组操作符（+/. /- /!）解析 + project.check cook 误报回归 + settings read arrays |
-| 27 | `test_project_settings.py` | Batch3 P1-8：project.settings read 配置组 + writableKeys、set 白名单写+回读、非白名单拒绝、allowWrite/PIE 门 |
-| 28 | `test_python_error_mapping.py` | Python 异常 → `PYTHON_ERROR` |
-| 29 | `test_rate_limit.py` | 令牌桶、配置优先级、HTTP 429 `RATE_LIMITED`、入队前拦截 |
-| 30 | `test_reflection_gate.py` | `allowReflection` 默认关 + 临时 UObject 黑名单 + 策略透明化 |
-| 31 | `test_serialization.py` | FQuat / FTransform 序列化 |
-| 32 | `test_set_property.py` | Batch3 P1-8：object.set_property ok 解析 type+readBack、错误原因映射、非 primitive 拒绝、缺模块 CAPABILITY_UNAVAILABLE、allowWrite 门 |
-| 33 | `test_stale_bridges.py` | 第三轮 P2-11：cleanup_stale_bridges 扫描全部工程死条目、保守不删活体/不可判定、list_instances 只列活体 |
-| 34 | `test_umg.py` | `umg.control` 资产级生命周期 + widget-tree 能力边界 + 写门 |
-| 35 | `test_umg_runtime.py` | Batch4 P1-9：umg.runtime PIE 门 + 缺 C++ 模块护栏、list 解析、get_text/set_text 路由 + 原因码、set_text/spawn allowWrite 门、运行时刷新不持久化警告 |
-| 36 | `test_uplugin_metadata.py` | `.uplugin` 不写死版本 + `stamp_uplugin.py` |
-| 37 | `test_viewport_capture.py` | 截图能力探测与 `FORMAT_MISMATCH` 降级 |
+| 15 | `test_console_capture.py` | R4 P1-7：控制台同步输出捕获/缺模块 fire-and-forget/白名单门禁 |
+| 16 | `test_dependency_options.py` | 依赖选项映射与查询降级 |
+| 17 | `test_discovery_lifecycle.py` | 发现文件清理与 stale 标记 |
+| 18 | `test_dispatcher_meta.py` | 入队等待时间 `queuedMs`（异步 / 同步 dispatcher） |
+| 19 | `test_error_origin.py` | 错误来源 `origin`/`stage` 与 HTTP 层拒绝路径 |
+| 20 | `test_events.py` | Batch4 P1-10：event.wait_for 轮询日志 marker 命中（并发追加）、超时 found:false + TIMEOUT 原因码 + 警告、坏正则 INVALID_ARGUMENT、缺日志 NOT_FOUND |
+| 21 | `test_input_context.py` | R4 P1-3/P2-10：input context 只读诊断 + 送达≠消费警告 + 门禁 |
+| 22 | `test_level_snapshot.py` | Batch3 P2-13：level.control snapshot 保存+复制 .umap 到 Saved/UEMCP/snapshots、restore 复制回+重载、参数/缺失文件护栏 |
+| 23 | `test_log_query.py` | 日志查询过滤与游标 |
+| 24 | `test_object_call.py` | `object.call` 参数校验与黑名单 |
+| 25 | `test_pie_capture_identity.py` | 第三轮 P2-12：PIE 原生截图返回 captureTarget（窗口/视口标识），helper 缺失降级为空串不报错 |
+| 26 | `test_pie_control.py` | PIE 状态机与写门 |
+| 27 | `test_port_fallback.py` | 占用 18778，断言回退到 18779 |
+| 28 | `test_project_check_arrays.py` | R4 P1-2：UE ini 数组操作符（+/. /- /!）解析 + project.check cook 误报回归 + settings read arrays |
+| 29 | `test_project_settings.py` | Batch3 P1-8：project.settings read 配置组 + writableKeys、set 白名单写+回读、非白名单拒绝、allowWrite/PIE 门 |
+| 30 | `test_python_error_mapping.py` | Python 异常 → `PYTHON_ERROR` |
+| 31 | `test_rate_limit.py` | 令牌桶、配置优先级、HTTP 429 `RATE_LIMITED`、入队前拦截 |
+| 32 | `test_reflection_gate.py` | `allowReflection` 默认关 + 临时 UObject 黑名单 + 策略透明化 |
+| 33 | `test_serialization.py` | FQuat / FTransform 序列化 |
+| 34 | `test_set_property.py` | Batch3 P1-8：object.set_property ok 解析 type+readBack、错误原因映射、非 primitive 拒绝、缺模块 CAPABILITY_UNAVAILABLE、allowWrite 门 |
+| 35 | `test_settings_arrays.py` | R4 P1-8：settings array_add/array_remove 白名单/格式校验/幂等/tombstone/回读 |
+| 36 | `test_stale_bridges.py` | 第三轮 P2-11：cleanup_stale_bridges 扫描全部工程死条目、保守不删活体/不可判定、list_instances 只列活体 |
+| 37 | `test_strict_size_pie_world.py` | R4 P2-6/P2-9：capture strictSize 错误形态 + uemcp.pie_world/editor_world 助手 |
+| 38 | `test_umg.py` | `umg.control` 资产级生命周期 + widget-tree 能力边界 + 写门 |
+| 39 | `test_umg_runtime.py` | Batch4 P1-9：umg.runtime PIE 门 + 缺 C++ 模块护栏、list 解析、get_text/set_text 路由 + 原因码、set_text/spawn allowWrite 门、运行时刷新不持久化警告 |
+| 40 | `test_uplugin_metadata.py` | `.uplugin` 不写死版本 + `stamp_uplugin.py` |
+| 41 | `test_viewport_capture.py` | 截图能力探测与 `FORMAT_MISMATCH` 降级 |
 
-37 个无编辑器自检在本批复核中全部 exit 0（CPython 3.14）；0.1.5 首发时的 16 个曾在 UE 5.4.4 自带 Python 3.11.8 上实跑。需要引擎的 4 个脚本（`smoke_bridge.py`、`probe_ue57.py`、`probe_transform.py`、`probe_defect4_verify.py`）待与 QA 用 5.7 工程联跑。
+41 个无编辑器自检在本批复核中全部 exit 0（CPython 3.14）；0.1.5 首发时的 16 个曾在 UE 5.4.4 自带 Python 3.11.8 上实跑。需要引擎的 4 个脚本（`smoke_bridge.py`、`probe_ue57.py`、`probe_transform.py`、`probe_defect4_verify.py`）待与 QA 用 5.7 工程联跑。
 
 一键真机验证（自动装插件、启动编辑器、采集 8 个 RPC、关闭并还原工程）：
 

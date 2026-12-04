@@ -68,19 +68,19 @@ def call(method, params=None):
 | **ue_animation_inspect** 🆕 | 动画资产 introspection：AnimSequence/Skeleton/BlendSpace/AnimMontage（帧数/帧率/notifies/骨骼树/轴/采样/section/slot 需 C++ 模块，缺失给原因码） |
 | **ue_animation_blueprint** 🆕 | AnimBlueprint introspection：targetSkeleton + AnimGraph 节点/状态机（需 C++ 模块）；variables 受保护给原因码 |
 | **ue_runtime_query** 🆕 | PIE 运行时 actors/actor_state/widgets/widget_tree/**animation**（动画状态：AnimInstance/蒙太奇+位置+速率+section/曲线/状态机当前状态） |
-| ue_viewport_capture | 截图；**target=pie 现为真实游戏画面(含UMG)** 🆕修复；返回 `captureTarget` 窗口标识 🆕 |
-| ue_console_command | 白名单控制台（LiveCoding.Compile 已放行） |
-| ue_python_exec | 编辑器 Python（注入 `uemcp` 助手） |
+| ue_viewport_capture | 截图；**target=pie 现为真实游戏画面(含UMG)** 🆕修复；返回 `captureTarget` 窗口标识；`strictSize:true` 尺寸不符→错误 🆕R4 |
+| ue_console_command | 白名单控制台（LiveCoding.Compile 已放行）；`captureOutput:true` 捕获同步输出 🆕R4 |
+| ue_python_exec | 编辑器 Python（注入 `uemcp` 助手，含 `pie_world()`/`editor_world()` 🆕R4） |
 | ue_blueprint | 蓝图查询/编译 |
 | ue_pie_control | 真 PIE start/stop/restart/status |
-| ue_input | PIE 键鼠注入 |
+| ue_input | PIE 键鼠注入；`action:context` 只读输入目标诊断 🆕R4；注入返回体带 context+送达≠消费警告 |
 | ue_umg_control | WidgetBlueprint 资产级 CRUD + 树编辑 |
 | ue_reflect | 通用反射 object.reflect（默认关，5.7 慎开） |
 | ue_call_function | 通用函数调用 object.call（默认关，5.7 慎开） |
 | ue_log_query | 日志检索（可_read 打包成品 log） |
 | ue_project_check | 打包前校验 |
 | **ue_asset_detail** 🆕B3 | 任意资产结构化只读元数据：类/包名/diskSize + 属性（C++ ExportText）+ 依赖/引用；缺模块给原因码 |
-| **ue_project_settings** 🆕B3 | 工程配置 read + 白名单标量键 set（默认地图/GameMode 等，回读校验）；read-only 收窄为 read |
+| **ue_project_settings** 🆕B3 | 工程配置 read + 白名单标量键 set（默认地图/GameMode 等，回读校验）+ 白名单数组键 array_add/array_remove 🆕R4（DirectoriesToAlwaysCook）；read-only 收窄为 read |
 | **ue_set_property** 🆕B3 | 安全 primitive UPROPERTY 写（bool/int/float/string/name/enum/byte，类型校验+回读）；object/struct/array 拒绝；object.call 低风险替代 |
 | **ue_asset_manage** 🆕B4 | 资产管线 create/import/rename/move/copy/delete/save；blueprint 类不自动编译；create 预检 CONFLICT 不弹覆写框；delete 需 confirm |
 | **ue_blueprint_edit** 🆕B4 | 蓝图图节点编辑（AI 改逻辑总闸门）：add_node/connect/disconnect/delete_node；C++ 事务+指针校验；allowWrite+confirm；不自动编译/保存 |
@@ -163,6 +163,21 @@ runtime.query {action:"animation", actorName:"Hero"}      # 每个 SkeletalMeshC
   启动时会保守清理其它工程的死发现条目（无法证明 stale 就不删）。
 - **限流**：bridge 默认 30 req/s；MCP server 对 429 `RATE_LIMITED` 已内建指数退避重试（ honoring retryAfterMs ）。
   直连 RPC 的调用方需自行按 `retryable:true` + `retryAfterMs` 退避重试。
+- **输入送达≠消费**（第四轮 P1-3）：`input.inject` 的 `injected:true` 只表示事件送达 PlayerController/Slate，
+  不代表玩法响应。返回体带 `context`（foreground/viewportFocused/playerController/pawn/mouseCaptureMode/targetWorld），
+  也可单独 `action:context` 只读快照。窗口失焦/角色死亡/UI-only 输入模式都会"注入成功但无响应"——先看 context，
+  再用 `runtime.query` + `viewport.capture` 确认玩法效果。引擎不回报"输入被消费"，插件不做假字段。
+- **控制台输出捕获**（第四轮 P1-7）：`console.command captureOutput:true` 经 C++ 捕获**同步**日志输出
+  （`output:[{category,verbosity,message}]`，`outputAvailable:true`）；异步命令输出稍后才进日志，用
+  `log.query`/`event.wait_for` 等。缺 C++ 模块时仍 fire-and-forget（`OUTPUT_CAPTURE_UNSUPPORTED`）。
+- **UE 数组配置**（第四轮 P1-2/P1-8）：`project.check` 正确识别 `+DirectoriesToAlwaysCook=...` 多条数组项
+  （不再误报 COOK_BASICSHAPES）；`project.settings` 新 `array_add`/`array_remove`（白名单
+  `CookerSettings.DirectoriesToAlwaysCook`，值格式 `(Path="/Engine/BasicShapes")`，幂等+回读校验），
+  `read` 的 `arrays` 字段给规范化后的数组值。
+- **PIE world 助手**（第四轮 P2-9）：`python.exec` 里 `uemcp.pie_world()` 返回运行中的 PIE world
+  （非 PIE 时 None）；`uemcp.editor_world()` 返回编辑器世界。PIE 对象瞬态，只读调试用，别往里写持久内容。
+- **严格截图尺寸**（第四轮 P2-6）：`viewport.capture strictSize:true` 时原生 PIE 尺寸与请求不符 →
+  `SIZE_MISMATCH` 错误（details 带请求/实际尺寸）；默认仍是警告+以返回体 width/height 为准。
 
 ## 6. 常见错误码速查
 
@@ -174,14 +189,16 @@ runtime.query {action:"animation", actorName:"Hero"}      # 每个 SkeletalMeshC
 - `MATERIAL_NOT_FOUND` 在 PIE 中：见 §5，退出 PIE 再读材质。
 - `UNSUPPORTED_ANIM_CLASS`：animation.inspect 只支持 AnimSequence/BlendSpace/AnimMontage/Skeleton；details.supported 列出可用类。
 - `NOT_AN_ANIM_BLUEPRINT`：animation.blueprint 的目标不是 AnimBlueprint；details.class 给出实际类。
+- `SIZE_MISMATCH`（错误形态，第四轮 P2-6）：仅 `strictSize:true` 时出现；原生 PIE 视口尺寸≠请求尺寸，details 带 requestedWidth/Height 与 width/height。
 - 动画 `unavailable` 原因码（非错误，随成功返回）：`CPP_MODULE_UNAVAILABLE`（缺 C++ 模块）、`ANIM_DATA_MODEL_UNAVAILABLE`、`ANIM_GRAPH_NOT_FOUND`、`NEW_VARIABLES_PROTECTED_IN_ENGINE_PYTHON`——见 §4.1。
 
 ## 7. 离线自检（不启动编辑器即可跑）
 
-`UEMCPBridge/Tests/` 下 `check_*.py` + `test_*.py` 共 28 个，任意 Python 3.11+ 逐个执行应全部 exit 0。
+`UEMCPBridge/Tests/` 下 `check_*.py` + `test_*.py` 共 41 个，任意 Python 3.11+ 逐个执行应全部 exit 0。
 其中 `test_020_round2.py` 锁定第二轮修复（材质回读、atomic 真回滚、PIE 截图尺寸/UMG/world、status PIE 关卡、Niagara 保存护栏、UMG 不自动编译+根护栏、log 级别提示）；
-`test_animation.py` 锁定 Batch2 动画读子系统（inspect/blueprint 降级原因码 + runtime animation 解析）；`test_pie_capture_identity.py` 锁定 P2-12 截图窗口标识。
-真机冒烟见 `Tests/SMOKE-REAL-ENGINE.md`。
+`test_animation.py` 锁定 Batch2 动画读子系统（inspect/blueprint 降级原因码 + runtime animation 解析）；`test_pie_capture_identity.py` 锁定 P2-12 截图窗口标识；
+第四轮新增 `test_project_check_arrays.py`（UE ini 数组）、`test_input_context.py`（输入诊断）、`test_console_capture.py`（控制台捕获）、`test_settings_arrays.py`（数组白名单）、`test_strict_size_pie_world.py`（严格尺寸+PIE world 助手）。
+真机冒烟见 `Tests/SMOKE-REAL-ENGINE.md`；全链路活体回归 `Tests/e2e_regression.py`（需活体 bridge，无则 E2E_SKIP）。
 
 ---
 
