@@ -1,7 +1,8 @@
 /**
  * ue_input（§input.inject，0.1.8）：向运行中的 PIE 注入键鼠事件。
- * 需可选 UEMCPRuntime C++ 模块（UE Python 无输入注入 API）。所有动作均为写类
- * （server policy != read-only 且 bridge allowWrite）。PIE 未运行或模块缺失时
+ * 需可选 UEMCPRuntime C++ 模块（UE Python 无输入注入 API）。注入动作为写类
+ * （server policy != read-only 且 bridge allowWrite）；R4 新增 context 只读诊断
+ * （bridge 侧免 allowWrite，server 侧仍随工具整体策略）。PIE 未运行或模块缺失时
  * bridge 返回明确错误（EDITOR_UNSAFE_STATE / CAPABILITY_UNAVAILABLE）。
  */
 import { inputInjectInputSchema } from "@uemcp/shared";
@@ -24,7 +25,7 @@ export const inputInjectTool: ToolDef = {
   rpcMethod: "input.inject",
   title: "Inject PIE Input",
   description:
-    "Inject key / mouse events into a running PIE session (action: key | mouse_move | mouse_button). Requires the UEMCPRuntime C++ module and a running PIE session. Write action: server policy != read-only AND bridge allowWrite. key uses UE key names (W/A/S/D, Up/Down/Left/Right, SpaceBar); mouse_button uses Left/Right/Middle with absolute x/y. Drives gameplay and UMG buttons for automated playtesting.",
+    "Inject key / mouse events into a running PIE session (action: key | mouse_move | mouse_button | context). Requires the UEMCPRuntime C++ module and a running PIE session. Injection is a write action: server policy != read-only AND bridge allowWrite; action=context is a read-only input-target diagnostic (foreground, viewportFocused, playerController, pawn, mouseCaptureMode, targetWorld). key uses UE key names (W/A/S/D, Up/Down/Left/Right, SpaceBar); mouse_button uses Left/Right/Middle with absolute x/y. injected=true means DELIVERED, not gameplay-consumed: every injection returns a context snapshot + INPUT_DELIVERY_NOT_CONSUMPTION warning; verify response with runtime.query / viewport.capture.",
   timeoutMs: 30000,
   schemaFor(_p: PolicyState) {
     return inputInjectInputSchema();

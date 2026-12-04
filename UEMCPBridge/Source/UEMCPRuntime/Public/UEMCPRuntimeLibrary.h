@@ -54,6 +54,22 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "UEMCP|Input")
 	static bool InjectMouseButton(const FString& Button, bool bPressed, int32 X, int32 Y);
 
+	/** R4 P1-3/P2-10: input-target diagnostics as "key:value" lines — pie/targetWorld/
+	 *  playerController(+Class)/pawn(+Class)/foreground/viewportWindow/
+	 *  keyboardFocusedWidget/viewportFocused/mouseCaptureMode. Read-only; explains
+	 *  "injected:true but the game did not respond" (focus / dead pawn / UI mode). */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|Input")
+	static TArray<FString> GetInputContext();
+
+	// ---- Console command output capture (R4 P1-7) ----
+
+	/** Execute a console command in World and capture the SYNCHRONOUS log output
+	 *  as "Category:Verbosity:Message" lines (scoped FOutputDevice on GLog).
+	 *  Async command output is not captured — it lands in the normal log
+	 *  (log.query / event.wait_for). Game-thread only. */
+	UFUNCTION(BlueprintCallable, Category = "UEMCP|Console")
+	static TArray<FString> ExecConsoleWithCapture(UWorld* World, const FString& Command);
+
 	// ---- UMG widget-tree editing (editor asset authoring) ----
 
 	/** List widgets in a WidgetBlueprint's tree as "name:Class" strings. */

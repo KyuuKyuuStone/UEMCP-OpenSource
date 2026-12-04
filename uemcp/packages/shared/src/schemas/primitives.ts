@@ -66,8 +66,10 @@ export const LogQueryInput = logQueryInputSchema();
 export type LogQueryInputT = z.infer<typeof LogQueryInput>;
 
 /** ue_input（§input.inject）：向运行中的 PIE 注入键鼠事件。
- *  需可选 UEMCPRuntime C++ 模块；写类（allowWrite）。 */
-export const INPUT_ACTIONS = ["key", "mouse_move", "mouse_button"] as const;
+ *  需可选 UEMCPRuntime C++ 模块；注入类写操作（allowWrite）。
+ *  R4 P1-3/P2-10：context 为只读输入目标诊断（焦点/控制器/Pawn/捕获模式），
+ *  注入返回体也附带 context + INPUT_DELIVERY_NOT_CONSUMPTION 警告。 */
+export const INPUT_ACTIONS = ["key", "mouse_move", "mouse_button", "context"] as const;
 export const INPUT_BUTTONS = ["Left", "Right", "Middle"] as const;
 
 export function inputInjectInputSchema() {

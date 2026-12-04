@@ -53,7 +53,7 @@ WRITE_ACTIONS = {
     "input.inject": {"key", "mouse_move", "mouse_button"},
     "umg.control": {"create", "delete", "compile", "save", "add_widget", "remove_widget", "set_text"},
     "umg.runtime": {"set_text", "spawn"},
-    "project.settings": {"set"},
+    "project.settings": {"set", "array_add", "array_remove"},
 }
 
 

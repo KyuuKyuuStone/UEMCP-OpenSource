@@ -10,6 +10,9 @@
 #include "InputCoreTypes.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Widgets/SWindow.h"
+#include "HAL/PlatformApplicationMisc.h"
+#include "Misc/OutputDeviceRedirector.h"
+#include "Misc/OutputDeviceHelper.h"
 
 #include "WidgetBlueprint.h"
 #include "Blueprint/WidgetBlueprintGeneratedClass.h"
@@ -175,6 +178,111 @@ bool UUEMCPRuntimeLibrary::InjectMouseButton(const FString& Button, bool bPresse
 		App.OnMouseUp(MouseButton, Pos);
 	}
 	return true;
+}
+
+TArray<FString> UUEMCPRuntimeLibrary::GetInputContext()
+{
+	TArray<FString> Out;
+	UWorld* World = GEditor ? GEditor->PlayWorld : nullptr;
+	Out.Add(FString::Printf(TEXT("pie:%d"), World ? 1 : 0));
+	if (!World)
+	{
+		return Out;
+	}
+	Out.Add(FString::Printf(TEXT("targetWorld:%s"), *World->GetPathName()));
+
+	APlayerController* PC = GEditor->GetFirstLocalPlayerController(World);
+	Out.Add(FString::Printf(TEXT("playerController:%s"), PC ? *PC->GetName() : TEXT("none")));
+	Out.Add(FString::Printf(TEXT("playerControllerClass:%s"), PC ? *PC->GetClass()->GetName() : TEXT("none")));
+	APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+	Out.Add(FString::Printf(TEXT("pawn:%s"), Pawn ? *Pawn->GetName() : TEXT("none")));
+	Out.Add(FString::Printf(TEXT("pawnClass:%s"), Pawn ? *Pawn->GetClass()->GetName() : TEXT("none")));
+
+	// OS-level foreground: injected Slate events go to this app regardless, but a
+	// background editor window is the classic "injected:true, no response" cause.
+	Out.Add(FString::Printf(TEXT("foreground:%d"),
+		FPlatformApplicationMisc::IsThisApplicationForeground() ? 1 : 0));
+
+	UGameViewportClient* Viewport = World->GetGameViewport();
+	TSharedPtr<SWidget> ViewportWidget = Viewport ? Viewport->GetGameViewportWidget() : nullptr;
+	TSharedPtr<SWindow> ViewportWindow;
+	if (ViewportWidget.IsValid() && FSlateApplication::IsInitialized())
+	{
+		ViewportWindow = FSlateApplication::Get().FindWidgetWindow(ViewportWidget.ToSharedRef());
+	}
+	Out.Add(FString::Printf(TEXT("viewportWindow:%s"),
+		ViewportWindow.IsValid() ? *ViewportWindow->GetTitle().ToString() : TEXT("none")));
+
+	TSharedPtr<SWidget> Focused;
+	if (FSlateApplication::IsInitialized())
+	{
+		Focused = FSlateApplication::Get().GetKeyboardFocusedWidget();
+	}
+	Out.Add(FString::Printf(TEXT("keyboardFocusedWidget:%s"),
+		Focused.IsValid() ? *Focused->GetType().ToString() : TEXT("none")));
+
+	// Keyboard focus inside the PIE window (viewport itself or any UMG child).
+	bool bViewportFocused = false;
+	if (Focused.IsValid() && ViewportWidget.IsValid() && FSlateApplication::IsInitialized())
+	{
+		if (Focused == ViewportWidget)
+		{
+			bViewportFocused = true;
+		}
+		else if (ViewportWindow.IsValid())
+		{
+			TSharedPtr<SWindow> FocusedWindow =
+				FSlateApplication::Get().FindWidgetWindow(Focused.ToSharedRef());
+			bViewportFocused = (FocusedWindow == ViewportWindow);
+		}
+	}
+	Out.Add(FString::Printf(TEXT("viewportFocused:%d"), bViewportFocused ? 1 : 0));
+	Out.Add(FString::Printf(TEXT("mouseCaptureMode:%d"),
+		Viewport ? static_cast<int32>(Viewport->MouseCaptureMode) : -1));
+	return Out;
+}
+
+// ---------------------------------------------------------------------------
+// Console output capture (R4 P1-7)
+// ---------------------------------------------------------------------------
+
+namespace
+{
+	/** Scoped tee: GLog still receives everything; we keep a copy of each line. */
+	struct FUEMCPCaptureDevice : public FOutputDevice
+	{
+		TArray<FString> Lines;
+		virtual void Serialize(const TCHAR* V, ELogVerbosity::Type Verbosity, const FName& Category) override
+		{
+			Lines.Add(FString::Printf(TEXT("%s:%s:%s"),
+				*Category.ToString(), *FOutputDeviceHelper::VerbosityToString(Verbosity), V));
+		}
+		virtual bool CanBeUsedOnAnyThread() const override { return true; }
+	};
+}
+
+TArray<FString> UUEMCPRuntimeLibrary::ExecConsoleWithCapture(UWorld* World, const FString& Command)
+{
+	TArray<FString> Out;
+	if (!World)
+	{
+		Out.Add(TEXT("error:no_world:console capture needs a valid world"));
+		return Out;
+	}
+	FUEMCPCaptureDevice Capture;
+	if (GLog)
+	{
+		GLog->AddOutputDevice(&Capture);
+	}
+	// Route through GLog so the capture device sees the output AND the normal
+	// log keeps it (no output is swallowed).
+	World->Exec(*Command, GLog ? static_cast<FOutputDevice&>(*GLog) : static_cast<FOutputDevice&>(Capture));
+	if (GLog)
+	{
+		GLog->RemoveOutputDevice(&Capture);
+	}
+	Out.Append(Capture.Lines);
+	return Out;
 }
 
 // ---------------------------------------------------------------------------

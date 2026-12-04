@@ -16,7 +16,7 @@ export const projectSettingsTool: ToolDef = {
   rpcMethod: "project.settings",
   title: "Project Settings Read / Safe Write",
   description:
-    "Read project configuration (action 'read' returns GameMapsSettings/CookerSettings/RendererSettings/InputSettings/CollisionProfile/ProjectSettings ini groups + the writableKeys list), or write a whitelisted scalar config key (action 'set' with key/value, e.g. GameMapsSettings.GameDefaultMap). 'set' is a write gated by allowWrite; only whitelisted keys are writable (anything else raises INVALID_ARGUMENT with the available keys). Pure ini editing — no generic UPROPERTY reflection. Read-only policy narrows to 'read'. Not available during PIE.",
+    "Read project configuration (action 'read' returns GameMapsSettings/CookerSettings/RendererSettings/InputSettings/CollisionProfile/ProjectSettings ini groups, normalized UE array values in 'arrays', plus writableKeys/arrayWritableKeys), write a whitelisted scalar config key (action 'set' with key/value, e.g. GameMapsSettings.GameDefaultMap), or append/remove a whitelisted UE array entry (actions 'array_add'/'array_remove', e.g. key CookerSettings.DirectoriesToAlwaysCook with value '(Path=\"/Engine/BasicShapes\")'; idempotent, format-validated, normalized read-back). All writes are gated by allowWrite; only whitelisted keys are writable (anything else raises INVALID_ARGUMENT with the available keys). Pure ini editing — no generic UPROPERTY reflection. Read-only policy narrows to 'read'. Not available during PIE.",
   timeoutMs: 30000,
   schemaFor(p: PolicyState) {
     return projectSettingsInputSchema(narrowedActions(projectSettingsTool.name, p) ?? undefined);

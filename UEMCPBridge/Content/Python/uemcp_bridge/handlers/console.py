@@ -1,6 +1,10 @@
 """``console.command`` handler (architecture doc section 5.8).
 
-MVP never captures console output; ``outputAvailable`` is always ``false``.
+R4 P1-7: ``captureOutput:true`` captures the SYNCHRONOUS log output via the
+UEMCPRuntime C++ helper (scoped FOutputDevice on GLog). Without the module the
+command still runs fire-and-forget and the response says so honestly
+(``outputAvailable:false`` + ``OUTPUT_CAPTURE_UNSUPPORTED``). Async command
+output always lands in the normal log — use log.query / event.wait_for.
 """
 
 import time
@@ -16,6 +20,7 @@ from . import (
     get_unreal,
     get_editor_world,
     get_game_world,
+    runtime_lib,
 )
 
 # Single source of truth for the permanent deny list on the bridge side.
@@ -119,24 +124,53 @@ def handle(server, params):
 
     unreal = get_unreal()
     started = time.monotonic()
+    warnings = []
+    output = None
+    output_available = False
+
+    capture_fn = None
+    if capture_output:
+        lib = runtime_lib()
+        if lib is not None:
+            capture_fn = getattr(lib, "exec_console_with_capture", None)
+
     try:
-        unreal.SystemLibrary.execute_console_command(context, command)
+        if capture_fn is not None:
+            rows = [str(r) for r in (capture_fn(context, command) or [])]
+            if rows and rows[0].startswith("error:"):
+                raise RpcError(
+                    "EXECUTION_ERROR",
+                    "Console capture failed: %s" % rows[0],
+                    {"command": command, "reason": rows[0]},
+                )
+            output = []
+            for row in rows:
+                category, _, rest = row.partition(":")
+                verbosity, _, message = rest.partition(":")
+                output.append({"category": category, "verbosity": verbosity, "message": message})
+            output_available = True
+            warnings.append(
+                "CONSOLE_OUTPUT_SYNC_ONLY: captured output is the synchronous log of this call; "
+                "async command output appears later in log.query / event.wait_for."
+            )
+        else:
+            unreal.SystemLibrary.execute_console_command(context, command)
+            if capture_output:
+                warnings.append("OUTPUT_CAPTURE_UNSUPPORTED")
+    except RpcError:
+        raise
     except Exception as exc:
         raise RpcError(
             "INTERNAL", "Console command failed: %s" % exc, {"command": command, "reason": str(exc)}
         )
     duration_ms = int((time.monotonic() - started) * 1000)
 
-    warnings = []
-    if capture_output:
-        warnings.append("OUTPUT_CAPTURE_UNSUPPORTED")
-
     return HandlerResult(
         {
             "command": command,
             "dispatched": True,
-            "output": None,
-            "outputAvailable": False,
+            "output": output,
+            "outputAvailable": output_available,
             "durationMs": duration_ms,
         },
         warnings,

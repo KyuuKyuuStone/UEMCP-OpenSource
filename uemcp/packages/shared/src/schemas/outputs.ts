@@ -628,6 +628,9 @@ const InputInjectData = looseObject({
   pressed: z.boolean().optional(),
   x: z.number().optional(),
   y: z.number().optional(),
+  /** R4 P1-3/P2-10：输入目标诊断快照（pie/targetWorld/playerController/pawn/
+   *  foreground/viewportWindow/keyboardFocusedWidget/viewportFocused/mouseCaptureMode） */
+  context: z.record(z.union([z.string(), z.number()])).optional(),
 });
 
 export const InputInjectOutput = outputUnion(InputInjectData);
@@ -658,10 +661,17 @@ const ProjectSettingsData = looseObject({
   /** R4 P1-2：规范化后的 UE 数组配置（+ / . / - / ! 按文件序应用），组名 -> 基键 -> 值列表 */
   arrays: z.record(z.record(z.array(z.string()))).optional(),
   writableKeys: z.array(z.string()).optional(),
+  /** R4 P1-8：可写 UE 数组键白名单 */
+  arrayWritableKeys: z.array(z.string()).optional(),
   key: z.string().optional(),
   value: z.string().optional(),
   written: z.boolean().optional(),
   config: z.string().optional(),
+  /** R4 P1-8：array_add/array_remove 结果 */
+  array: z.array(z.string()).optional(),
+  alreadyPresent: z.boolean().optional(),
+  alreadyAbsent: z.boolean().optional(),
+  removed: z.boolean().optional(),
 });
 
 export const ProjectSettingsOutput = outputUnion(ProjectSettingsData);
