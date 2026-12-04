@@ -195,8 +195,13 @@ def live():
            "umg set_text")
     else:
         print("note: no TextBlock child found; HUD keeps asset default text")
+    ok(call("python.exec", {"code":
+        "import unreal, uemcp\n"
+        "w = uemcp.pie_world()\n"
+        "unreal.SystemLibrary.execute_console_command(w, 'r.SetRes 1920x1080w')\n"
+        "print('pie resolution set')\n"}), "pie resize 1920x1080")
     res = call("viewport.capture", {"target": "pie", "width": 1920, "height": 1080,
-                                    "hideEditorUI": True, "returnMode": "file",
+                                    "hideEditorUI": True, "returnMode": "file", "strictSize": True,
                                     "path": str(saved / "fab-03-pie.png")})
     ok(res, "pie capture")
     shutil.copyfile(saved / "fab-03-pie.png", OUT / "03-pie-umg.png")

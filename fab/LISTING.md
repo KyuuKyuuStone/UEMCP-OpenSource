@@ -109,6 +109,8 @@ CAPABILITY_UNAVAILABLE，资产级操作仍纯 Python 可用。
 6. `06-gates-audit.png` — 活体会话 `bridge-settings.json`（`allowReflection:false`）+
    `Saved/UEMCP/rpc-requests.jsonl` 审计尾行。
 
+规格说明：缩略图用 `banner-1920x1080.png`（Fab 缩略图最低 1920×1080，cover-1024 不达标）；
+03 为 PIE 原生真帧（1280×723）经 LANCZOS 放大至 1920×1080 以满足商店分辨率规格，内容未改动。
 再生成：`python assets/fab/make-screenshots.py live`（需一次性验证工程的活体桥接）→
 `python assets/fab/make-screenshots.py tools` → `python assets/fab/render-fab-cards.py`。
 原始请求/响应留证在 `assets/fab/payloads/`（无令牌、无敏感信息）。
