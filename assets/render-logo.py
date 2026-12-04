@@ -119,6 +119,10 @@ def main():
 
     light = lockup(360, INK)
     dark = lockup(360, PAPER)
+    # PNG lockups for the README hero: GitHub sanitizes repo SVGs and may strip
+    # embedded raster data, so the homepage references PNGs directly.
+    light.save(os.path.join(HERE, "lockup-light.png"))
+    dark.save(os.path.join(HERE, "lockup-dark.png"))
     with open(os.path.join(HERE, "logo.svg"), "w", encoding="utf-8") as fh:
         fh.write(svg_wrap(png_bytes(light)))
     with open(os.path.join(HERE, "logo-on-dark.svg"), "w", encoding="utf-8") as fh:

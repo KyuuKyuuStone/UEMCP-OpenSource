@@ -10,8 +10,10 @@ UEMCP 的标志是一只 **3D 软萌盲盒风猫头鹰**，站在发光的玻璃
 
 | 文件 | 规格 | 用途 |
 | --- | --- | --- |
-| `logo.svg` | 512×512 viewBox，SVG 容器内嵌位图 lockup（猫头鹰圆角徽章 + UEMCP 字标，Ink 字色） | **主标志**，浅色背景 |
+| `logo.svg` | 512×512 viewBox，SVG 容器内嵌位图 lockup（猫头鹰圆角徽章 + UEMCP 字标，Ink 字色） | 主标志矢量容器（备用；GitHub 会 sanitize SVG） |
 | `logo-on-dark.svg` | 同上，Paper 字色 | 主标志深色背景适配版 |
+| `lockup-light.png` | 512×512 PNG（RGBA，透明底） | **README 首页浅色模式主标志**（徽章+字标） |
+| `lockup-dark.png` | 512×512 PNG（RGBA，透明底） | **README 首页深色模式主标志** |
 | `logo-mark.svg` | 512×512 viewBox，仅圆角徽章 | favicon / 应用图标 |
 | `logo-512.png` | 512×512 PNG（RGBA，圆角外透明） | 徽章位图，文档/商店页/幻灯片 |
 | `logo-128.png` | 128×128 PNG（RGBA） | 徽章小尺寸位图 |
