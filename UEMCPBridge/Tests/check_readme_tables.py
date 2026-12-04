@@ -165,10 +165,54 @@ def emit(methods, methods_from_readme):
 
 
 ROOT_README_PATH = os.path.join(os.path.dirname(PLUGIN_DIR), "README.md")
+GUIDE_PATH = os.path.join(PLUGIN_DIR, "AI-USAGE-GUIDE.md")
 TOOL_NAMES_PATH = os.path.join(
     os.path.dirname(PLUGIN_DIR), "uemcp", "packages", "shared", "src", "toolNames.ts"
 )
 ROOT_TOOL_ROW_RE = re.compile(r"^\|\s*`(ue_[a-z0-9_]+)`\s*\|")
+GUIDE_TOOL_RE = re.compile(r"ue_[a-z0-9_]+")
+
+
+def check_guide_tools(failures):
+    """R4 P2-4: AI-USAGE-GUIDE §3 tool table must cover the catalog exactly,
+    one tool per row. Field AIs parse this table to count capabilities; combined
+    rows (ue_reflect / ue_call_function) made them read 28 instead of 29."""
+    catalog = catalog_tool_names()
+    if not catalog:
+        return
+    try:
+        lines = read_text(GUIDE_PATH).splitlines()
+    except OSError:
+        return
+    section = section_lines(lines, "## 3.")
+    if not section:
+        failures.append("AI-USAGE-GUIDE: section 3 tool table not found")
+        return
+    seen = []
+    for line in section:
+        if not line.startswith("|"):
+            continue
+        cells = split_cells(line)
+        if not cells:
+            continue
+        names = GUIDE_TOOL_RE.findall(cells[0])
+        if not names:
+            continue
+        if len(names) > 1:
+            failures.append("AI-USAGE-GUIDE: combined tool row (one tool per row required): %s"
+                            % cells[0])
+        seen.extend(names)
+    expected = set(catalog)
+    missing = sorted(expected - set(seen))
+    extra = sorted(set(seen) - expected)
+    if missing:
+        failures.append("AI-USAGE-GUIDE: %d tool(s) missing from table: %s"
+                        % (len(missing), ", ".join(missing)))
+    if extra:
+        failures.append("AI-USAGE-GUIDE: %d row(s) not in catalog: %s"
+                        % (len(extra), ", ".join(extra)))
+    if len(seen) != len(set(seen)):
+        failures.append("AI-USAGE-GUIDE: duplicate tool rows")
 
 
 def catalog_tool_names():
@@ -468,6 +512,9 @@ def main(argv):
 
     # 6. P2-14: root README feature tables match the single-source tool catalog.
     check_root_readme_tools(failures)
+
+    # 7. R4 P2-4: AI-USAGE-GUIDE tool table matches the catalog, one tool per row.
+    check_guide_tools(failures)
 
     for failure in failures:
         print("FAIL: " + failure)

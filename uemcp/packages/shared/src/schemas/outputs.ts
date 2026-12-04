@@ -655,6 +655,8 @@ export const ProjectCheckOutput = outputUnion(ProjectCheckData);
 const ProjectSettingsData = looseObject({
   projectDir: z.string().optional(),
   settings: z.record(z.record(z.string())).optional(),
+  /** R4 P1-2：规范化后的 UE 数组配置（+ / . / - / ! 按文件序应用），组名 -> 基键 -> 值列表 */
+  arrays: z.record(z.record(z.array(z.string()))).optional(),
   writableKeys: z.array(z.string()).optional(),
   key: z.string().optional(),
   value: z.string().optional(),

@@ -12,7 +12,7 @@ import os
 
 from ..errors import RpcError
 from . import HandlerResult, check_keys, get_enum, get_str, get_unreal, is_pie_running
-from .project import _project_dir, _read_ini
+from .project import _project_dir, _read_ini, _parse_ini, _split_array_key, _ini_array_values
 
 ACTIONS = {"read", "set"}
 
@@ -95,10 +95,24 @@ def handle(server, params):
 
     if action == "read":
         groups = {}
+        arrays = {}
         for name, (ini_file, section) in _READ_SECTIONS.items():
-            data = _read_ini(os.path.join(config_dir, ini_file))
-            groups[name] = data.get(section, {})
+            path = os.path.join(config_dir, ini_file)
+            records = _parse_ini(path)
+            groups[name] = _read_ini(path).get(section, {})
+            # R4 P1-2: normalized UE array values (+ / . / - / ! applied in file
+            # order), surfaced separately because settings values are scalars.
+            bases = []
+            for sec, key, _value in records:
+                if sec != section:
+                    continue
+                op, base = _split_array_key(key)
+                if op and base not in bases:
+                    bases.append(base)
+            if bases:
+                arrays[name] = {b: _ini_array_values(records, section, b) for b in bases}
         return HandlerResult({"projectDir": project_dir, "settings": groups,
+                              "arrays": arrays,
                               "writableKeys": sorted(_WRITABLE)})
 
     # action == set (write; rpc gate enforces allowWrite)

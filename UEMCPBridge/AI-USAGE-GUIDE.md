@@ -35,10 +35,11 @@
 **A. MCP server（推荐，工具语义完整）**
 ```bash
 npm i -g ./uemcp-server-0.2.0.tgz      # 或解压后 node dist/index.js
-uemcp-server --policy full --allow-write --allow-exec --allow-console \
+uemcp-server --policy full --allow-exec --allow-console \
   --bridge-url http://127.0.0.1:18778 --bridge-token <bridge.json 的 token>
 ```
 不传 `--bridge-url/--bridge-token` 时 server 会自动读 `~/.uemcp/bridge.json` 发现 bridge。
+**注意：没有 `--allow-write` 参数**（那是测试 mock-bridge 的旗标）。写权限 = server `--policy standard|full` **加上** bridge 侧 `allowWrite:true`，两边都要开；`--allow-exec/--allow-console` 只控制 Python/控制台两个高危面。
 
 **B. 直接 HTTP RPC（无 MCP 客户端时）**
 ```python
@@ -58,7 +59,8 @@ def call(method, params=None):
 | 工具 | 用途 |
 | --- | --- |
 | ue_editor_status | 编辑器/PIE/关卡/策略/能力总览 |
-| ue_actor_query / ue_actor_edit | 查/改 actor（edit 需 allowWrite） |
+| ue_actor_query | 查 actor（坐标/类/组件） |
+| ue_actor_edit | 改 actor：spawn/删除/变换（需 allowWrite，批量真回滚） |
 | ue_level_control | 关卡 open/save/new（写需 allowWrite） |
 | ue_asset_search | 资产检索+依赖 |
 | ue_material_params | 材质实例参数 list/get/set/create_instance |
@@ -73,7 +75,8 @@ def call(method, params=None):
 | ue_pie_control | 真 PIE start/stop/restart/status |
 | ue_input | PIE 键鼠注入 |
 | ue_umg_control | WidgetBlueprint 资产级 CRUD + 树编辑 |
-| ue_reflect / ue_call_function | 通用反射（默认关，5.7 慎开） |
+| ue_reflect | 通用反射 object.reflect（默认关，5.7 慎开） |
+| ue_call_function | 通用函数调用 object.call（默认关，5.7 慎开） |
 | ue_log_query | 日志检索（可_read 打包成品 log） |
 | ue_project_check | 打包前校验 |
 | **ue_asset_detail** 🆕B3 | 任意资产结构化只读元数据：类/包名/diskSize + 属性（C++ ExportText）+ 依赖/引用；缺模块给原因码 |

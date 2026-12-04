@@ -7,10 +7,10 @@
     current plugin sources. No product logic is modified; the source .uplugin is never touched.
 
     Package layout (identical file manifest across all versions built in one run; the ONLY
-    content difference is the injected EngineVersion / Description version tag in .uplugin):
+    content difference is the injected EngineVersion in .uplugin):
 
         UEMCPBridge/
-            UEMCPBridge.uplugin   (EngineVersion + Description injected per version)
+            UEMCPBridge.uplugin   (EngineVersion injected per version; Description stays agnostic)
             README.md             (copied as-is from UEMCPBridge/)
             COMPAT-UE57.md        (5.7 compatibility table, shipped with the package)
             LICENSE               (full MIT text copied from the repository root - NOT a pointer)
@@ -31,8 +31,9 @@
 
     Injection rules for the PACKAGED .uplugin (the source descriptor is version-agnostic):
         EngineVersion  -> replaced if the field exists, inserted if it does not.
-        Description    -> the "Unreal Engine x.y[.z]" fragment is rewritten to the requested
-                          version; the script fails if the fragment is absent.
+        Description    -> NOT rewritten (R4 P2-5): it must stay engine-agnostic so the
+                          shipped test_uplugin_metadata self-check passes on the delivered
+                          zip; the script fails if it names a minor version (5.4/5.7).
 
     The script is idempotent (staging and target zips are wiped and rebuilt) and exits
     non-zero on any failure (bad input, missing sources, injection mismatch, or a failed
@@ -181,12 +182,13 @@ function Verify-Package([string]$ZipPath, $VersionInfo, [string]$LicenseHash) {
         }
         $desc = "$($up.Description)"
         if ([string]::IsNullOrWhiteSpace($desc)) { throw 'verification failed: Description is empty' }
-        if ($desc -notmatch [regex]::Escape("Unreal Engine $v")) {
-            throw "verification failed: Description does not mention 'Unreal Engine $v'"
+        # R4 P2-5: Description must stay engine-agnostic in BOTH packages so the
+        # shipped test_uplugin_metadata self-check passes on the delivered zip.
+        if ($desc -notmatch 'Unreal Engine') {
+            throw "verification failed: Description does not name the engine family"
         }
-        $other = if ($v -eq '5.4') { '5.7' } else { '5.4' }
-        if ($desc -match [regex]::Escape($other)) {
-            throw "verification failed: Description claims the wrong engine version ($other)"
+        if ($desc -match '5\.[47]') {
+            throw "verification failed: Description names a minor engine version (must be agnostic): $desc"
         }
 
         return ,@($names | Sort-Object)
@@ -272,13 +274,13 @@ try {
         New-Item -ItemType Directory -Path $vStaging -Force | Out-Null
         Copy-Item $commonPlugin $vStaging -Recurse
 
-        # inject EngineVersion + Description into the staged COPY
+        # inject EngineVersion into the staged COPY. R4 P2-5: Description stays
+        # engine-agnostic ("Unreal Engine editor automation") — stamping a minor
+        # version into it broke the shipped test_uplugin_metadata self-check.
         $j = $upluginRaw | ConvertFrom-Json
-        $descPattern = '(Unreal Engine )\d+(\.\d+)*'
-        if ([regex]::Matches("$($j.Description)", $descPattern).Count -lt 1) {
-            throw "Description engine tag ('Unreal Engine x.y[.z]') not found in $upluginSrc (Description='$($j.Description)')"
+        if ("$($j.Description)" -match '5\.[47]') {
+            throw "Description must not name a minor engine version (R4 P2-5): '$($j.Description)'"
         }
-        $j.Description = [regex]::Replace("$($j.Description)", $descPattern, ('${1}' + $vi.Short))
         if ($j.PSObject.Properties['EngineVersion']) { $j.EngineVersion = $vi.Full }
         else { $j | Add-Member -NotePropertyName 'EngineVersion' -NotePropertyValue $vi.Full }
         $upluginText = $j | ConvertTo-Json -Depth 10

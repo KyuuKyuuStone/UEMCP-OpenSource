@@ -14,16 +14,20 @@ from . import HandlerResult, check_keys, get_unreal, is_pie_running
 
 _MAX_FINDINGS = 200
 
+# UE ini array operators: + append, . append-unique, - remove, ! clear.
+_ARRAY_OPS = ("+", "-", ".", "!")
+
 
 def _project_dir():
     return os.path.abspath(str(get_unreal().Paths.project_dir()))
 
 
-def _read_ini(path):
-    """Minimal UE .ini reader: {section: {key: value}} (last value wins)."""
-    sections = {}
+def _parse_ini(path):
+    """Ordered (section, key, value) records. UE array keys keep their operator
+    prefix and their file order — both matter for +/. /- /! semantics."""
+    records = []
     if not os.path.isfile(path):
-        return sections
+        return records
     current = None
     with open(path, "r", encoding="utf-8", errors="replace") as handle:
         for raw in handle:
@@ -32,13 +36,57 @@ def _read_ini(path):
                 continue
             if line.startswith("[") and line.endswith("]"):
                 current = line[1:-1].strip()
-                sections.setdefault(current, {})
                 continue
-            if current is None or "=" not in line:
+            if current is None:
+                continue
+            if "=" not in line:
+                # operator-only lines (e.g. "!DirectoriesToAlwaysCook" clears)
+                if line[0] in _ARRAY_OPS and len(line) > 1:
+                    records.append((current, line, ""))
                 continue
             key, _, value = line.partition("=")
-            sections[current][key.strip()] = value.strip()
+            records.append((current, key.strip(), value.strip()))
+    return records
+
+
+def _read_ini(path):
+    """Minimal UE .ini reader: {section: {key: value}} (last value wins).
+    Scalar view only — array keys need _ini_array_values on _parse_ini records."""
+    sections = {}
+    for section, key, value in _parse_ini(path):
+        sections.setdefault(section, {})[key] = value
     return sections
+
+
+def _split_array_key(key):
+    if key and key[0] in _ARRAY_OPS:
+        return key[0], key[1:]
+    return "", key
+
+
+def _ini_array_values(records, section, base):
+    """Apply UE array operators in file order and return the resulting list.
+    + appends, . appends-unique, - removes matching values, ! clears, and a
+    plain (operator-less) assignment replaces the array."""
+    values = []
+    for sec, key, value in records:
+        if sec != section:
+            continue
+        op, name = _split_array_key(key)
+        if name != base:
+            continue
+        if op == "!":
+            values = []
+        elif op == "-":
+            values = [v for v in values if v != value]
+        elif op == ".":
+            if value not in values:
+                values.append(value)
+        elif op == "+":
+            values.append(value)
+        else:
+            values = [value]
+    return values
 
 
 def _finding(severity, code, message, **extra):
@@ -78,8 +126,11 @@ def handle(server, params):
             config="Config/DefaultEngine.ini [/Script/EngineSettings.GameMapsSettings] GlobalDefaultGameMode"))
 
     # 2. Cook directories for engine assets referenced by code (LoadObject).
-    cooker = engine_ini.get("/Script/UnrealEd.CookerSettings", {})
-    cook_dirs = [v for k, v in cooker.items() if k.startswith("DirectoriesToAlwaysCook")]
+    # UE writes these as array entries (+DirectoriesToAlwaysCook=...), possibly
+    # several lines; normalize the operators instead of matching raw key prefixes.
+    engine_records = _parse_ini(os.path.join(config_dir, "DefaultEngine.ini"))
+    cook_dirs = _ini_array_values(
+        engine_records, "/Script/UnrealEd.CookerSettings", "DirectoriesToAlwaysCook")
     cook_blob = " ".join(cook_dirs)
     if "/Engine/BasicShapes" not in cook_blob:
         findings.append(_finding(
