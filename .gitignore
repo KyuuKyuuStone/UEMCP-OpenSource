@@ -70,3 +70,12 @@ ue_p_text/*/.vs/
 # Never commit credential files (defense in depth)
 *credentials*
 .git/push-credentials
+
+# Iteration backups of the plugin/server (full copies kept locally only, never published)
+feedback-review/0.1.7-backup/
+feedback-review/bridge-backup/
+feedback-review/pkg-sim/
+feedback-review/qa-backup/
+feedback-review/rel016-backup/
+feedback-review/ts-backup/
+feedback-review/tsfix2-backup/
