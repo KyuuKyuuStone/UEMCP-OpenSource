@@ -5,17 +5,21 @@ distribution method), and for Unreal Engine formats it expects a .zip containing
 plugin folder — one upload per engine version. Fab also auto-builds code plugins per
 selected engine version.
 
-These zips are the released plugin packages PLUS the offline MCP server tarball and a
-quick-start note inside the plugin folder, so a Fab buyer gets everything in one download:
+These zips are the released plugin packages PLUS the offline MCP server (extracted package
+folder, because Fab's Unreal Engine format rejects embedded .tgz archives) and a quick-start
+note inside the plugin folder, so a Fab buyer gets everything in one download:
 
     UEMCPBridge/...                          (identical to the GitHub Release package)
-    UEMCPBridge/Server/uemcp-server-0.2.0.tgz
+    UEMCPBridge/Server/uemcp-server/...      (extracted uemcp-server-0.2.0.tgz; npm installs
+                                              offline from this folder)
     UEMCPBridge/Server/INSTALL.md
 
 Run: python assets/fab/make-upload-zips.py
 """
 import pathlib
 import shutil
+import tarfile
+import tempfile
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -27,9 +31,9 @@ INSTALL = """# UEMCP - quick start / 快速开始
 
 1. Copy the `UEMCPBridge` folder into `<YourProject>/Plugins/` (create `Plugins` if needed).
    把 `UEMCPBridge` 文件夹拷进 `<你的工程>/Plugins/`（没有就新建）。
-2. Install the MCP server (Node.js >= 20; the tarball is offline, no npm registry access):
-   安装 MCP Server（需 Node.js >= 20；tgz 离线内置，不访问 npm registry）：
-       npm i -g ./UEMCPBridge/Server/uemcp-server-0.2.0.tgz
+2. Install the MCP server (Node.js >= 20; fully offline, no npm registry access):
+   安装 MCP Server（需 Node.js >= 20；完全离线，不访问 npm registry）：
+       npm i -g ./UEMCPBridge/Server/uemcp-server
 3. Launch the Unreal Editor (5.4.x or 5.7.x). The plugin starts a local bridge on
    127.0.0.1:18778; the MCP server listens on 127.0.0.1:18777.
    启动编辑器。插件在 127.0.0.1:18778 起桥接，MCP Server 监听 127.0.0.1:18777。
@@ -52,15 +56,23 @@ community tool, not affiliated with or endorsed by Epic Games, Inc.
 
 def main():
     tgz = DIST / "uemcp-server-0.2.0.tgz"
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix="uemcp-fab-server-"))
+    with tarfile.open(tgz, "r:gz") as t:
+        t.extractall(tmp, filter="data")
+    pkg = tmp / "package"
     for engine in ("5.4", "5.7"):
         src = DIST / ("UEMCPBridge-%s.zip" % engine)
         dst = OUT / ("UEMCPBridge-%s-fab.zip" % engine)
         with zipfile.ZipFile(src) as zin, zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as zout:
             for item in zin.infolist():
                 zout.writestr(item, zin.read(item.filename))
-            zout.writestr("UEMCPBridge/Server/uemcp-server-0.2.0.tgz", tgz.read_bytes())
+            for f in sorted(pkg.rglob("*")):
+                if f.is_file():
+                    rel = f.relative_to(pkg).as_posix()
+                    zout.writestr("UEMCPBridge/Server/uemcp-server/" + rel, f.read_bytes())
             zout.writestr("UEMCPBridge/Server/INSTALL.md", INSTALL)
         print(dst.name, dst.stat().st_size, "bytes")
+    shutil.rmtree(tmp, ignore_errors=True)
 
 
 if __name__ == "__main__":

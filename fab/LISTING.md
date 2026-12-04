@@ -124,7 +124,7 @@ Fab 媒体页要求展示的是**本商品本身**，上述 6 张已满足；成
 3. **分发方式：文件上传到 Fab，由平台分发**（官方规则：UE 格式上传含插件文件夹的 .zip，
    每个引擎版本单独添加；外链只能作为描述里的补充资源，不能作分发方式）。
    上传包已备好：`assets/fab/upload/UEMCPBridge-5.4-fab.zip` / `-5.7-fab.zip`
-   （= Release 插件包 + `UEMCPBridge/Server/uemcp-server-0.2.0.tgz` + `Server/INSTALL.md`，
+   （= Release 插件包 + `UEMCPBridge/Server/uemcp-server/` 解包文件夹 + `Server/INSTALL.md`；Fab UE 格式禁内嵌 .tgz，故 server 以文件夹内置，`npm i -g ./UEMCPBridge/Server/uemcp-server` 离线安装，
    再生成 `python assets/fab/make-upload-zips.py`）。描述里可附 GitHub Release 链接作补充。
 4. **代码插件自动编译**：Fab 会对上传的代码插件按所选引擎版本自动构建；失败会退回 draft 并给
    错误。UEMCPRuntime 已在本地 5.4.4 / 5.7.4 编译+活体验证；若 Fab 构建机报错按日志修后重传。
@@ -134,10 +134,10 @@ Fab 媒体页要求展示的是**本商品本身**，上述 6 张已满足；成
 ## 审核备料（提交时主动写进描述/备注，别等审核问）
 
 - **Node 依赖主动说明**：桥接核心是纯 Python（引擎自带 PythonScriptPlugin）；MCP Server 需
-  独立运行 Node.js ≥ 20，安装包为离线 tgz、已随插件包内置（`UEMCPBridge/Server/`），安装不访问
-  npm registry。英文一句：*The bridge core is pure Python; the MCP server requires a separate
-  Node.js ≥ 20 runtime. Its offline tarball ships inside the plugin zip and installs without
-  contacting the npm registry.*
+  独立运行 Node.js ≥ 20，安装包为离线包、已随插件包内置（`UEMCPBridge/Server/uemcp-server/` 文件夹），安装不访问
+  npm registry（`npm i -g ./UEMCPBridge/Server/uemcp-server`）。英文一句：*The bridge core is pure Python; the MCP server requires a separate
+  Node.js ≥ 20 runtime. Its offline package folder ships inside the plugin zip and installs
+  without contacting the npm registry.*
 - 引擎支持：UE 5.4.x / 5.7.x（实测 5.4.4 / 5.7.4，双引擎活体全链路）。
 - C++ 首载编译：可选模块 UEMCPRuntime 随 Source 分发、首载编译；纯 BP 工程也会编译插件模块；
   缺失时相关动作报 `CAPABILITY_UNAVAILABLE`，资产级操作仍纯 Python 可用。
