@@ -12,7 +12,6 @@
 #include "Widgets/SWindow.h"
 #include "HAL/PlatformApplicationMisc.h"
 #include "Misc/OutputDeviceRedirector.h"
-#include "Misc/OutputDeviceHelper.h"
 
 #include "WidgetBlueprint.h"
 #include "Blueprint/WidgetBlueprintGeneratedClass.h"
@@ -238,7 +237,7 @@ TArray<FString> UUEMCPRuntimeLibrary::GetInputContext()
 	}
 	Out.Add(FString::Printf(TEXT("viewportFocused:%d"), bViewportFocused ? 1 : 0));
 	Out.Add(FString::Printf(TEXT("mouseCaptureMode:%d"),
-		Viewport ? static_cast<int32>(Viewport->MouseCaptureMode) : -1));
+		Viewport ? static_cast<int32>(Viewport->GetMouseCaptureMode()) : -1));
 	return Out;
 }
 
@@ -255,7 +254,7 @@ namespace
 		virtual void Serialize(const TCHAR* V, ELogVerbosity::Type Verbosity, const FName& Category) override
 		{
 			Lines.Add(FString::Printf(TEXT("%s:%s:%s"),
-				*Category.ToString(), *FOutputDeviceHelper::VerbosityToString(Verbosity), V));
+				*Category.ToString(), ::ToString(Verbosity), V));
 		}
 		virtual bool CanBeUsedOnAnyThread() const override { return true; }
 	};
@@ -275,8 +274,9 @@ TArray<FString> UUEMCPRuntimeLibrary::ExecConsoleWithCapture(UWorld* World, cons
 		GLog->AddOutputDevice(&Capture);
 	}
 	// Route through GLog so the capture device sees the output AND the normal
-	// log keeps it (no output is swallowed).
-	World->Exec(*Command, GLog ? static_cast<FOutputDevice&>(*GLog) : static_cast<FOutputDevice&>(Capture));
+	// log keeps it (no output is swallowed). UWorld::Exec takes the world as
+	// its first argument (5.4/5.7 signature).
+	World->Exec(World, *Command, GLog ? static_cast<FOutputDevice&>(*GLog) : static_cast<FOutputDevice&>(Capture));
 	if (GLog)
 	{
 		GLog->RemoveOutputDevice(&Capture);

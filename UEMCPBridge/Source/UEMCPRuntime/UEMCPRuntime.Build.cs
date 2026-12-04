@@ -19,6 +19,8 @@ public class UEMCPRuntime : ModuleRules
 			"RenderCore",
 			"RHI",
 			"Projects",
+			// R4 P1-3: FPlatformApplicationMisc::IsThisApplicationForeground
+			"ApplicationCore",
 		});
 
 		// Editor-only module: GEditor / RequestPlaySession / WidgetBlueprint editing.

@@ -17,6 +17,7 @@ produced the response carries a hint instead of a silent empty string.
 
 import contextlib
 import io
+import sys
 import time
 import traceback
 
@@ -85,6 +86,11 @@ def handle(server, params):
     # how UE wires sys.stdout.  ``uemcp`` exposes idempotent asset/material
     # helpers for scene-building scripts (see helpers.py).
     from .. import helpers as _helpers
+
+    # R4: also register the helpers as an importable "uemcp" module so
+    # `import uemcp` works exactly like the scope-injected name (field AIs
+    # naturally write the import; it used to raise ModuleNotFoundError).
+    sys.modules.setdefault("uemcp", _helpers)
 
     scope = {
         "__name__": "__uemcp__",

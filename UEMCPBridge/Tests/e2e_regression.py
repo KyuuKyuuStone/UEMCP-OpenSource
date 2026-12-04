@@ -13,6 +13,7 @@ Exit code 0 = PASS/SKIP, 1 = FAIL.
 import json
 import os
 import sys
+import urllib.error
 import urllib.request
 
 
@@ -32,8 +33,16 @@ def call(cfg, method, params=None):
                        "params": params or {}}).encode("utf-8")
     req = urllib.request.Request(cfg["url"] + "/rpc", data=body, headers={
         "Content-Type": "application/json", "X-UEMCP-Token": cfg["token"]})
-    with urllib.request.urlopen(req, timeout=120) as resp:
-        return json.loads(resp.read())
+    try:
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            return json.loads(resp.read())
+    except urllib.error.HTTPError as exc:
+        # RPC errors come back as non-200 with a JSON-RPC error envelope.
+        try:
+            return json.loads(exc.read())
+        except Exception:
+            return {"error": {"code": -32603, "message": "HTTP %s" % exc.code,
+                              "data": {"errorCode": "INTERNAL"}}}
 
 
 def data(r):
@@ -78,8 +87,9 @@ def main():
 
     # 2. spawn a transient actor
     r = call(cfg, "actor.edit", {"operations": [
-        {"op": "spawn", "class": "/Engine/BasicShapes/Cube.Cube",
-         "label": "E2E_Cube", "location": [0, 0, 100]}]})
+        {"op": "spawn", "class": "StaticMeshActor",
+         "assetPath": "/Engine/BasicShapes/Cube.Cube",
+         "label": "E2E_Cube", "location": {"x": 0, "y": 0, "z": 100}}]})
     step("actor.edit spawn", r)
 
     # 3. save level (disposable project only)
@@ -111,7 +121,7 @@ def main():
 
     # 9. cleanup transient actor
     r = call(cfg, "actor.edit", {"operations": [
-        {"op": "delete", "selector": {"label": "E2E_Cube"}, "confirm": True}]})
+        {"op": "delete", "selector": {"kind": "label", "value": "E2E_Cube"}, "confirm": True}]})
     step("actor.edit delete cleanup", r)
 
     # 10. editor still alive

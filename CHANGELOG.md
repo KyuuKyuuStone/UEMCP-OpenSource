@@ -117,6 +117,8 @@ Source: `UEMCP_0.2.0_问题与改进建议.txt` (RGB_3D_GAME, UE 5.7.4). All 10 
 - **[P2-9] PIE world helpers**: `uemcp.pie_world()` / `uemcp.editor_world()` injected into `python.exec` (the `get_game_world()` accessor works during PIE where `get_editor_world()` returns None); read-only intent, degrade to None on failure.
 - **[E2E] `Tests/e2e_regression.py`**: full live loop status→spawn→save→PIE→input(context+key)→runtime.query→capture→stop→cleanup→alive; `E2E_SKIP` exit 0 without a live bridge (offline-safe).
 - New offline self-checks: `test_input_context.py`, `test_console_capture.py`, `test_settings_arrays.py`, `test_strict_size_pie_world.py` (41 total); TS suite 96 (new `cli-docs.test.mjs`).
+- **Live-caught fixes during round-4 verification**: `import uemcp` raised ModuleNotFoundError (helpers were only scope-injected) — `python.exec` now also registers `sys.modules["uemcp"]`; 5.7 compile fixes: private `MouseCaptureMode` → public `GetMouseCaptureMode()`, `::ToString(ELogVerbosity::Type)` for verbosity, `UWorld::Exec(World, ...)` signature, `ApplicationCore` module dependency for `IsThisApplicationForeground`.
+- **Verified live on BOTH engines (2026-12-04)**: disposable UEMCPVerify (5.7.4) and UEMCPVerify54 (5.4.4) each ran `verify_r4.py` 27/27 (console capture real output, array settings + project.check no false positive, input context real focus/controller fields, delivery warning, strictSize real SIZE_MISMATCH error, pie_world live/None) and `e2e_regression.py` 11/11 (full loop incl. level save + PIE + capture); editor alive throughout. Offline 41 Python + 96 TS green.
 
 ### Fixed (UE 5.7 field feedback round 4 — RGB_3D_GAME)
 
