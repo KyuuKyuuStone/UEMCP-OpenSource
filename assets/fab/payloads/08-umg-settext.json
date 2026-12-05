@@ -1,0 +1,26 @@
+{
+ "request": {
+  "tool": "ue_umg_runtime",
+  "params": {
+   "action": "set_text",
+   "widgetName": "FightHUDWidget_0",
+   "childName": "TextBlock_2",
+   "text": "99"
+  }
+ },
+ "response": {
+  "data": {
+   "widgetName": "FightHUDWidget_0",
+   "childName": "TextBlock_2",
+   "text": "99",
+   "written": true
+  },
+  "meta": {
+   "requestId": 1,
+   "durationMs": 0,
+   "queuedMs": 0,
+   "ueVersion": "5.7.4-51494982+++UE5+Release-5.7",
+   "pluginVersion": "0.2.0"
+  }
+ }
+}

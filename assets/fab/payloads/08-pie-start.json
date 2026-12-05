@@ -1,0 +1,25 @@
+{
+ "request": {
+  "tool": "ue_pie_control",
+  "params": {
+   "action": "start"
+  }
+ },
+ "response": {
+  "data": {
+   "action": "start",
+   "isPieRunning": true,
+   "isSimulating": false,
+   "world": "/Game/Maps/UEDPIE_0_FabShowcase.FabShowcase",
+   "startedAt": "2026-12-04T09:06:45.249100Z",
+   "durationMs": 203
+  },
+  "meta": {
+   "requestId": 1,
+   "durationMs": 203,
+   "queuedMs": 0,
+   "ueVersion": "5.7.4-51494982+++UE5+Release-5.7",
+   "pluginVersion": "0.2.0"
+  }
+ }
+}

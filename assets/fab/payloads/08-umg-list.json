@@ -1,0 +1,32 @@
+{
+ "request": {
+  "tool": "ue_umg_runtime",
+  "params": {
+   "action": "list"
+  }
+ },
+ "response": {
+  "data": {
+   "widgets": [
+    {
+     "name": "FightSelectWidget_0",
+     "class": "FightSelectWidget",
+     "visibility": "4"
+    },
+    {
+     "name": "FightHUDWidget_0",
+     "class": "FightHUDWidget",
+     "visibility": "4"
+    }
+   ],
+   "count": 2
+  },
+  "meta": {
+   "requestId": 1,
+   "durationMs": 0,
+   "queuedMs": 0,
+   "ueVersion": "5.7.4-51494982+++UE5+Release-5.7",
+   "pluginVersion": "0.2.0"
+  }
+ }
+}

@@ -29,9 +29,9 @@
    "width": 1920,
    "height": 1080,
    "format": "png",
-   "bytes": 2167931,
-   "sha256": "ca28cfbd92e93ac02eb2e73625de6446f8c5be53f2c138861b250cfd715bca28",
-   "mtime": "2026-12-04T04:41:59.854813Z",
+   "bytes": 2167969,
+   "sha256": "ffa77d17a010a1234a9a47497bcbdecd5674ce784bff526996d9bdb6a822d819",
+   "mtime": "2026-12-04T06:16:34.503258Z",
    "stats": {
     "statsAvailable": true,
     "statsAlgorithm": "png-scanlines-sample-v1",
@@ -41,7 +41,7 @@
     "statsSampledPixels": 61440,
     "statsSampledRows": 96
    },
-   "capturedAt": "2026-12-04T04:41:59.967453Z",
+   "capturedAt": "2026-12-04T06:16:34.620280Z",
    "returnMode": "file",
    "activation": {
     "requested": false
@@ -50,8 +50,8 @@
   "warnings": [],
   "meta": {
    "requestId": 1,
-   "durationMs": 375,
-   "queuedMs": 47,
+   "durationMs": 390,
+   "queuedMs": 46,
    "ueVersion": "5.7.4-51494982+++UE5+Release-5.7",
    "pluginVersion": "0.2.0"
   }

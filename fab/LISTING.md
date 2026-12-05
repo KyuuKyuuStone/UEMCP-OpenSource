@@ -94,7 +94,7 @@ CAPABILITY_UNAVAILABLE，资产级操作仍纯 Python 可用。
 - 默认只读策略；写/控制台/Python/反射逐项显式开启；反射默认关（5.7 崩溃风险）
 - 仅编辑器进程；不解析离线 .uasset；不驱动打包后游戏
 
-## 截图清单（已备 6 张，1920×1080，位于 `assets/fab/screenshots/`）
+## 截图清单（已备 10 张，1920×1080，位于 `assets/fab/screenshots/`）
 
 1. `01-tools-and-actor-edit.png` — 发行包 server 的 tools/list（29 工具，`--policy full`）+ 一次
    `ue_actor_edit` 批量搭场景的请求/响应（真实 payload）。
@@ -108,21 +108,28 @@ CAPABILITY_UNAVAILABLE，资产级操作仍纯 Python 可用。
    打开对照，证明截图=所见。
 6. `06-gates-audit.png` — 活体会话 `bridge-settings.json`（`allowReflection:false`）+
    `Saved/UEMCP/rpc-requests.jsonl` 审计尾行。
+7. `07-mod-editor.jpg` — 第三方演示工程城堡擂台编辑器全景（game view 高分辨率截图，
+   原生 1920×1080；双角色 idle 姿态，无编辑器 gizmo/图标）。
+8. `08-mod-pie.jpg` — 同工程 PIE 真实战斗帧含 UMG HUD（血条/计时器/ROUND），
+   原生 2549×1309 经 LANCZOS 缩小至 1920×1080。
+9. `09-mod-runtime.png` — `ue_runtime_query` 逐字 JSON 证据卡。
+10. `10-mod-loop.png` — pie→input→runtime→capture 闭环 meta 卡。
 
 规格说明：缩略图用 `banner-1920x1080.png`（Fab 缩略图最低 1920×1080，cover-1024 不达标）；
-03 为 PIE 原生真帧（1280×723）经 LANCZOS 放大至 1920×1080 以满足商店分辨率规格，内容未改动。
+03 为 PIE 原生真帧（1280×723）经 LANCZOS 放大至 1920×1080 以满足商店分辨率规格，内容未改动；
+07 原生 1920×1080 无缩放，PNG 3.77MB 超 Fab 3MB 限故存 JPG；08 为缩小（画质无损）存 JPG。
 再生成：`python assets/fab/make-screenshots.py live`（需一次性验证工程的活体桥接）→
 `python assets/fab/make-screenshots.py tools` → `python assets/fab/render-fab-cards.py`。
 原始请求/响应留证在 `assets/fab/payloads/`（无令牌、无敏感信息）。
 
-缓补（不阻塞提交）：第 7 张「打包成品玩法画面」。Snake3D/Fighter2D 演示工程已清理，暂无来源；
-Fab 媒体页要求展示的是**本商品本身**，上述 6 张已满足；成品闭环证据见 Release 说明的双引擎 E2E
-记录。下次重建演示工程或获授权的用户游戏截图后补拍，**不用无关图片冒充**。
+Mod 截图 07–10 来源：第三方演示工程 `jieTuYongDe`（UE 5.7，地图 `/Game/Maps/FabShowcase`），
+素材包 ModularFantasyCastle / RPGHeroSquad / UI_Template（授权自查见交付文档）。
+演示工程**不随商品分发**；商品描述已加演示免责声明（截图为引擎真帧、插件零美术资产）。
 
 ## 上架步骤（维护者账号）
 
 1. Fab 卖家后台 → 新建产品 → Tools 类 → 填上表基本信息与长短描述。
-2. 上传 cover-1024.png / banner-1920x1080.png / Icon128.png + 上述 6 张截图。
+2. 上传 cover-1024.png / banner-1920x1080.png / Icon128.png + 上述 10 张截图。
 3. **分发方式：文件上传到 Fab，由平台分发**（官方规则：UE 格式上传含插件文件夹的 .zip，
    每个引擎版本单独添加；外链只能作为描述里的补充资源，不能作分发方式）。
    上传包已备好：`assets/fab/upload/UEMCPBridge-5.4-fab.zip` / `-5.7-fab.zip`

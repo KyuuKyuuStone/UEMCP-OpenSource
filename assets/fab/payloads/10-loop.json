@@ -1,0 +1,1424 @@
+{
+ "1_pie_status": {
+  "request": {
+   "tool": "ue_editor_status",
+   "params": {
+    "sections": [
+     "editor",
+     "level"
+    ]
+   }
+  },
+  "response": {
+   "data": {
+    "editor": {
+     "ueVersion": "5.7.4-51494982+++UE5+Release-5.7",
+     "pluginVersion": "0.2.0",
+     "bridgeProtocol": 1,
+     "processId": 46144,
+     "isPieRunning": true,
+     "isSimulating": false,
+     "isCompiling": false,
+     "isAssetRegistryLoading": false
+    },
+    "level": {
+     "path": "/Game/Maps/UEDPIE_0_FabShowcase.FabShowcase",
+     "name": "FabShowcase",
+     "isDirty": false,
+     "isPartitioned": false,
+     "isPieWorld": true,
+     "dirtyPackageCount": 0
+    }
+   },
+   "meta": {
+    "requestId": 1,
+    "durationMs": 0,
+    "queuedMs": 0,
+    "ueVersion": "5.7.4-51494982+++UE5+Release-5.7",
+    "pluginVersion": "0.2.0"
+   }
+  },
+  "durationMs": 24
+ },
+ "2_input": {
+  "request": {
+   "tool": "ue_input",
+   "params": {
+    "action": "key",
+    "key": "J",
+    "pressed": true
+   }
+  },
+  "response": {
+   "data": {
+    "action": "key",
+    "key": "J",
+    "pressed": true,
+    "injected": true,
+    "context": {
+     "pie": 1,
+     "targetWorld": "/Game/Maps/UEDPIE_0_FabShowcase.FabShowcase",
+     "playerController": "FightPlayerController_0",
+     "playerControllerClass": "FightPlayerController",
+     "pawn": "none",
+     "pawnClass": "none",
+     "foreground": 1,
+     "viewportWindow": "jieTuYongDe 预览 [NetMode: Standalone 0]  （64-bit/PC D3D SM6）",
+     "keyboardFocusedWidget": "SPIEViewport",
+     "viewportFocused": 1,
+     "mouseCaptureMode": 1
+    }
+   },
+   "meta": {
+    "requestId": 1,
+    "durationMs": 15,
+    "queuedMs": 15,
+    "ueVersion": "5.7.4-51494982+++UE5+Release-5.7",
+    "pluginVersion": "0.2.0"
+   }
+  },
+  "durationMs": 7
+ },
+ "3_runtime": {
+  "request": {
+   "tool": "ue_runtime_query",
+   "params": {
+    "action": "actors"
+   }
+  },
+  "response": {
+   "data": {
+    "count": 127,
+    "actors": [
+     {
+      "name": "ChaosDebugDrawActor",
+      "class": "Actor",
+      "label": "Actor",
+      "location": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "GameplayDebuggerCategoryReplicator_0",
+      "class": "GameplayDebuggerCategoryReplicator",
+      "label": "GameplayDebuggerCategoryReplicator0",
+      "location": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "GameplayDebuggerPlayerManager_0",
+      "class": "GameplayDebuggerPlayerManager",
+      "label": "GameplayDebuggerPlayerManager0",
+      "location": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "Brush_0",
+      "class": "Brush",
+      "label": "Brush0",
+      "location": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "SkeletalMeshActor_0",
+      "class": "SkeletalMeshActor",
+      "label": "SkeletalMeshActor",
+      "location": {
+       "x": -300.0,
+       "y": 0.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "SkeletalMeshActor_1",
+      "class": "SkeletalMeshActor",
+      "label": "SkeletalMeshActor2",
+      "location": {
+       "x": 300.0,
+       "y": 0.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_0",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor",
+      "location": {
+       "x": -960.0,
+       "y": -360.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_1",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor2",
+      "location": {
+       "x": -720.0,
+       "y": -360.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_2",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor3",
+      "location": {
+       "x": -480.0,
+       "y": -360.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_3",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor4",
+      "location": {
+       "x": -240.0,
+       "y": -360.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_4",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor5",
+      "location": {
+       "x": 0.0,
+       "y": -360.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_5",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor6",
+      "location": {
+       "x": 240.0,
+       "y": -360.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_6",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor7",
+      "location": {
+       "x": 480.0,
+       "y": -360.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_7",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor8",
+      "location": {
+       "x": 720.0,
+       "y": -360.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_8",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor9",
+      "location": {
+       "x": 960.0,
+       "y": -360.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_9",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor10",
+      "location": {
+       "x": -960.0,
+       "y": -120.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_10",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor11",
+      "location": {
+       "x": -720.0,
+       "y": -120.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_11",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor12",
+      "location": {
+       "x": -480.0,
+       "y": -120.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_12",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor13",
+      "location": {
+       "x": -240.0,
+       "y": -120.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_13",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor14",
+      "location": {
+       "x": 0.0,
+       "y": -120.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_14",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor15",
+      "location": {
+       "x": 240.0,
+       "y": -120.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_15",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor16",
+      "location": {
+       "x": 480.0,
+       "y": -120.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_16",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor17",
+      "location": {
+       "x": 720.0,
+       "y": -120.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_17",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor18",
+      "location": {
+       "x": 960.0,
+       "y": -120.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_18",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor19",
+      "location": {
+       "x": -960.0,
+       "y": 120.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_19",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor20",
+      "location": {
+       "x": -720.0,
+       "y": 120.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_20",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor21",
+      "location": {
+       "x": -480.0,
+       "y": 120.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_21",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor22",
+      "location": {
+       "x": -240.0,
+       "y": 120.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_22",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor23",
+      "location": {
+       "x": 0.0,
+       "y": 120.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_23",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor24",
+      "location": {
+       "x": 240.0,
+       "y": 120.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_24",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor25",
+      "location": {
+       "x": 480.0,
+       "y": 120.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_25",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor26",
+      "location": {
+       "x": 720.0,
+       "y": 120.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_26",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor27",
+      "location": {
+       "x": 960.0,
+       "y": 120.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_27",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor28",
+      "location": {
+       "x": -960.0,
+       "y": 360.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_28",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor29",
+      "location": {
+       "x": -720.0,
+       "y": 360.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_29",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor30",
+      "location": {
+       "x": -480.0,
+       "y": 360.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_30",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor31",
+      "location": {
+       "x": -240.0,
+       "y": 360.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_31",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor32",
+      "location": {
+       "x": 0.0,
+       "y": 360.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_32",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor33",
+      "location": {
+       "x": 240.0,
+       "y": 360.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_33",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor34",
+      "location": {
+       "x": 480.0,
+       "y": 360.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_34",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor35",
+      "location": {
+       "x": 720.0,
+       "y": 360.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_35",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor36",
+      "location": {
+       "x": 960.0,
+       "y": 360.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_36",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor37",
+      "location": {
+       "x": -384.0,
+       "y": 0.0,
+       "z": 3.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_37",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor38",
+      "location": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 3.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_38",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor39",
+      "location": {
+       "x": 384.0,
+       "y": 0.0,
+       "z": 3.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_39",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor40",
+      "location": {
+       "x": -980.3,
+       "y": 520.0,
+       "z": 2.1
+      }
+     },
+     {
+      "name": "StaticMeshActor_40",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor41",
+      "location": {
+       "x": -735.3,
+       "y": 520.0,
+       "z": 2.1
+      }
+     },
+     {
+      "name": "StaticMeshActor_41",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor42",
+      "location": {
+       "x": -490.3,
+       "y": 520.0,
+       "z": 2.1
+      }
+     },
+     {
+      "name": "StaticMeshActor_42",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor43",
+      "location": {
+       "x": -245.3,
+       "y": 520.0,
+       "z": 2.1
+      }
+     },
+     {
+      "name": "StaticMeshActor_43",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor44",
+      "location": {
+       "x": -0.3,
+       "y": 520.0,
+       "z": 2.1
+      }
+     },
+     {
+      "name": "StaticMeshActor_44",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor45",
+      "location": {
+       "x": 244.7,
+       "y": 520.0,
+       "z": 2.1
+      }
+     },
+     {
+      "name": "StaticMeshActor_45",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor46",
+      "location": {
+       "x": 489.7,
+       "y": 520.0,
+       "z": 2.1
+      }
+     },
+     {
+      "name": "StaticMeshActor_46",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor47",
+      "location": {
+       "x": 734.7,
+       "y": 520.0,
+       "z": 2.1
+      }
+     },
+     {
+      "name": "StaticMeshActor_47",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor48",
+      "location": {
+       "x": 979.7,
+       "y": 520.0,
+       "z": 2.1
+      }
+     },
+     {
+      "name": "StaticMeshActor_48",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor49",
+      "location": {
+       "x": -980.3,
+       "y": 520.0,
+       "z": 242.1
+      }
+     },
+     {
+      "name": "StaticMeshActor_49",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor50",
+      "location": {
+       "x": -735.3,
+       "y": 520.0,
+       "z": 242.1
+      }
+     },
+     {
+      "name": "StaticMeshActor_50",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor51",
+      "location": {
+       "x": -490.3,
+       "y": 520.0,
+       "z": 242.1
+      }
+     },
+     {
+      "name": "StaticMeshActor_51",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor52",
+      "location": {
+       "x": -245.3,
+       "y": 520.0,
+       "z": 242.1
+      }
+     },
+     {
+      "name": "StaticMeshActor_52",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor53",
+      "location": {
+       "x": -0.3,
+       "y": 520.0,
+       "z": 242.1
+      }
+     },
+     {
+      "name": "StaticMeshActor_53",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor54",
+      "location": {
+       "x": 244.7,
+       "y": 520.0,
+       "z": 242.1
+      }
+     },
+     {
+      "name": "StaticMeshActor_54",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor55",
+      "location": {
+       "x": 489.7,
+       "y": 520.0,
+       "z": 242.1
+      }
+     },
+     {
+      "name": "StaticMeshActor_55",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor56",
+      "location": {
+       "x": 734.7,
+       "y": 520.0,
+       "z": 242.1
+      }
+     },
+     {
+      "name": "StaticMeshActor_56",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor57",
+      "location": {
+       "x": 979.7,
+       "y": 520.0,
+       "z": 242.1
+      }
+     },
+     {
+      "name": "StaticMeshActor_57",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor58",
+      "location": {
+       "x": -980.9,
+       "y": 520.0,
+       "z": 481.8
+      }
+     },
+     {
+      "name": "StaticMeshActor_58",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor59",
+      "location": {
+       "x": -735.9,
+       "y": 520.0,
+       "z": 481.8
+      }
+     },
+     {
+      "name": "StaticMeshActor_59",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor60",
+      "location": {
+       "x": -490.9,
+       "y": 520.0,
+       "z": 481.8
+      }
+     },
+     {
+      "name": "StaticMeshActor_60",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor61",
+      "location": {
+       "x": -245.9,
+       "y": 520.0,
+       "z": 481.8
+      }
+     },
+     {
+      "name": "StaticMeshActor_61",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor62",
+      "location": {
+       "x": -0.9,
+       "y": 520.0,
+       "z": 481.8
+      }
+     },
+     {
+      "name": "StaticMeshActor_62",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor63",
+      "location": {
+       "x": 244.1,
+       "y": 520.0,
+       "z": 481.8
+      }
+     },
+     {
+      "name": "StaticMeshActor_63",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor64",
+      "location": {
+       "x": 489.1,
+       "y": 520.0,
+       "z": 481.8
+      }
+     },
+     {
+      "name": "StaticMeshActor_64",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor65",
+      "location": {
+       "x": 734.1,
+       "y": 520.0,
+       "z": 481.8
+      }
+     },
+     {
+      "name": "StaticMeshActor_65",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor66",
+      "location": {
+       "x": 979.1,
+       "y": 520.0,
+       "z": 481.8
+      }
+     },
+     {
+      "name": "StaticMeshActor_66",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor67",
+      "location": {
+       "x": -1444.8,
+       "y": 583.9,
+       "z": 2.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_67",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor68",
+      "location": {
+       "x": -1444.8,
+       "y": 583.9,
+       "z": 2.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_68",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor69",
+      "location": {
+       "x": -1444.8,
+       "y": 583.9,
+       "z": 2.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_69",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor70",
+      "location": {
+       "x": 1195.2,
+       "y": 583.9,
+       "z": 2.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_70",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor71",
+      "location": {
+       "x": 1195.2,
+       "y": 583.9,
+       "z": 2.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_71",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor72",
+      "location": {
+       "x": 1195.2,
+       "y": 583.9,
+       "z": 2.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_72",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor73",
+      "location": {
+       "x": -1020.0,
+       "y": 180.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_73",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor74",
+      "location": {
+       "x": 1020.0,
+       "y": 180.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_74",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor75",
+      "location": {
+       "x": -599.9,
+       "y": 365.4,
+       "z": 240.1
+      }
+     },
+     {
+      "name": "StaticMeshActor_75",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor76",
+      "location": {
+       "x": 0.1,
+       "y": 365.4,
+       "z": 240.1
+      }
+     },
+     {
+      "name": "StaticMeshActor_76",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor77",
+      "location": {
+       "x": 600.1,
+       "y": 365.4,
+       "z": 240.1
+      }
+     },
+     {
+      "name": "StaticMeshActor_77",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor78",
+      "location": {
+       "x": -1316.8,
+       "y": 583.9,
+       "z": 2.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_78",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor79",
+      "location": {
+       "x": -1443.9,
+       "y": 463.2,
+       "z": 2.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_79",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor80",
+      "location": {
+       "x": -1323.2,
+       "y": 336.1,
+       "z": 2.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_80",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor81",
+      "location": {
+       "x": -1196.1,
+       "y": 456.8,
+       "z": 2.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_81",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor82",
+      "location": {
+       "x": -1316.8,
+       "y": 583.9,
+       "z": 242.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_82",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor83",
+      "location": {
+       "x": -1443.9,
+       "y": 463.2,
+       "z": 242.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_83",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor84",
+      "location": {
+       "x": -1323.2,
+       "y": 336.1,
+       "z": 242.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_84",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor85",
+      "location": {
+       "x": -1196.1,
+       "y": 456.8,
+       "z": 242.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_85",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor86",
+      "location": {
+       "x": -1316.8,
+       "y": 583.9,
+       "z": 482.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_86",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor87",
+      "location": {
+       "x": -1443.9,
+       "y": 463.2,
+       "z": 482.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_87",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor88",
+      "location": {
+       "x": -1323.2,
+       "y": 336.1,
+       "z": 482.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_88",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor89",
+      "location": {
+       "x": -1196.1,
+       "y": 456.8,
+       "z": 482.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_89",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor90",
+      "location": {
+       "x": 1323.2,
+       "y": 583.9,
+       "z": 2.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_90",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor91",
+      "location": {
+       "x": 1196.1,
+       "y": 463.2,
+       "z": 2.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_91",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor92",
+      "location": {
+       "x": 1316.8,
+       "y": 336.1,
+       "z": 2.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_92",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor93",
+      "location": {
+       "x": 1443.9,
+       "y": 456.8,
+       "z": 2.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_93",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor94",
+      "location": {
+       "x": 1323.2,
+       "y": 583.9,
+       "z": 242.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_94",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor95",
+      "location": {
+       "x": 1196.1,
+       "y": 463.2,
+       "z": 242.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_95",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor96",
+      "location": {
+       "x": 1316.8,
+       "y": 336.1,
+       "z": 242.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_96",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor97",
+      "location": {
+       "x": 1443.9,
+       "y": 456.8,
+       "z": 242.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_97",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor98",
+      "location": {
+       "x": 1323.2,
+       "y": 583.9,
+       "z": 482.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_98",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor99",
+      "location": {
+       "x": 1196.1,
+       "y": 463.2,
+       "z": 482.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_99",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor100",
+      "location": {
+       "x": 1316.8,
+       "y": 336.1,
+       "z": 482.0
+      }
+     },
+     {
+      "name": "StaticMeshActor_100",
+      "class": "StaticMeshActor",
+      "label": "StaticMeshActor101",
+      "location": {
+       "x": 1443.9,
+       "y": 456.8,
+       "z": 482.0
+      }
+     },
+     {
+      "name": "ParticleEventManager_0",
+      "class": "ParticleEventManager",
+      "label": "ParticleEventManager0",
+      "location": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "PlayerCameraManager_0",
+      "class": "PlayerCameraManager",
+      "label": "PlayerCameraManager0",
+      "location": {
+       "x": 0.0,
+       "y": -1130.0,
+       "z": 312.0
+      }
+     },
+     {
+      "name": "FightArena_0",
+      "class": "FightArena",
+      "label": "FightArena0",
+      "location": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "AbstractNavData-Default",
+      "class": "AbstractNavData",
+      "label": "AbstractNavData",
+      "location": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "FightCameraActor_0",
+      "class": "FightCameraActor",
+      "label": "FightCameraActor0",
+      "location": {
+       "x": 0.0,
+       "y": -1130.0,
+       "z": 312.0
+      }
+     },
+     {
+      "name": "SkyLight_0",
+      "class": "SkyLight",
+      "label": "FabSkyLight",
+      "location": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 500.0
+      }
+     },
+     {
+      "name": "SkyAtmosphere_0",
+      "class": "SkyAtmosphere",
+      "label": "FabSkyAtmos",
+      "location": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "GameNetworkManager_0",
+      "class": "GameNetworkManager",
+      "label": "GameNetworkManager0",
+      "location": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "GameSession_0",
+      "class": "GameSession",
+      "label": "GameSession0",
+      "location": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "GameStateBase_0",
+      "class": "GameStateBase",
+      "label": "GameStateBase0",
+      "location": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "PlayerState_0",
+      "class": "PlayerState",
+      "label": "PlayerState0",
+      "location": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "WorldSettings",
+      "class": "WorldSettings",
+      "label": "WorldSettings",
+      "location": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "DirectionalLight_0",
+      "class": "DirectionalLight",
+      "label": "FabKeyLight",
+      "location": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 800.0
+      }
+     },
+     {
+      "name": "FightHUD_0",
+      "class": "FightHUD",
+      "label": "FightHUD0",
+      "location": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "PlayerStart_0",
+      "class": "PlayerStart",
+      "label": "FabPlayerStart",
+      "location": {
+       "x": 0.0,
+       "y": -900.0,
+       "z": 120.0
+      }
+     },
+     {
+      "name": "FightPlayerController_0",
+      "class": "FightPlayerController",
+      "label": "FightPlayerController0",
+      "location": {
+       "x": 0.0,
+       "y": -900.0,
+       "z": 120.0
+      }
+     },
+     {
+      "name": "FighterCharacter_3",
+      "class": "FighterCharacter",
+      "label": "FighterCharacter3",
+      "location": {
+       "x": 300.0,
+       "y": 0.0,
+       "z": 92.0
+      }
+     },
+     {
+      "name": "FighterCharacter_4",
+      "class": "FighterCharacter",
+      "label": "FighterCharacter4",
+      "location": {
+       "x": -300.0,
+       "y": 0.0,
+       "z": 92.0
+      }
+     },
+     {
+      "name": "FightGameMode_0",
+      "class": "FightGameMode",
+      "label": "FightGameMode0",
+      "location": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      }
+     },
+     {
+      "name": "DefaultPhysicsVolume_0",
+      "class": "DefaultPhysicsVolume",
+      "label": "DefaultPhysicsVolume0",
+      "location": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      }
+     }
+    ]
+   },
+   "meta": {
+    "requestId": 1,
+    "durationMs": 14,
+    "queuedMs": 14,
+    "ueVersion": "5.7.4-51494982+++UE5+Release-5.7",
+    "pluginVersion": "0.2.0"
+   }
+  },
+  "durationMs": 13
+ },
+ "4_capture": {
+  "request": {
+   "tool": "ue_viewport_capture",
+   "params": {
+    "target": "pie",
+    "format": "png"
+   }
+  },
+  "response": {
+   "data": {
+    "path": "C:\\UE5_P\\5.7\\jieTuYongDe\\Saved\\UEMCP\\captures\\f35969648b2c4c21b5259831601132e6.png",
+    "targetPath": "C:\\UE5_P\\5.7\\jieTuYongDe\\Saved\\UEMCP\\captures\\f35969648b2c4c21b5259831601132e6.png",
+    "isPath": true,
+    "partial": false,
+    "width": 1309,
+    "height": 720,
+    "format": "png",
+    "bytes": 7082141,
+    "sha256": "539882e6e4b60f38f3ac1484cc1148406c5620f8a26c100e11bcd5814c3e97c1",
+    "mtime": "2026-12-04T09:10:01.059848Z",
+    "stats": {
+     "statsAvailable": true,
+     "statsAlgorithm": "png-scanlines-sample-v1",
+     "uniqueColors": 25835,
+     "nonZeroRatio": 1.0,
+     "isBlack": false,
+     "statsSampledPixels": 61248,
+     "statsSampledRows": 96
+    },
+    "capturedAt": "2026-12-04T09:10:01.242304Z",
+    "returnMode": "image",
+    "containsUMG": true,
+    "captureMethod": "slate_gamelayer",
+    "pieWorldPath": "/Game/Maps/UEDPIE_0_FabShowcase.FabShowcase",
+    "captureTarget": "viewport=2549x1309;title=jieTuYongDe 预览 [NetMode: Standalone 0]  （64-bit/PC D3D SM6）",
+    "activation": {
+     "requested": false
+    }
+   },
+   "meta": {
+    "requestId": 1,
+    "durationMs": 500,
+    "queuedMs": 0,
+    "ueVersion": "5.7.4-51494982+++UE5+Release-5.7",
+    "pluginVersion": "0.2.0"
+   }
+  },
+  "durationMs": 578
+ }
+}

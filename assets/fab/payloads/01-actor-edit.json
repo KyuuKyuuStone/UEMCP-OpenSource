@@ -360,9 +360,9 @@
       "ok": true,
       "created": [
        {
-        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.SkyLight_1",
-        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.SkyLight_1",
-        "name": "SkyLight_1",
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.SkyLight_0",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.SkyLight_0",
+        "name": "SkyLight_0",
         "label": "Fab_Sky",
         "class": "SkyLight",
         "classPath": "/Script/Engine.SkyLight",
@@ -376,9 +376,9 @@
       "ok": true,
       "created": [
        {
-        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.SkyAtmosphere_0",
-        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.SkyAtmosphere_0",
-        "name": "SkyAtmosphere_0",
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.SkyAtmosphere_1",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.SkyAtmosphere_1",
+        "name": "SkyAtmosphere_1",
         "label": "Fab_Atmo",
         "class": "SkyAtmosphere",
         "classPath": "/Script/Engine.SkyAtmosphere",
@@ -392,9 +392,9 @@
       "ok": true,
       "created": [
        {
-        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.DirectionalLight_1",
-        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.DirectionalLight_1",
-        "name": "DirectionalLight_1",
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.DirectionalLight_0",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.DirectionalLight_0",
+        "name": "DirectionalLight_0",
         "label": "Fab_Key",
         "class": "DirectionalLight",
         "classPath": "/Script/Engine.DirectionalLight",
@@ -408,9 +408,9 @@
       "ok": true,
       "created": [
        {
-        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_10",
-        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_10",
-        "name": "StaticMeshActor_10",
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_0",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_0",
+        "name": "StaticMeshActor_0",
         "label": "Fab_Floor",
         "class": "StaticMeshActor",
         "classPath": "/Script/Engine.StaticMeshActor",
@@ -424,9 +424,9 @@
       "ok": true,
       "created": [
        {
-        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.SkeletalMeshActor_0",
-        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.SkeletalMeshActor_0",
-        "name": "SkeletalMeshActor_0",
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.SkeletalMeshActor_1",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.SkeletalMeshActor_1",
+        "name": "SkeletalMeshActor_1",
         "label": "Fab_Skel",
         "class": "SkeletalMeshActor",
         "classPath": "/Script/Engine.SkeletalMeshActor",
@@ -440,9 +440,9 @@
       "ok": true,
       "created": [
        {
-        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.PlayerStart_1",
-        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.PlayerStart_1",
-        "name": "PlayerStart_1",
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.PlayerStart_0",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.PlayerStart_0",
+        "name": "PlayerStart_0",
         "label": "Fab_PlayerStart",
         "class": "PlayerStart",
         "classPath": "/Script/Engine.PlayerStart",
@@ -456,9 +456,9 @@
       "ok": true,
       "created": [
        {
-        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_11",
-        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_11",
-        "name": "StaticMeshActor_11",
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_1",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_1",
+        "name": "StaticMeshActor_1",
         "label": "Fab_Cube_0",
         "class": "StaticMeshActor",
         "classPath": "/Script/Engine.StaticMeshActor",
@@ -472,9 +472,9 @@
       "ok": true,
       "created": [
        {
-        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_12",
-        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_12",
-        "name": "StaticMeshActor_12",
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_2",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_2",
+        "name": "StaticMeshActor_2",
         "label": "Fab_Sphere_1",
         "class": "StaticMeshActor",
         "classPath": "/Script/Engine.StaticMeshActor",
@@ -488,9 +488,9 @@
       "ok": true,
       "created": [
        {
-        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_13",
-        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_13",
-        "name": "StaticMeshActor_13",
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_3",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_3",
+        "name": "StaticMeshActor_3",
         "label": "Fab_Cone_2",
         "class": "StaticMeshActor",
         "classPath": "/Script/Engine.StaticMeshActor",
@@ -504,9 +504,9 @@
       "ok": true,
       "created": [
        {
-        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_14",
-        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_14",
-        "name": "StaticMeshActor_14",
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_4",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_4",
+        "name": "StaticMeshActor_4",
         "label": "Fab_Cylinder_3",
         "class": "StaticMeshActor",
         "classPath": "/Script/Engine.StaticMeshActor",
@@ -520,9 +520,9 @@
       "ok": true,
       "created": [
        {
-        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_15",
-        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_15",
-        "name": "StaticMeshActor_15",
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_5",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_5",
+        "name": "StaticMeshActor_5",
         "label": "Fab_Cube_4",
         "class": "StaticMeshActor",
         "classPath": "/Script/Engine.StaticMeshActor",
@@ -536,9 +536,9 @@
       "ok": true,
       "created": [
        {
-        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_16",
-        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_16",
-        "name": "StaticMeshActor_16",
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_6",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_6",
+        "name": "StaticMeshActor_6",
         "label": "Fab_Sphere_5",
         "class": "StaticMeshActor",
         "classPath": "/Script/Engine.StaticMeshActor",
@@ -552,9 +552,9 @@
       "ok": true,
       "created": [
        {
-        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_17",
-        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_17",
-        "name": "StaticMeshActor_17",
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_7",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_7",
+        "name": "StaticMeshActor_7",
         "label": "Fab_Cone_6",
         "class": "StaticMeshActor",
         "classPath": "/Script/Engine.StaticMeshActor",
@@ -568,9 +568,9 @@
       "ok": true,
       "created": [
        {
-        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_18",
-        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_18",
-        "name": "StaticMeshActor_18",
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_8",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_8",
+        "name": "StaticMeshActor_8",
         "label": "Fab_Cylinder_7",
         "class": "StaticMeshActor",
         "classPath": "/Script/Engine.StaticMeshActor",
@@ -584,9 +584,9 @@
       "ok": true,
       "created": [
        {
-        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_19",
-        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_19",
-        "name": "StaticMeshActor_19",
+        "actorPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_9",
+        "objectPath": "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_9",
+        "name": "StaticMeshActor_9",
         "label": "Fab_Cube_8",
         "class": "StaticMeshActor",
         "classPath": "/Script/Engine.StaticMeshActor",
@@ -605,7 +605,7 @@
    "warnings": [],
    "meta": {
     "requestId": 1,
-    "durationMs": 14,
+    "durationMs": 16,
     "queuedMs": 0,
     "ueVersion": "5.7.4-51494982+++UE5+Release-5.7",
     "pluginVersion": "0.2.0"
@@ -621,7 +621,7 @@
       "op": "set_properties",
       "ok": true,
       "modified": [
-       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_10"
+       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_0"
       ],
       "properties": [
        "materials"
@@ -632,7 +632,7 @@
       "op": "set_properties",
       "ok": true,
       "modified": [
-       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.SkeletalMeshActor_0"
+       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.SkeletalMeshActor_1"
       ],
       "properties": [
        "materials"
@@ -643,7 +643,7 @@
       "op": "set_properties",
       "ok": true,
       "modified": [
-       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_11"
+       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_1"
       ],
       "properties": [
        "materials"
@@ -654,7 +654,7 @@
       "op": "set_properties",
       "ok": true,
       "modified": [
-       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_12"
+       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_2"
       ],
       "properties": [
        "materials"
@@ -665,7 +665,7 @@
       "op": "set_properties",
       "ok": true,
       "modified": [
-       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_13"
+       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_3"
       ],
       "properties": [
        "materials"
@@ -676,7 +676,7 @@
       "op": "set_properties",
       "ok": true,
       "modified": [
-       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_14"
+       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_4"
       ],
       "properties": [
        "materials"
@@ -687,7 +687,7 @@
       "op": "set_properties",
       "ok": true,
       "modified": [
-       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_15"
+       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_5"
       ],
       "properties": [
        "materials"
@@ -698,7 +698,7 @@
       "op": "set_properties",
       "ok": true,
       "modified": [
-       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_16"
+       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_6"
       ],
       "properties": [
        "materials"
@@ -709,7 +709,7 @@
       "op": "set_properties",
       "ok": true,
       "modified": [
-       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_17"
+       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_7"
       ],
       "properties": [
        "materials"
@@ -720,7 +720,7 @@
       "op": "set_properties",
       "ok": true,
       "modified": [
-       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_18"
+       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_8"
       ],
       "properties": [
        "materials"
@@ -731,7 +731,7 @@
       "op": "set_properties",
       "ok": true,
       "modified": [
-       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_19"
+       "/Game/Maps/FabShowcase.FabShowcase:PersistentLevel.StaticMeshActor_9"
       ],
       "properties": [
        "materials"
@@ -748,8 +748,8 @@
    "warnings": [],
    "meta": {
     "requestId": 1,
-    "durationMs": 0,
-    "queuedMs": 0,
+    "durationMs": 15,
+    "queuedMs": 15,
     "ueVersion": "5.7.4-51494982+++UE5+Release-5.7",
     "pluginVersion": "0.2.0"
    }

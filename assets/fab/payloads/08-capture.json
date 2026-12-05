@@ -1,0 +1,48 @@
+{
+ "request": {
+  "tool": "ue_viewport_capture",
+  "params": {
+   "target": "pie",
+   "format": "png"
+  }
+ },
+ "response": {
+  "data": {
+   "path": "C:\\UE5_P\\5.7\\jieTuYongDe\\Saved\\UEMCP\\captures\\cea523f8e2e54fe3973d049f36d7b3ca.png",
+   "targetPath": "C:\\UE5_P\\5.7\\jieTuYongDe\\Saved\\UEMCP\\captures\\cea523f8e2e54fe3973d049f36d7b3ca.png",
+   "isPath": true,
+   "partial": false,
+   "width": 1309,
+   "height": 720,
+   "format": "png",
+   "bytes": 7078459,
+   "sha256": "c3d1fc6a82aa7fdfbd950a361475cd4b9e4325424f3d9408e9066126ed1908ce",
+   "mtime": "2026-12-04T09:09:36.130412Z",
+   "stats": {
+    "statsAvailable": true,
+    "statsAlgorithm": "png-scanlines-sample-v1",
+    "uniqueColors": 25772,
+    "nonZeroRatio": 1.0,
+    "isBlack": false,
+    "statsSampledPixels": 61248,
+    "statsSampledRows": 96
+   },
+   "capturedAt": "2026-12-04T09:09:36.309488Z",
+   "returnMode": "image",
+   "containsUMG": true,
+   "captureMethod": "slate_gamelayer",
+   "pieWorldPath": "/Game/Maps/UEDPIE_0_FabShowcase.FabShowcase",
+   "captureTarget": "viewport=2549x1309;title=jieTuYongDe 预览 [NetMode: Standalone 0]  （64-bit/PC D3D SM6）",
+   "activation": {
+    "requested": false
+   }
+  },
+  "meta": {
+   "requestId": 1,
+   "durationMs": 468,
+   "queuedMs": 0,
+   "ueVersion": "5.7.4-51494982+++UE5+Release-5.7",
+   "pluginVersion": "0.2.0"
+  }
+ }
+}

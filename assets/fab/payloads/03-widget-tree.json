@@ -13,8 +13,8 @@
  "warnings": [],
  "meta": {
   "requestId": 1,
-  "durationMs": 0,
-  "queuedMs": 0,
+  "durationMs": 14,
+  "queuedMs": 14,
   "ueVersion": "5.7.4-51494982+++UE5+Release-5.7",
   "pluginVersion": "0.2.0"
  }

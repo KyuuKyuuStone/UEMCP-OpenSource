@@ -1,0 +1,59 @@
+{
+ "request": {
+  "tool": "ue_viewport_capture",
+  "params": {
+   "target": "level_viewport",
+   "hideEditorUI": true,
+   "format": "png",
+   "camera": {
+    "mode": "explicit",
+    "location": {
+     "x": 0,
+     "y": -1100,
+     "z": 260
+    },
+    "rotation": {
+     "pitch": -2,
+     "yaw": 90,
+     "roll": 0
+    },
+    "fov": 80
+   }
+  }
+ },
+ "response": {
+  "data": {
+   "path": "C:\\UE5_P\\5.7\\jieTuYongDe\\Saved\\UEMCP\\captures\\7ffe9217a18b4795a02b71cbe14b19b9.png",
+   "targetPath": "C:\\UE5_P\\5.7\\jieTuYongDe\\Saved\\UEMCP\\captures\\7ffe9217a18b4795a02b71cbe14b19b9.png",
+   "isPath": true,
+   "partial": false,
+   "width": 1280,
+   "height": 720,
+   "format": "png",
+   "bytes": 1492219,
+   "sha256": "9b1152de6da821aa0952fb3a30e71a741448d9570ddbe42d61c35a958749dfbc",
+   "mtime": "2026-12-04T09:04:39.821579Z",
+   "stats": {
+    "statsAvailable": true,
+    "statsAlgorithm": "png-scanlines-sample-v1",
+    "uniqueColors": 754,
+    "nonZeroRatio": 1.0,
+    "isBlack": false,
+    "statsSampledPixels": 61440,
+    "statsSampledRows": 96
+   },
+   "capturedAt": "2026-12-04T09:04:39.908536Z",
+   "returnMode": "image",
+   "activation": {
+    "requested": false
+   }
+  },
+  "meta": {
+   "requestId": 1,
+   "durationMs": 171,
+   "queuedMs": 0,
+   "ueVersion": "5.7.4-51494982+++UE5+Release-5.7",
+   "pluginVersion": "0.2.0"
+  }
+ }
+}
