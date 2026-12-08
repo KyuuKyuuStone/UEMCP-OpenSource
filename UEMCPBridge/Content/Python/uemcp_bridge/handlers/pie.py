@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """``pie.control`` handler: start, stop and restart Play-In-Editor.
 
 All work runs on the game thread.  Starting/stopping PIE is asynchronous, so

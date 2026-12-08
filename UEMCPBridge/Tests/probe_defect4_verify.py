@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """Real-engine verification for DEFECT-4 / DEFECT-6 / O-6.
 
 Run with UnrealEditor-Cmd -run=pythonscript.  Writes

@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """Animation read subsystem self-check (Batch 2, P0-1 + runtime animation).
 
 Locks the round-3 animation contract:

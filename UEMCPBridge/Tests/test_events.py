@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """event.wait_for self-check (Batch 4, P1-10): bounded event/completion surface.
 
 Locks: marker found (new line appended during poll), TIMEOUT reason (never silent

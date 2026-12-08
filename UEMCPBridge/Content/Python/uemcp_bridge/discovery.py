@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """Bridge discovery files (architecture doc section 2.4).
 
 Files written on startup and deleted on editor shutdown:

@@ -1,3 +1,5 @@
+// Copyright (c) 2026 KyuuKyuuStone.
+// SPDX-License-Identifier: MIT
 /**
  * ue_project_settings（project.settings，0.2.0 Batch 3 / P1-8）：工程配置只读 + 白名单安全写。
  * read 返回 ini 配置组（默认地图/GameMode/输入/碰撞/cook/渲染）；set 仅写白名单标量键（allowWrite +

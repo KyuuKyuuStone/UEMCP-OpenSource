@@ -1,3 +1,5 @@
+// Copyright (c) 2026 KyuuKyuuStone.
+// SPDX-License-Identifier: MIT
 /**
  * 轻量 JSON logger（§3.2/§7.3）——stderr + 可选文件双写。
  * stdio 模式下 stdout 只允许 MCP 帧，日志走 stderr；

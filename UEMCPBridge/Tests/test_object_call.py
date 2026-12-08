@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """``object.reflect`` / ``object.call`` self-check (no editor required).
 
 Covers: target resolution by path and class name, snake_case conversion, void

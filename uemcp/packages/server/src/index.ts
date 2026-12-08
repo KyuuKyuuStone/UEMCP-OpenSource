@@ -1,3 +1,5 @@
+// Copyright (c) 2026 KyuuKyuuStone.
+// SPDX-License-Identifier: MIT
 /**
  * UEMCP Server CLI 入口（§3.2/§3.3）。
  * 用法：uemcp --transport http|stdio [--port N] [--policy read-only|standard|full]

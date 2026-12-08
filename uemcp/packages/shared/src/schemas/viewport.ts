@@ -1,3 +1,5 @@
+// Copyright (c) 2026 KyuuKyuuStone.
+// SPDX-License-Identifier: MIT
 import { z } from "zod";
 import { Rotator, Vec3 } from "./common.js";
 

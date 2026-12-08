@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """Stub regression test for DEFECT-6 (dependency options + query failures)."""
 
 import os

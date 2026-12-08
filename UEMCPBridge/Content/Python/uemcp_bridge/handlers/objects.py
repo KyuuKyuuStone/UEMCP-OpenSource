@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """``object.reflect`` (read-only) and ``object.call`` (write) primitives.
 
 These are generic escape hatches for objects the tool-specific handlers do not

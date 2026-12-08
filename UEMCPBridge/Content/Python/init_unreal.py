@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """UEMCP Bridge startup hook.
 
 Executed by PythonScriptPlugin when the editor scans enabled plugins'

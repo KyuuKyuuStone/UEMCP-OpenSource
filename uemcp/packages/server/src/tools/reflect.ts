@@ -1,3 +1,5 @@
+// Copyright (c) 2026 KyuuKyuuStone.
+// SPDX-License-Identifier: MIT
 /**
  * ue_reflect（§object.reflect，2026-10-30 通用原语）：
  * 列出目标对象上可从 Python 调用的函数（只读）。

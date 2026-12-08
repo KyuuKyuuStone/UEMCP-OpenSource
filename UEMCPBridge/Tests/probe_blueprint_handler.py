@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 r"""Probe #4: call the real blueprint.query handler inside the editor.
 
 Verifies that the Asset Registry fallback actually produces parentClass /

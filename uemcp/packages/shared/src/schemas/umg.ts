@@ -1,3 +1,5 @@
+// Copyright (c) 2026 KyuuKyuuStone.
+// SPDX-License-Identifier: MIT
 import { z } from "zod";
 
 /** ue_umg_control（§umg.control）：WidgetBlueprint 资产级生命周期 + 节点级树编辑。

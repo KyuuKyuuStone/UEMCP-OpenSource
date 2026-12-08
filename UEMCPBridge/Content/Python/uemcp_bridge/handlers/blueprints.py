@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """``blueprint.query`` handler (architecture doc section 5.10).
 
 Node editing is not available through the UE 5.4 Python API; such requests

@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """Bridge-side global rate limit self-check (no editor required).
 
 Covers architecture section 6.7 ("桥接端全局 30 req/s"):

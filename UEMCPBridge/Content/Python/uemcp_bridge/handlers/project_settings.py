@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """``project.settings`` handler (Batch 3, P1-8).
 
 Read project configuration (default map / GameMode / input / collision / cook /

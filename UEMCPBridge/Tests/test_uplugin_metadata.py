@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """Plugin metadata self-check (no editor required).
 
 The bridge must not pin itself to one engine version in source:
@@ -68,8 +70,11 @@ def _check_descriptor(failures):
 
     # 0.1.8: the plugin is a Python core plus one optional editor-only C++ helper
     # module (UEMCPRuntime) for engine entry points UE Python lacks on 5.4.
+    # Fab TRC (2026-12): every module must carry PlatformAllowList/DenyList matching
+    # the supported target platforms (Windows-only live verification).
     modules = descriptor.get("Modules", [])
-    if modules != [{"Name": "UEMCPRuntime", "Type": "Editor", "LoadingPhase": "Default"}]:
+    if modules != [{"Name": "UEMCPRuntime", "Type": "Editor", "LoadingPhase": "Default",
+                    "PlatformAllowList": ["Win64"]}]:
         failures.append("Modules must be exactly the UEMCPRuntime editor helper: %r" % modules)
     if descriptor.get("Type") != "Editor":
         failures.append("Type = %r, expected 'Editor'" % descriptor.get("Type"))

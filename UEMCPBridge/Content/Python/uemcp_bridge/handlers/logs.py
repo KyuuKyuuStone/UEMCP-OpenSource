@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """``log.query``: read-only search over the project's Saved/Logs files."""
 
 import datetime

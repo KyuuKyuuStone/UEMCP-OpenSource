@@ -1,3 +1,5 @@
+// Copyright (c) 2026 KyuuKyuuStone.
+// SPDX-License-Identifier: MIT
 /**
  * 构建共享的 McpServer（三种传输共用，§3.1）。
  * 每个传输/会话 connect 一个实例；elicitation 封装绑定到该实例

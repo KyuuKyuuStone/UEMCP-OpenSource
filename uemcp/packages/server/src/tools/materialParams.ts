@@ -1,3 +1,5 @@
+// Copyright (c) 2026 KyuuKyuuStone.
+// SPDX-License-Identifier: MIT
 import { MATERIAL_WRITE_ACTIONS, materialInputSchema } from "@uemcp/shared";
 import type { z } from "zod";
 import { narrowedActions, type PolicyState } from "../policy.js";

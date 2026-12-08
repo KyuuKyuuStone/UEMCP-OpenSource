@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """0.2.0 fix self-check (no editor required).
 
 Locks the Fighter2D-feedback fixes:

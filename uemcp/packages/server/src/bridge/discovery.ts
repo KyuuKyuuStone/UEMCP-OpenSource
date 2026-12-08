@@ -1,3 +1,5 @@
+// Copyright (c) 2026 KyuuKyuuStone.
+// SPDX-License-Identifier: MIT
 /**
  * Bridge 发现（§2.4）：解析顺序与校验规则。
  * 来源：1) --bridge-url/UEMCP_BRIDGE_URL；2) --project → bridges/<hash>.json；

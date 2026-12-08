@@ -1,3 +1,5 @@
+// Copyright (c) 2026 KyuuKyuuStone.
+// SPDX-License-Identifier: MIT
 /**
  * 策略矩阵（§5.0.3 / §5.11 / §6.3）。
  */

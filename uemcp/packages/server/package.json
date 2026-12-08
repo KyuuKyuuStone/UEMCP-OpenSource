@@ -11,7 +11,7 @@
   "types": "./dist/index.d.ts",
   "files": ["dist"],
   "scripts": {
-    "build": "tsup",
+    "build": "tsup && node scripts/stamp-dts.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "verify:sdk": "node scripts/verify-client-validation.mjs"
   },

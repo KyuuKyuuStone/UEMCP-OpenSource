@@ -1,3 +1,5 @@
+// Copyright (c) 2026 KyuuKyuuStone.
+// SPDX-License-Identifier: MIT
 /**
  * 工具输出 Schema（架构 §5.0.1/§5.0.2/§10.2、附录 A：全部工具注册 outputSchema）。
  *

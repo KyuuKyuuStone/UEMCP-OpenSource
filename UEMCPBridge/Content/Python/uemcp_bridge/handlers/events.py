@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """``event.wait_for`` handler (Batch 4, P1-10): bounded event/completion surface.
 
 Polls the project log for a marker (regex) until it appears or a timeout

@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """``python.exec`` handler (architecture doc section 5.9).
 
 The gate check (``allowExec``) happens in ``rpc.py`` before the job is queued.

@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """Game-thread dispatcher (architecture doc section 2.6).
 
 HTTP worker threads may never touch ``unreal`` directly.  Every job is queued

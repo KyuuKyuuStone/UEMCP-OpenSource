@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """``blueprint.edit`` handler (Batch 4, P1-6): blueprint graph node editing.
 
 The "master gate" for AI logic editing, implemented in the UEMCPRuntime C++

@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """R4 P1-7: console.command output capture semantics.
 
 Locks: captureOutput:true with the C++ helper returns parsed synchronous output

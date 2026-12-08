@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """UEMCP Bridge - local HTTP JSON-RPC bridge for the UE 5.4 editor.
 
 This package must only be imported inside the Unreal Editor Python environment

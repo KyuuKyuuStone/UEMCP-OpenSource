@@ -132,11 +132,14 @@ Mod 截图 07–10 来源：第三方演示工程 `jieTuYongDe`（UE 5.7，地�
 2. 上传 cover-1024.png / banner-1920x1080.png / Icon128.png + 上述 10 张截图。
 3. **分发方式：文件上传到 Fab，由平台分发**（官方规则：UE 格式上传含插件文件夹的 .zip，
    每个引擎版本单独添加；外链只能作为描述里的补充资源，不能作分发方式）。
-   上传包已备好：`assets/fab/upload/UEMCPBridge-5.4-fab.zip` / `-5.7-fab.zip`
+   上传包已备好：`assets/fab/upload/UEMCPBridge-5.4-fab.zip` / `-5.7-fab.zip` / `-5.8-fab.zip`
    （= Release 插件包 + `UEMCPBridge/Server/uemcp-server/` 解包文件夹 + `Server/INSTALL.md`；Fab UE 格式禁内嵌 .tgz，故 server 以文件夹内置，`npm i -g ./UEMCPBridge/Server/uemcp-server` 离线安装，
    再生成 `python assets/fab/make-upload-zips.py`）。描述里可附 GitHub Release 链接作补充。
 4. **代码插件自动编译**：Fab 会对上传的代码插件按所选引擎版本自动构建；失败会退回 draft 并给
-   错误。UEMCPRuntime 已在本地 5.4.4 / 5.7.4 编译+活体验证；若 Fab 构建机报错按日志修后重传。
+   错误。UEMCPRuntime 已在本地 5.4.4 / 5.7.4 / 5.8.4 编译+活体验证；若 Fab 构建机报错按日志修后重传。
+   **TRC 整改（2026-12-08 首轮审核退回）**：① 补最新引擎 5.8 项目版本（审核硬性要求）；
+   ② `.uplugin` 模块加 `PlatformAllowList:["Win64"]`；③ 全部源码/头文件加
+   `Copyright (c) 2026 KyuuKyuuStone` + SPDX 头（server dist 经 tsup banner / stamp-dts）。
 5. 声明：独立社区工具，与 Epic 无关联（README 商标声明同文）；MIT 仅覆盖项目代码。
 6. 提交审核；审核问答备料见下节。
 

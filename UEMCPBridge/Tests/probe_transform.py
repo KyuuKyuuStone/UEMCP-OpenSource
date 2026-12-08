@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """Real-engine probe for DEFECT-2 (run inside UnrealEditor-Cmd).
 
 Verifies that ``unreal.Transform.rotation`` (a real FQuat, not a stub) is

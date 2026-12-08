@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """``animation.inspect`` / ``animation.blueprint`` handlers (Batch 2, P0-1).
 
 Read-only animation introspection. UE Python exposes only part of the animation

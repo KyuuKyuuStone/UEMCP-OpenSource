@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """``asset.search`` handler (architecture doc section 5.5)."""
 
 import time

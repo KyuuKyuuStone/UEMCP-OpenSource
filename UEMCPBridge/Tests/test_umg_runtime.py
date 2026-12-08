@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """umg.runtime self-check (Batch 4, P1-9): live PIE widget refresh.
 
 Locks: PIE requirement, C++ module requirement, list parsing, get_text/set_text

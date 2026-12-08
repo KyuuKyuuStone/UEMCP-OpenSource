@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """blueprint.query graph consistency + capability honesty self-check.
 
 Locks feedback round 3:

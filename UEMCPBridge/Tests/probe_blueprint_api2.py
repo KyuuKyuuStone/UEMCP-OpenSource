@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 r"""Probe #2: which *useful* blueprint facts survive UE Python's protected properties.
 
 Only reads; writes nothing. Run headless:

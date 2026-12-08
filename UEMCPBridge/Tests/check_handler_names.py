@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """Static undefined-name guard (no editor required).
 
 Catches the DEFECT-1 class of bug (a name used but never imported/defined),

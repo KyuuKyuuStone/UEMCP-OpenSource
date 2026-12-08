@@ -1,3 +1,5 @@
+// Copyright (c) 2026 KyuuKyuuStone.
+// SPDX-License-Identifier: MIT
 using UnrealBuildTool;
 
 public class UEMCPRuntime : ModuleRules

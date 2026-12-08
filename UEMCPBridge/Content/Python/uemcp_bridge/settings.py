@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """Bridge configuration.
 
 Precedence (architecture doc section 4.4): environment > project settings JSON >

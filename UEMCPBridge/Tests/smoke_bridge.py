@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """Headless smoke test for UEMCPBridge.
 
 Run inside the editor's Python via the pythonscript commandlet:

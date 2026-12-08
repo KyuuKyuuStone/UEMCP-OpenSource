@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """Loopback, Host/Origin and token checks (architecture doc section 6.2)."""
 
 import base64

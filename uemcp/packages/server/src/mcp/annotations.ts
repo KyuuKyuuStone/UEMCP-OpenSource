@@ -1,3 +1,5 @@
+// Copyright (c) 2026 KyuuKyuuStone.
+// SPDX-License-Identifier: MIT
 /**
  * 工具注解（§5.0.4）：随策略模式变化。
  * （唯一实现：policy.ts 中的旧 toolAnnotations(tool, PolicyState) 重复实现已删除——

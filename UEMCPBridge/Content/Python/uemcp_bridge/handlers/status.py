@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """``editor.status`` handler (architecture doc section 5.1)."""
 
 import os

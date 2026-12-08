@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """``console.command`` handler (architecture doc section 5.8).
 
 R4 P1-7: ``captureOutput:true`` captures the SYNCHRONOUS log output via the

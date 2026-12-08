@@ -1,3 +1,5 @@
+// Copyright (c) 2026 KyuuKyuuStone.
+// SPDX-License-Identifier: MIT
 import { z } from "zod";
 
 /** ue_blueprint_edit（blueprint.edit，0.2.0 Batch 4 / P1-6）：蓝图图节点编辑。

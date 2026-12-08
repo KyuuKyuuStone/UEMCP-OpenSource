@@ -1,3 +1,5 @@
+// Copyright (c) 2026 KyuuKyuuStone.
+// SPDX-License-Identifier: MIT
 import { z } from "zod";
 
 /** 共享类型（§5.0.2 $defs） */

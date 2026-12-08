@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """Bridge-side global request rate limiter (architecture doc section 6.7).
 
 The architecture requires a global limit of 30 requests per second on the

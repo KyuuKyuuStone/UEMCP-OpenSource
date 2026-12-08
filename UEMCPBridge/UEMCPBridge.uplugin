@@ -14,7 +14,8 @@
 		{
 			"Name": "UEMCPRuntime",
 			"Type": "Editor",
-			"LoadingPhase": "Default"
+			"LoadingPhase": "Default",
+			"PlatformAllowList": [ "Win64" ]
 		}
 	],
 	"Plugins": [

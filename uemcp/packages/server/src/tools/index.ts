@@ -1,3 +1,5 @@
+// Copyright (c) 2026 KyuuKyuuStone.
+// SPDX-License-Identifier: MIT
 import type { ToolDef } from "./common.js";
 import { statusTool } from "./status.js";
 import { actorQueryTool } from "./actorQuery.js";

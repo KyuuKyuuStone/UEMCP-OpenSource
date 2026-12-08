@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """R4 P1-8: project.settings array_add / array_remove whitelist.
 
 Locks: only whitelisted array keys writable; entry format validated; append is

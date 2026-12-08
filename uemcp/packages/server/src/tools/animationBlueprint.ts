@@ -1,3 +1,5 @@
+// Copyright (c) 2026 KyuuKyuuStone.
+// SPDX-License-Identifier: MIT
 /**
  * ue_animation_blueprint（animation.blueprint，0.2.0 Batch 2）：AnimBlueprint 只读 introspection。
  * targetSkeleton（Python）+ AnimGraph 节点 / 状态机（C++）；variables 在引擎 Python 受保护，

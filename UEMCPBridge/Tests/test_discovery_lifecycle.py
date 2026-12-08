@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """Regression test for DEFECT-5: discovery file lifecycle (no editor).
 
 Covers:

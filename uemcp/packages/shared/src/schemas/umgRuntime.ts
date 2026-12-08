@@ -1,3 +1,5 @@
+// Copyright (c) 2026 KyuuKyuuStone.
+// SPDX-License-Identifier: MIT
 import { z } from "zod";
 
 /** ue_umg_runtime（umg.runtime，0.2.0 Batch 4 / P1-9）：运行时刷新已上屏控件。

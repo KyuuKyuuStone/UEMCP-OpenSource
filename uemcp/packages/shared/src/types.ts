@@ -1,3 +1,5 @@
+// Copyright (c) 2026 KyuuKyuuStone.
+// SPDX-License-Identifier: MIT
 import type { ToolErrorCode } from "./errors.js";
 
 /** 架构文档 §10.1 关键类型 */

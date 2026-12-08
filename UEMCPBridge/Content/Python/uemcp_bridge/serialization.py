@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """Convert UE Python values into JSON-serializable Python values.
 
 Rules from architecture doc section 5.9:

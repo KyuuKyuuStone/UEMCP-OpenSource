@@ -1,3 +1,5 @@
+// Copyright (c) 2026 KyuuKyuuStone.
+// SPDX-License-Identifier: MIT
 import { z } from "zod";
 
 /** ue_asset_detail（asset.detail，0.2.0 Batch 3 / P1-5）：任意资产结构化只读元数据。

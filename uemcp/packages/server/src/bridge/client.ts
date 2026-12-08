@@ -1,3 +1,5 @@
+// Copyright (c) 2026 KyuuKyuuStone.
+// SPDX-License-Identifier: MIT
 /**
  * Bridge JSON-RPC client（§2.8 内部协议 + §2.9.5 转换规则）。
  * - 连接拒绝/不可达/短时失败（非超时异常）→ BRIDGE_UNAVAILABLE（retryable）

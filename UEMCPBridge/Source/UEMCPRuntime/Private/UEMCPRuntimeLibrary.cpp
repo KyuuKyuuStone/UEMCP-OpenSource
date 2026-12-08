@@ -1,3 +1,5 @@
+// Copyright (c) 2026 KyuuKyuuStone.
+// SPDX-License-Identifier: MIT
 #include "UEMCPRuntimeLibrary.h"
 
 #include "Editor.h"

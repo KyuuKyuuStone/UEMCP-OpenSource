@@ -1,3 +1,5 @@
+// Copyright (c) 2026 KyuuKyuuStone.
+// SPDX-License-Identifier: MIT
 import { z } from "zod";
 
 /** ue_event_wait（event.wait_for，0.2.0 Batch 4 / P1-10）：有界事件/完成面。

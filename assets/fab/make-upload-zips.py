@@ -60,7 +60,7 @@ def main():
     with tarfile.open(tgz, "r:gz") as t:
         t.extractall(tmp, filter="data")
     pkg = tmp / "package"
-    for engine in ("5.4", "5.7"):
+    for engine in ("5.4", "5.7", "5.8"):
         src = DIST / ("UEMCPBridge-%s.zip" % engine)
         dst = OUT / ("UEMCPBridge-%s-fab.zip" % engine)
         with zipfile.ZipFile(src) as zin, zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as zout:

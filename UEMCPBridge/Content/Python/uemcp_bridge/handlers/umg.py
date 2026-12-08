@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """``umg.control`` handler: UMG WidgetBlueprint asset lifecycle.
 
 API surface probe-verified on UE 5.7.4 (2026-12-01, live editor):

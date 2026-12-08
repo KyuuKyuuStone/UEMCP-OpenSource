@@ -1,3 +1,5 @@
+// Copyright (c) 2026 KyuuKyuuStone.
+// SPDX-License-Identifier: MIT
 /**
  * 审计日志（§6.5）：~/.uemcp/audit/YYYY-MM-DD.jsonl，JSON Lines。
  * - 永不记录 token / 完整 Python 源码（仅 codeSha256 与 codeLength）/ base64（§6.5 红线）。

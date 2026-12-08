@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """``material.graph`` handler (0.2.0, Fighter2D feedback P1).
 
 Read-only node/pin introspection plus a validated ``connect`` that reports an

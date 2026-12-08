@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """``viewport.capture`` self-check (no editor required).
 
 Covers the 2026-10-30 capture enhancements:

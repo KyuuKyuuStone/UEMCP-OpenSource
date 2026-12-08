@@ -1,3 +1,5 @@
+// Copyright (c) 2026 KyuuKyuuStone.
+// SPDX-License-Identifier: MIT
 /**
  * ue_event_wait（event.wait_for，0.2.0 Batch 4 / P1-10）：有界事件/完成面。
  * 轮询工程日志直到 marker 出现或超时；只读，恒可见。found:false 带 TIMEOUT 原因码。

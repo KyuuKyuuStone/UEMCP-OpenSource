@@ -1,3 +1,5 @@
+// Copyright (c) 2026 KyuuKyuuStone.
+// SPDX-License-Identifier: MIT
 /**
  * ue_call_function（§object.call，2026-10-30 通用原语）：
  * 按名调用任意对象上的 BlueprintCallable 函数（写类）。

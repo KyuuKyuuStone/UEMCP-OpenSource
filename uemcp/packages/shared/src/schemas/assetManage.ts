@@ -1,3 +1,5 @@
+// Copyright (c) 2026 KyuuKyuuStone.
+// SPDX-License-Identifier: MIT
 import { z } from "zod";
 
 /** ue_asset_manage（asset.manage，0.2.0 Batch 4 / P1-7）：资产创建/导入/管理。

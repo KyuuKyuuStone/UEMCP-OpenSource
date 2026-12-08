@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """``material.params`` handler (architecture doc section 5.6)."""
 
 from ..errors import RpcError

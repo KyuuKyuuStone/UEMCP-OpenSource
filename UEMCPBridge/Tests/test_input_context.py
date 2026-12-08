@@ -1,3 +1,5 @@
+# Copyright (c) 2026 KyuuKyuuStone.
+# SPDX-License-Identifier: MIT
 """R4 P1-3/P2-10: input.inject context diagnostics + delivery semantics.
 
 Locks: action=context is a read-only diagnostic (no allowWrite needed, PIE +

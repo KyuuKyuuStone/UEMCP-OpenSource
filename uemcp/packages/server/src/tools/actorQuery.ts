@@ -1,3 +1,5 @@
+// Copyright (c) 2026 KyuuKyuuStone.
+// SPDX-License-Identifier: MIT
 import { ActorQueryInput } from "@uemcp/shared";
 import { summarizeArgs } from "../audit.js";
 import type { PolicyState } from "../policy.js";
