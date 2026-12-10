@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 /**
  * Bridge 探活（§3.3）：每 5s GET /health（超时 1s），维护 /health 的 bridge.connected
  * 与缓存元数据（ueVersion/pluginVersion/projectDir/startedAt）。

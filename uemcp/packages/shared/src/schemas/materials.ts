@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 import { z } from "zod";
 
 /** §5.6 ue_material_params；read-only 下 action enum 收窄（§5.11） */

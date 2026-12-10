@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 /**
  * 危险操作确认（§5.0.3 / §6.3）：elicitation 优先，否则策略开关。
  */

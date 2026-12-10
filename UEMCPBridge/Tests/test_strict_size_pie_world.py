@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """R4 P2-6 + P2-9: capture strictSize and uemcp.pie_world()/editor_world().
 
 Locks: strictSize=true turns a native PIE size mismatch into a SIZE_MISMATCH

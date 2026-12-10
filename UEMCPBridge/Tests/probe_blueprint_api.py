@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 r"""Probe: which Unreal Python APIs can actually read a Blueprint asset's structure.
 
 Run headless:

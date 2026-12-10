@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 r"""Probe #3: can the Asset Registry expose Blueprint parent class / other tags?
 
 Run headless:

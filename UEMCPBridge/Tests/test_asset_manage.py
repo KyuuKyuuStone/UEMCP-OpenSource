@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """asset.manage self-check (Batch 4, P1-7).
 
 Locks: whitelist create (blueprint-ish left uncompiled + CREATE_NOT_COMPILED),

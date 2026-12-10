@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 import { PythonExecInput } from "@uemcp/shared";
 import { isToolVisible, toolDisabledGate, type PolicyState } from "../policy.js";
 import {

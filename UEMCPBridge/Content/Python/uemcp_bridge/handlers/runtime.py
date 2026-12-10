@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """``runtime.query`` handler (0.2.0, Fighter2D feedback P1).
 
 Read live PIE world state (actors, components, UMG widgets) through the

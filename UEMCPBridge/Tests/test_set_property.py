@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """object.set_property self-check (Batch 3, P1-8 safe primitive write).
 
 Locks: ok write parses type+readBack; error reasons map to contract codes;

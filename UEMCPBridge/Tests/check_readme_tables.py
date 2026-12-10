@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """README <-> code consistency check (batch-2 item 11: documentation generation).
 
 The README restates four sets of facts that live in code:

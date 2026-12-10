@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """Batch-2 bridge fixes self-check (no editor required).
 
 Covers: Pixel Streaming capture fast-fail + capabilities.pixelStreaming probe,

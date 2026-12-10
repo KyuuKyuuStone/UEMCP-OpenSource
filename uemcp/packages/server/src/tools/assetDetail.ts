@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 /**
  * ue_asset_detail（asset.detail，0.2.0 Batch 3 / P1-5）：任意资产结构化只读元数据。
  * identity + diskSize + 可读属性（C++ ExportText，纯属性内存读，不调用函数）+ 可选依赖/引用。

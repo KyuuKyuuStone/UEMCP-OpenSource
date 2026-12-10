@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 /**
  * ue_set_property（object.set_property，0.2.0 Batch 3 / P1-8）：安全 primitive UPROPERTY 写。
  * object.call 的低风险替代：仅写 primitive 标量属性，类型校验 + 回读；object/struct/array 拒绝。

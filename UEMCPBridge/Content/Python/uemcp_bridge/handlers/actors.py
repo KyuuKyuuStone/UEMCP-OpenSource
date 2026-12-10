@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """``actor.query`` and ``actor.edit`` handlers (architecture doc 5.2 / 5.3)."""
 
 from ..errors import RpcError

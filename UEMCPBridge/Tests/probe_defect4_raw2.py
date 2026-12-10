@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """Real-engine probe #2: class predicates, class paths, dependencies, spawn.
 
 Run with UnrealEditor-Cmd -run=pythonscript.  Writes

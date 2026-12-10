@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 /**
  * 工具公共封装：返回封装（§5.0.1）、错误形态（§2.9）、策略门、审计。
  */

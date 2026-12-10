@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """``log.query`` self-check (no editor required).
 
 Covers: newest project log selection, explicit/implicit level inference

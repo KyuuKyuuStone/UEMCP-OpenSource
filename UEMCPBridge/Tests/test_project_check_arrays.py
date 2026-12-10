@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """R4 P1-2: UE ini array operators (+ / . / - / !) in project.check + project.settings read.
 
 Field defect: DefaultEngine.ini had +DirectoriesToAlwaysCook=(Path="/Engine/BasicShapes")

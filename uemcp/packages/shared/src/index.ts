@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 export * from "./toolNames.js";
 export * from "./errors.js";
 export * from "./types.js";

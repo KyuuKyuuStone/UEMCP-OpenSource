@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 /**
  * 工具注册（§5.0.3/§5.11）。
  * 使用低层 setRequestHandler 自控 tools/call 与 tools/list：

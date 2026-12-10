@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 /**
  * ue_umg_runtime（umg.runtime，0.2.0 Batch 4 / P1-9）：运行时刷新已上屏控件。
  * list/get_text 只读；set_text 写（allowWrite + server.policy 双门）。需运行中 PIE + C++ 模块。

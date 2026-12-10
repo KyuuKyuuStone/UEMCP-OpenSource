@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """Real-engine probe #3: asset dependency queries in a commandlet.
 
 Run with UnrealEditor-Cmd -run=pythonscript.  Writes

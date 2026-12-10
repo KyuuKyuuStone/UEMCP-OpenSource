@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 import { z } from "zod";
 
 /** ue_runtime_query（runtime.query，0.2.0）：PIE 运行时只读探针。 */

@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 /**
  * tools/list 发布用 outputSchema 构造（附录 A / 任务 4248c955-A）。
  *

@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """asset.detail self-check (Batch 3, P1-5).
 
 Locks: identity + diskSize + readable properties (C++ ExportText) + optional

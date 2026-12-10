@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 /**
  * ue_asset_manage（asset.manage，0.2.0 Batch 4 / P1-7）：资产创建/导入/管理。
  * 白名单 create + import（FBX/PNG/WAV 等）+ rename/move/copy/delete(confirm)/save。

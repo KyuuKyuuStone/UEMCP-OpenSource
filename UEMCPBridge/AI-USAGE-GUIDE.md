@@ -198,7 +198,7 @@ runtime.query {action:"animation", actorName:"Hero"}      # 每个 SkeletalMeshC
 其中 `test_020_round2.py` 锁定第二轮修复（材质回读、atomic 真回滚、PIE 截图尺寸/UMG/world、status PIE 关卡、Niagara 保存护栏、UMG 不自动编译+根护栏、log 级别提示）；
 `test_animation.py` 锁定 Batch2 动画读子系统（inspect/blueprint 降级原因码 + runtime animation 解析）；`test_pie_capture_identity.py` 锁定 P2-12 截图窗口标识；
 第四轮新增 `test_project_check_arrays.py`（UE ini 数组）、`test_input_context.py`（输入诊断）、`test_console_capture.py`（控制台捕获）、`test_settings_arrays.py`（数组白名单）、`test_strict_size_pie_world.py`（严格尺寸+PIE world 助手）。
-真机冒烟见 `Tests/SMOKE-REAL-ENGINE.md`；全链路活体回归 `Tests/e2e_regression.py`（需活体 bridge，无则 E2E_SKIP）。
+真机冒烟与全链路活体回归脚本（`Tests/` 目录，含真机验证说明与 `e2e_regression.py`）仅在源码仓库中提供：<https://github.com/KyuuKyuuStone/UEMCP-OpenSource>（需活体 bridge，无则 E2E_SKIP）。
 
 ---
 

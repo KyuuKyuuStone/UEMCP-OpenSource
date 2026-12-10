@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """``umg.runtime`` handler (Batch 4, P1-9): runtime refresh of displayed widgets.
 
 Operates on LIVE UUserWidget instances in the running PIE world (not the asset

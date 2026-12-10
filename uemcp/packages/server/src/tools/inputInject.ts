@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 /**
  * ue_input（§input.inject，0.1.8）：向运行中的 PIE 注入键鼠事件。
  * 需可选 UEMCPRuntime C++ 模块（UE Python 无输入注入 API）。注入动作为写类

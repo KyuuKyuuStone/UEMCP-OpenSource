@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """Bridge error-code self-check (no editor required).
 
 1. Statically collects every error-code string passed to ``RpcError(...)``,

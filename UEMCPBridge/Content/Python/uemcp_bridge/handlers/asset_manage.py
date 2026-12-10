@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """``asset.manage`` handler (Batch 4, P1-7): asset create / import / manage.
 
 Bounded, whitelist-driven asset pipeline so callers stop reaching for raw

@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 /**
  * ue_project_check（§project.check，0.1.8）：打包前就绪校验（只读）。
  * 检查 GameDefaultMap/GameMode 配置、cook 目录覆盖、静态光（未构建光照=>黑屏），

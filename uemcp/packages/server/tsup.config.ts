@@ -14,6 +14,6 @@ export default defineConfig({
   clean: true,
   sourcemap: false,
   banner: {
-    js: "#!/usr/bin/env node\n// Copyright (c) 2026 KyuuKyuuStone.\n// SPDX-License-Identifier: MIT",
+    js: "#!/usr/bin/env node\n// Copyright (c) 2026 KyuuKyuuStone.",
   },
 });

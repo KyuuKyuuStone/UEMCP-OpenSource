@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """Shared validation and UE helpers for bridge handlers.
 
 Handlers run on the game thread.  They validate arguments manually (the

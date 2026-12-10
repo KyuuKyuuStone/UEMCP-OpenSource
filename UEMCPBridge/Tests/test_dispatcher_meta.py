@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """GameThreadDispatcher meta/queuedMs/cancellation self-check (no editor required).
 
 Covers: measured queuedMs via a fake clock, timeout -> cancelled -> dropped on

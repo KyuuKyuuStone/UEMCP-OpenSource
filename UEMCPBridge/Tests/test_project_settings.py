@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """project.settings self-check (Batch 3, P1-8).
 
 Locks: read returns ini config groups + writableKeys; set writes only

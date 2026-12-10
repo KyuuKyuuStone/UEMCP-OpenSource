@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """P2-12: PIE native capture returns the captured window/viewport identity.
 
 Locks ``_capture_pie_native`` populating ``captureTarget`` from the C++

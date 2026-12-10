@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """``project.check``: read-only pre-packaging readiness checks.
 
 Surfaces the configuration / scene issues that otherwise only show up after a

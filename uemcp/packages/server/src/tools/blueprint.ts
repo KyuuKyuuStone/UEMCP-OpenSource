@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 import { BLUEPRINT_WRITE_ACTIONS, blueprintInputSchema } from "@uemcp/shared";
 import type { z } from "zod";
 import { narrowedActions, type PolicyState } from "../policy.js";

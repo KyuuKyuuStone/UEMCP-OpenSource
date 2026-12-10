@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """UE 5.x compatibility probe for UEMCPBridge (run inside the editor).
 
 This is the real-engine half of ``COMPAT-UE57.md``: it exercises the exact

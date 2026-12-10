@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """Bridge error model (architecture doc section 2.9).
 
 Every failure raised by a handler is an :class:`RpcError` carrying the

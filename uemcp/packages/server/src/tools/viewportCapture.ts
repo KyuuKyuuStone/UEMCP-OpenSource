@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 import { readFile } from "node:fs/promises";
 import { ViewportCaptureInput } from "@uemcp/shared";
 import type { PolicyState } from "../policy.js";

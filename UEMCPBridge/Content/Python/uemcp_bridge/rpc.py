@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """JSON-RPC method routing and permission gates (architecture doc 2.8 / 6.3)."""
 
 import os

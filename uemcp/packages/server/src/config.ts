@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 /**
  * 配置（§2.3）：优先级 命令行参数 > 环境变量 > 发现文件 > 默认值。
  */

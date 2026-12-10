@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """Regression test for DEFECT-4 / O-6 (no editor).
 
 Models UE 5.4 behaviour discovered by the real-engine probes:

@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """``asset.detail`` handler (Batch 3, P1-5).
 
 Structured read-only metadata for any asset: identity (class/path/package),

@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 /**
  * stdio 传输（§3.2）：stdout 只允许 MCP 帧；所有日志写 stderr。
  */

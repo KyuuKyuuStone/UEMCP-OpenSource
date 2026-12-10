@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 /**
  * Streamable HTTP + 旧版 SSE 传输（§3.3/§3.4）+ /health。
  * - 仅回环绑定；Host 校验 421 / Origin 校验 403 / OPTIONS 405

@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 /**
  * ue_umg_control（§umg.control，0.1.7 UMG 工具）：
  * UMG WidgetBlueprint 资产级生命周期 list/describe/create/delete/compile/save。

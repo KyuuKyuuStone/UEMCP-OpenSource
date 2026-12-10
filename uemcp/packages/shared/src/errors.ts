@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 /**
  * 错误码枚举与映射 —— 架构文档 §2.9。
  * 协议层错误码（§2.9.2）与工具级错误码（§2.9.3）分层；

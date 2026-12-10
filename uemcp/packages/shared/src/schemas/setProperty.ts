@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 import { z } from "zod";
 
 /** ue_set_property（object.set_property，0.2.0 Batch 3 / P1-8）：安全 primitive UPROPERTY 写。

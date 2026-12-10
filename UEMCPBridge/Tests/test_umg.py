@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """``umg.control`` self-check (no editor required).
 
 Stubs a minimal ``unreal`` module and asserts the probe-verified contract:

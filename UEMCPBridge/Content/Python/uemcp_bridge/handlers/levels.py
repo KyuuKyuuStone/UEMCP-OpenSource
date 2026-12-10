@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """``level.control`` handler (architecture doc section 5.4)."""
 
 import datetime

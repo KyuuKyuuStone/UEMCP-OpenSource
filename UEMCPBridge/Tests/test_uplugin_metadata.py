@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """Plugin metadata self-check (no editor required).
 
 The bridge must not pin itself to one engine version in source:

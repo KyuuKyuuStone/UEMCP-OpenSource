@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """Port fallback self-check (no editor required).
 
 Occupies 127.0.0.1:18778 with a plain listening socket, then starts a real

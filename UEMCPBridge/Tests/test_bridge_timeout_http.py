@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """Real BRIDGE_TIMEOUT path over HTTP (no editor required).
 
 Known gap: the timeout branch of the bridge was never exercised end to end —

@@ -82,3 +82,9 @@ feedback-review/tsfix2-backup/
 
 # Fab upload packages are regenerable binaries (scripts/make-upload-zips.py); never commit
 assets/fab/upload/
+
+# Python test caches (must never reach a release package)
+.pytest_cache/
+
+# Qoder local workspace metadata
+.qoder/

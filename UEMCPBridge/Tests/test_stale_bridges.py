@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """P2-11 stale bridge sweep + instance listing self-check (no editor).
 
 Locks feedback round 3:

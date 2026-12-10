@@ -11,23 +11,32 @@
 
         UEMCPBridge/
             UEMCPBridge.uplugin   (EngineVersion injected per version; Description stays agnostic)
+            Config/FilterPlugin.ini (declares the extra files distributed with the plugin)
             README.md             (copied as-is from UEMCPBridge/)
+            AI-USAGE-GUIDE.md     (copied as-is from UEMCPBridge/)
             COMPAT-UE57.md        (5.7 compatibility table, shipped with the package)
-            LICENSE               (full MIT text copied from the repository root - NOT a pointer)
             Content/...           (copied recursively; __pycache__ / *.py[cod] pruned)
             Source/...            (UEMCPRuntime C++ editor module; compiled by the target engine)
             Resources/...         (plugin icon)
-            Tests/                (self-check scripts + SMOKE-REAL-ENGINE.md; *.ps1 executors,
-                                   smoke-runs/ run artifacts, __pycache__, *.py[cod] are
-                                   excluded - maintainer-only material stays out)
 
-    Tools/ is never packaged (source-repository only; the README shipped in the package
-    states this).
+    Fab TRC round 2 (2026-12-10) forbids licence files and licence headers inside a product,
+    Python outside Content/Python, local cache folders, and custom folders that are not declared
+    in Config/FilterPlugin.ini. Therefore:
+        * LICENSE is NOT packaged (the repository root keeps it; the product is distributed under
+          the Fab licence the publisher selected, so no external licence file may ship);
+        * Tests/ (maintainer self-checks) and Tools/ are NOT packaged;
+        * Config/FilterPlugin.ini IS packaged and lists exactly the extra files that ship.
+    The self-verification enforces all of it: no LICENSE, no SPDX headers, no *.py outside
+    Content/Python, no cache/junk folders, no custom folder that FilterPlugin.ini does not declare.
+
+    Tools/ and Tests/ are never packaged (source-repository only; the README shipped in the
+    package states this).
 
     Both/all versions are built from ONE staging snapshot, so the packages are guaranteed
     to share an identical file manifest (verified in-script before exit). A
     dist-release/SHA256SUMS.txt ("<sha256>  <filename>", lowercase hex, two spaces) is
-    regenerated over every UEMCPBridge-*.zip currently in dist-release after each run.
+    regenerated over every UEMCPBridge-*.zip and uemcp-server-*.tgz currently in dist-release
+    after each run.
 
     Injection rules for the PACKAGED .uplugin (the source descriptor is version-agnostic):
         EngineVersion  -> replaced if the field exists, inserted if it does not.
@@ -38,7 +47,8 @@
     The script is idempotent (staging and target zips are wiped and rebuilt) and exits
     non-zero on any failure (bad input, missing sources, injection mismatch, or a failed
     self-verification that mirrors the release gates: forward-slash entry names, no
-    maintainer/junk entries, LICENSE full-text hash match, JSON validity, metadata checks).
+    maintainer/junk entries, no licence file or SPDX header, Python only under Content/Python,
+    FilterPlugin.ini present and consistent with the shipped files, JSON validity, metadata checks).
 
     EngineVersion input normalization:
         "5.4"        -> EngineVersion "5.4.0", archive UEMCPBridge-5.4.zip
@@ -106,7 +116,7 @@ function Read-ZipEntryText($Archive, [string]$EntryName) {
     try { $reader.ReadToEnd() } finally { $reader.Dispose() }
 }
 
-function Verify-Package([string]$ZipPath, $VersionInfo, [string]$LicenseHash) {
+function Verify-Package([string]$ZipPath, $VersionInfo) {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $archive = [System.IO.Compression.ZipFile]::OpenRead($ZipPath)
     try {
@@ -116,14 +126,13 @@ function Verify-Package([string]$ZipPath, $VersionInfo, [string]$LicenseHash) {
         if (@($names | Where-Object { $_ -match '\\' }).Count -gt 0) {
             throw 'verification failed: zip entries contain backslashes'
         }
-        $banned = @($names | Where-Object { $_ -match '__pycache__|\.pyc$|\.pyo$|node_modules/|(^|/)\.git/|(^|/)logs/|\.test-run|smoke-runs|(^|/)Tools/' })
-        if ($banned.Count -gt 0) { throw "verification failed: junk/maintainer entries present: $($banned -join ', ')" }
-        $ps1 = @($names | Where-Object { $_ -match '^UEMCPBridge/Tests/.*\.ps1$' })
-        if ($ps1.Count -gt 0) { throw "verification failed: .ps1 executors under Tests/: $($ps1 -join ', ')" }
+        $banned = @($names | Where-Object { $_ -match '__pycache__|\.pyc$|\.pyo$|node_modules/|(^|/)\.git/|(^|/)logs/|\.test-run|smoke-runs|(^|/)Tools/|(^|/)Tests/|(^|/)Server/|(^|/)\.pytest_cache/|(^|/)\.vscode/|(^|/)Binaries/|(^|/)Intermediate/|(^|/)Saved/|(^|/)Build/|(^|/)LICENSE(\.txt|\.md)?$' })
+        if ($banned.Count -gt 0) { throw "verification failed: junk/maintainer/licence entries present: $($banned -join ', ')" }
         foreach ($must in @('UEMCPBridge/UEMCPBridge.uplugin',
+                            'UEMCPBridge/Config/FilterPlugin.ini',
                             'UEMCPBridge/README.md',
+                            'UEMCPBridge/AI-USAGE-GUIDE.md',
                             'UEMCPBridge/COMPAT-UE57.md',
-                            'UEMCPBridge/LICENSE',
                             'UEMCPBridge/Content/Python/uemcp_bridge/server.py',
                             'UEMCPBridge/Content/Python/init_unreal.py',
                             'UEMCPBridge/Source/UEMCPRuntime/UEMCPRuntime.Build.cs',
@@ -132,16 +141,32 @@ function Verify-Package([string]$ZipPath, $VersionInfo, [string]$LicenseHash) {
                             'UEMCPBridge/Resources/Icon128.png')) {
             if ($names -notcontains $must) { throw "verification failed: required entry missing: $must" }
         }
-        if (@($names | Where-Object { $_ -like 'UEMCPBridge/Tests/*' }).Count -lt 1) {
-            throw 'verification failed: no self-check files under UEMCPBridge/Tests/'
-        }
-        if ($names -notcontains 'UEMCPBridge/Tests/SMOKE-REAL-ENGINE.md') {
-            throw 'verification failed: required entry missing: UEMCPBridge/Tests/SMOKE-REAL-ENGINE.md'
+
+        # only engine-packaged folders plus the files FilterPlugin.ini declares may ship
+        $allowedTop = @('Config', 'Content', 'Resources', 'Source')
+        $allowedFiles = @('UEMCPBridge.uplugin', 'README.md', 'AI-USAGE-GUIDE.md', 'COMPAT-UE57.md')
+        foreach ($n in $names) {
+            if (-not $n.StartsWith('UEMCPBridge/')) { throw "verification failed: entry outside the plugin folder: $n" }
+            $rel = $n.Substring('UEMCPBridge/'.Length)
+            if ($rel.Length -eq 0 -or $rel.EndsWith('/')) { continue }
+            if ($rel.Contains('/')) {
+                $top = $rel.Split('/')[0]
+                if ($allowedTop -notcontains $top) { throw "verification failed: undeclared custom folder in package: $n" }
+            } elseif ($allowedFiles -notcontains $rel) {
+                throw "verification failed: undeclared root file in package: $n"
+            }
         }
 
-        # every .md referenced by the packaged README must ship in the package (anti dead-link)
+        # Python may only live under Content/Python (Fab TRC round 2)
+        $strayPy = @($names | Where-Object { $_.EndsWith('.py') -and $_ -notlike 'UEMCPBridge/Content/Python/*' })
+        if ($strayPy.Count -gt 0) { throw "verification failed: Python outside Content/Python: $($strayPy -join ', ')" }
+
+        # every .md referenced by the packaged README must ship in the package (anti dead-link).
+        # URLs are stripped first: a repository link may name a file that is intentionally
+        # repo-only (e.g. Tests/SMOKE-REAL-ENGINE.md) without being a dead link in the package.
         $readmeText = Read-ZipEntryText $Archive 'UEMCPBridge/README.md'
-        $mdRefs = [regex]::Matches($readmeText, '[A-Za-z0-9_.\-]+\.md') |
+        $readmeLocal = [regex]::Replace($readmeText, 'https?://\S+', '')
+        $mdRefs = [regex]::Matches($readmeLocal, '[A-Za-z0-9_.\-]+\.md') |
             ForEach-Object { $_.Value } | Sort-Object -Unique
         foreach ($md in $mdRefs) {
             $hit = @($names | Where-Object { $_ -eq "UEMCPBridge/$md" -or $_ -like "*/$md" })
@@ -150,18 +175,32 @@ function Verify-Package([string]$ZipPath, $VersionInfo, [string]$LicenseHash) {
             }
         }
 
-        # LICENSE must be the full MIT text, byte-identical to the repository root LICENSE
-        $zippedLicenseHash = $null
-        $licEntry = $archive.Entries | Where-Object { $_.FullName -eq 'UEMCPBridge/LICENSE' }
-        $stream = $licEntry.Open()
-        try {
-            $sha = [System.Security.Cryptography.SHA256]::Create()
-            try   { $zippedLicenseHash = ([System.BitConverter]::ToString($sha.ComputeHash($stream)) -replace '-', '').ToLower() }
-            finally { $sha.Dispose() }
+        # no licence headers inside the product (Fab TRC round 2: external licences may not ship)
+        $textExt = @('.py', '.h', '.cpp', '.cs', '.ts', '.js', '.mjs', '.md', '.ini', '.json', '.uplugin', '.txt')
+        foreach ($entry in $archive.Entries) {
+            if ($entry.FullName.EndsWith('/')) { continue }
+            $ext = [System.IO.Path]::GetExtension($entry.FullName)
+            if ($textExt -notcontains $ext) { continue }
+            $reader = New-Object System.IO.StreamReader($entry.Open())
+            try { $text = $reader.ReadToEnd() } finally { $reader.Dispose() }
+            if ($text -match 'SPDX-License-Identifier') {
+                throw "verification failed: SPDX licence header inside product: $($entry.FullName)"
+            }
         }
-        finally { $stream.Dispose() }
-        if ($zippedLicenseHash -ne $LicenseHash) {
-            throw "verification failed: packaged LICENSE is not identical to the repository-root MIT full text"
+
+        # FilterPlugin.ini must declare exactly the extra files that ship
+        $filterText = Read-ZipEntryText $Archive 'UEMCPBridge/Config/FilterPlugin.ini'
+        $declared = @([regex]::Matches($filterText, '(?m)^\s*(/[^;\s]+)\s*$') | ForEach-Object { $_.Groups[1].Value })
+        if ($declared.Count -eq 0) { throw 'verification failed: FilterPlugin.ini declares no paths' }
+        foreach ($d in $declared) {
+            $rel = $d.TrimStart('/')
+            if ($rel -match '\.\.\.|\*|\?') {
+                $prefix = ($rel -split '\.\.\.')[0].TrimEnd('/')
+                $hit = @($names | Where-Object { $_ -like "UEMCPBridge/$prefix*" })
+                if ($hit.Count -eq 0) { throw "verification failed: FilterPlugin.ini declares '$d' but nothing in the package matches it" }
+            } elseif ($names -notcontains "UEMCPBridge/$rel") {
+                throw "verification failed: FilterPlugin.ini declares '$d' which is not in the package"
+            }
         }
 
         # .uplugin metadata
@@ -204,8 +243,7 @@ try {
     $pluginReadme = Join-Path $pluginDir 'README.md'
     $compatDoc    = Join-Path $pluginDir 'COMPAT-UE57.md'
     $contentDir   = Join-Path $pluginDir 'Content'
-    $testsDir     = Join-Path $pluginDir 'Tests'
-    $repoLicense  = Join-Path $repoRoot 'LICENSE'
+    $filterIni    = Join-Path $pluginDir 'Config\FilterPlugin.ini'
     $releaseDir   = Join-Path $repoRoot 'dist-release'
     $stagingRoot  = Join-Path $releaseDir '.staging'
 
@@ -224,7 +262,7 @@ try {
     Write-Host ("pack-bridge: versions = " + (($versions | ForEach-Object { "$($_.Input) (EngineVersion=$($_.Full))" }) -join ', '))
 
     # ---------------------------------------------------------------- fail fast on missing sources
-    foreach ($required in @($pluginDir, $upluginSrc, $pluginReadme, $compatDoc, $contentDir, $testsDir, $repoLicense, (Join-Path $pluginDir 'Source'), (Join-Path $pluginDir 'Resources'))) {
+    foreach ($required in @($pluginDir, $upluginSrc, $pluginReadme, $compatDoc, $contentDir, $filterIni, (Join-Path $pluginDir 'Source'), (Join-Path $pluginDir 'Resources'))) {
         if (-not (Test-Path $required)) { throw "Required source not found: $required" }
     }
     if (-not (Test-Path (Join-Path $contentDir 'Python'))) { throw "Required source not found: $(Join-Path $contentDir 'Python')" }
@@ -247,24 +285,19 @@ try {
     Copy-Item $pluginReadme (Join-Path $commonPlugin 'README.md')
     Copy-Item (Join-Path $pluginDir 'AI-USAGE-GUIDE.md') (Join-Path $commonPlugin 'AI-USAGE-GUIDE.md')
     Copy-Item $compatDoc    (Join-Path $commonPlugin 'COMPAT-UE57.md')
-    Copy-Item $repoLicense  (Join-Path $commonPlugin 'LICENSE')   # full MIT text, not a pointer
+    Copy-Item (Join-Path $pluginDir 'Config') (Join-Path $commonPlugin 'Config') -Recurse
     Copy-Item $contentDir (Join-Path $commonPlugin 'Content') -Recurse
     Copy-Item (Join-Path $pluginDir 'Source') (Join-Path $commonPlugin 'Source') -Recurse
     Copy-Item (Join-Path $pluginDir 'Resources') (Join-Path $commonPlugin 'Resources') -Recurse
-    Copy-Item $testsDir   (Join-Path $commonPlugin 'Tests')   -Recurse
 
-    # prune junk everywhere in the snapshot
+    # prune junk everywhere in the snapshot (Fab TRC round 2: no local cache folder may ship)
     Get-ChildItem $stagingRoot -Recurse -Directory -Force -Filter '__pycache__' | Remove-Item -Recurse -Force
+    foreach ($junk in @('.pytest_cache', '.vscode', '.idea', '.git', 'Binaries', 'Intermediate', 'Saved', 'Build', 'DerivedDataCache')) {
+        Get-ChildItem $stagingRoot -Recurse -Directory -Force -Filter $junk -ErrorAction SilentlyContinue |
+            Remove-Item -Recurse -Force
+    }
     Get-ChildItem $stagingRoot -Recurse -File -Force -Include '*.pyc', '*.pyo'  | Remove-Item -Force
-
-    # prune maintainer-only material from Tests/: .ps1 executors and run artifacts
-    # (Tests/*.md docs - e.g. SMOKE-REAL-ENGINE.md - DO ship with the package)
-    Get-ChildItem (Join-Path $commonPlugin 'Tests') -Recurse -File -Force -Filter '*.ps1' | Remove-Item -Force
-    $testsStaged = Join-Path $commonPlugin 'Tests'
-    Get-ChildItem $testsStaged -Recurse -Directory -Force | Where-Object { $_.Name -eq 'smoke-runs' } | Remove-Item -Recurse -Force
-    Write-Host 'pack-bridge: staged common snapshot (README, COMPAT-UE57.md, full MIT LICENSE, Content/, Tests/ minus ps1 & smoke-runs)'
-
-    $repoLicenseHash = (Get-FileHash $repoLicense -Algorithm SHA256).Hash.ToLower()
+    Write-Host 'pack-bridge: staged common snapshot (README, AI-USAGE-GUIDE, COMPAT-UE57, Config/FilterPlugin.ini, Content/, Source/, Resources/)'
 
     # ---------------------------------------------------------------- build one package per version
     $manifests = @{}
@@ -290,7 +323,7 @@ try {
 
         $zipPath = Join-Path $releaseDir ("UEMCPBridge-{0}.zip" -f $vi.Short)
         Build-Zip $vStaging $zipPath
-        $manifests[$vi.Short] = Verify-Package $zipPath $vi $repoLicenseHash
+        $manifests[$vi.Short] = Verify-Package $zipPath $vi
 
         $zipSize  = (Get-Item $zipPath).Length
         $zipHash  = (Get-FileHash $zipPath -Algorithm SHA256).Hash.ToLower()
@@ -311,11 +344,13 @@ try {
     }
 
     # ---------------------------------------------------------------- SHA256SUMS.txt over all zips present
-    $zips = Get-ChildItem $releaseDir -Filter 'UEMCPBridge-*.zip' -File | Sort-Object Name
-    if ($zips.Count -eq 0) { throw 'No packages found for checksum generation.' }
-    $sums = $zips | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name }
+    $artifacts = @(Get-ChildItem $releaseDir -File |
+        Where-Object { $_.Name -like 'UEMCPBridge-*.zip' -or $_.Name -like 'uemcp-server-*.tgz' } |
+        Sort-Object Name)
+    if ($artifacts.Count -eq 0) { throw 'No packages found for checksum generation.' }
+    $sums = $artifacts | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name }
     Set-Content -Path (Join-Path $releaseDir 'SHA256SUMS.txt') -Value $sums -Encoding ASCII
-    Write-Host ("pack-bridge: SHA256SUMS.txt regenerated ({0} zip(s))" -f $zips.Count)
+    Write-Host ("pack-bridge: SHA256SUMS.txt regenerated ({0} artifact(s))" -f $artifacts.Count)
 
     # ---------------------------------------------------------------- cleanup staging
     Remove-Item -Recurse -Force $stagingRoot

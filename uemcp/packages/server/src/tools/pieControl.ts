@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 /**
  * ue_pie_control（§pie.control，2026-10-30 需求 #1）：
  * Play-In-Editor 的 start/stop/restart/status。

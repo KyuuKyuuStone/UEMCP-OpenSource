@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """Regression test for DEFECT-3: Python exceptions map to PYTHON_ERROR."""
 
 import os

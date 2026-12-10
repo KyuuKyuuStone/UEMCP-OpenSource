@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """Error origin/stage annotation self-check (no editor required).
 
 Covers: annotate_origin_stage defaults and explicit-wins semantics,

@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """Batteries-included helpers exposed to ``python.exec`` scripts as ``uemcp``.
 
 These wrap the UE 5.4 editor Python API to remove the silent-failure and

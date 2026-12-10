@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """Minimal probe: how to test actor-ness of a unreal.Class object (UE 5.4)."""
 
 import json

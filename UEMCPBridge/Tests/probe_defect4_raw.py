@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """Real-engine probe: class resolution + AssetRegistryDependencyOptions.
 
 Run with:

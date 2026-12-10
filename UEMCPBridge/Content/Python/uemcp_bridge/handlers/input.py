@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """``input.inject``: drive the running PIE session with key/mouse events.
 
 Requires the optional UEMCPRuntime C++ module (UE Python exposes no input

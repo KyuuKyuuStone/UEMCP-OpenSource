@@ -2,24 +2,27 @@
 
 Fab distributes product files from its own platform (external download links are not a
 distribution method), and for Unreal Engine formats it expects a .zip containing the
-plugin folder — one upload per engine version. Fab also auto-builds code plugins per
+plugin folder - one upload per engine version. Fab also auto-builds code plugins per
 selected engine version.
 
-These zips are the released plugin packages PLUS the offline MCP server (extracted package
-folder, because Fab's Unreal Engine format rejects embedded .tgz archives) and a quick-start
-note inside the plugin folder, so a Fab buyer gets everything in one download:
+Since Fab TRC round 2 (2026-12-10) the upload package is exactly the released plugin
+package: no licence file, no maintainer tests, no Node server. The MCP server is a
+separate free download (GitHub Releases) that the product page links to, because Fab
+requires third-party code to live in a clearly marked folder and rejects licence
+content inside a product.
 
-    UEMCPBridge/...                          (identical to the GitHub Release package)
-    UEMCPBridge/Server/uemcp-server/...      (extracted uemcp-server-0.2.0.tgz; npm installs
-                                              offline from this folder)
-    UEMCPBridge/Server/INSTALL.md
+    UEMCPBridge/
+        UEMCPBridge.uplugin          (EngineVersion injected per engine version)
+        Config/FilterPlugin.ini      (declares the extra files distributed)
+        Content/Python/...           (bridge core - the only Python in the package)
+        Source/UEMCPRuntime/...      (optional C++ editor module)
+        Resources/Icon128.png
+        README.md  AI-USAGE-GUIDE.md  COMPAT-UE57.md
 
 Run: python assets/fab/make-upload-zips.py
 """
 import pathlib
 import shutil
-import tarfile
-import tempfile
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -27,52 +30,58 @@ DIST = ROOT / "dist-release"
 OUT = ROOT / "assets" / "fab" / "upload"
 OUT.mkdir(parents=True, exist_ok=True)
 
-INSTALL = """# UEMCP - quick start / 快速开始
+ENGINES = ("5.4", "5.7", "5.8")
 
-1. Copy the `UEMCPBridge` folder into `<YourProject>/Plugins/` (create `Plugins` if needed).
-   把 `UEMCPBridge` 文件夹拷进 `<你的工程>/Plugins/`（没有就新建）。
-2. Install the MCP server (Node.js >= 20; fully offline, no npm registry access):
-   安装 MCP Server（需 Node.js >= 20；完全离线，不访问 npm registry）：
-       npm i -g ./UEMCPBridge/Server/uemcp-server
-3. Launch the Unreal Editor (5.4.x or 5.7.x). The plugin starts a local bridge on
-   127.0.0.1:18778; the MCP server listens on 127.0.0.1:18777.
-   启动编辑器。插件在 127.0.0.1:18778 起桥接，MCP Server 监听 127.0.0.1:18777。
-4. Point any MCP client at `http://127.0.0.1:18777/mcp` (or run `uemcp --transport stdio`).
-   任意 MCP 客户端连 `http://127.0.0.1:18777/mcp`（或 `uemcp --transport stdio`）。
+FORBIDDEN_PREFIXES = (
+    "UEMCPBridge/Tests/",
+    "UEMCPBridge/Tools/",
+    "UEMCPBridge/Server/",
+    "UEMCPBridge/LICENSE",
+)
+REQUIRED = (
+    "UEMCPBridge/UEMCPBridge.uplugin",
+    "UEMCPBridge/Config/FilterPlugin.ini",
+    "UEMCPBridge/Content/Python/uemcp_bridge/server.py",
+    "UEMCPBridge/Source/UEMCPRuntime/UEMCPRuntime.Build.cs",
+    "UEMCPBridge/Resources/Icon128.png",
+    "UEMCPBridge/README.md",
+    "UEMCPBridge/AI-USAGE-GUIDE.md",
+    "UEMCPBridge/COMPAT-UE57.md",
+)
 
-Safety / 安全: the server starts read-only by default; write / console / python / reflection
-capabilities are explicit opt-ins on both the server policy and the bridge settings.
-默认只读；写/控制台/Python/反射需在 Server 策略与 Bridge 配置两侧显式开启。
 
-Docs, source, issues: https://github.com/KyuuKyuuStone/UEMCP-OpenSource
-The optional C++ module `UEMCPRuntime` compiles on first editor load (needs the matching
-engine C++ toolchain). Without it, affected actions report CAPABILITY_UNAVAILABLE.
-可选 C++ 模块首载编译；缺失时相关动作报 CAPABILITY_UNAVAILABLE，不假成功。
-
-Unreal and Unreal Engine are trademarks of Epic Games, Inc. This is an independent
-community tool, not affiliated with or endorsed by Epic Games, Inc.
-"""
+def verify(path):
+    with zipfile.ZipFile(path) as z:
+        names = z.namelist()
+        for name in names:
+            if name.startswith(FORBIDDEN_PREFIXES):
+                raise SystemExit("%s: forbidden entry %s" % (path.name, name))
+            if ".pytest_cache" in name or "__pycache__" in name:
+                raise SystemExit("%s: cache entry %s" % (path.name, name))
+            if name.endswith(".py") and not name.startswith("UEMCPBridge/Content/Python/"):
+                raise SystemExit("%s: Python outside Content/Python: %s" % (path.name, name))
+        for must in REQUIRED:
+            if must not in names:
+                raise SystemExit("%s: missing required entry %s" % (path.name, must))
+        for name in names:
+            if name.endswith("/"):
+                continue
+            if pathlib.Path(name).suffix in (".py", ".h", ".cpp", ".cs", ".md", ".ini", ".json"):
+                text = z.read(name).decode("utf-8", "replace")
+                if "SPDX-License-Identifier" in text:
+                    raise SystemExit("%s: SPDX header in %s" % (path.name, name))
+    return len(names)
 
 
 def main():
-    tgz = DIST / "uemcp-server-0.2.0.tgz"
-    tmp = pathlib.Path(tempfile.mkdtemp(prefix="uemcp-fab-server-"))
-    with tarfile.open(tgz, "r:gz") as t:
-        t.extractall(tmp, filter="data")
-    pkg = tmp / "package"
-    for engine in ("5.4", "5.7", "5.8"):
+    for engine in ENGINES:
         src = DIST / ("UEMCPBridge-%s.zip" % engine)
+        if not src.is_file():
+            raise SystemExit("missing release package: %s" % src)
         dst = OUT / ("UEMCPBridge-%s-fab.zip" % engine)
-        with zipfile.ZipFile(src) as zin, zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as zout:
-            for item in zin.infolist():
-                zout.writestr(item, zin.read(item.filename))
-            for f in sorted(pkg.rglob("*")):
-                if f.is_file():
-                    rel = f.relative_to(pkg).as_posix()
-                    zout.writestr("UEMCPBridge/Server/uemcp-server/" + rel, f.read_bytes())
-            zout.writestr("UEMCPBridge/Server/INSTALL.md", INSTALL)
-        print(dst.name, dst.stat().st_size, "bytes")
-    shutil.rmtree(tmp, ignore_errors=True)
+        shutil.copyfile(src, dst)
+        entries = verify(dst)
+        print(dst.name, dst.stat().st_size, "bytes,", entries, "entries")
 
 
 if __name__ == "__main__":

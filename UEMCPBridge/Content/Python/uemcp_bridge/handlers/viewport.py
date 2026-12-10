@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """``viewport.capture`` handler (architecture doc section 5.7).
 
 The screenshot task is polled from successive Slate ticks via

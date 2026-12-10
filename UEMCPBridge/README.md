@@ -31,7 +31,11 @@ UEMCPBridge/
 └─ Tests/                           # 41 个无编辑器自检 + 引擎冒烟/探针
 ```
 
-> **发行包（zip）与源码仓库的差异**：发行包内含 `UEMCPBridge.uplugin`（打包时已注入 `EngineVersion` 与版本化 `Description`）、`Content/`、`README.md`、`LICENSE`（MIT 全文）、`COMPAT-UE57.md`（5.7 兼容核查表）与 `Tests/`（`*.py` 自检脚本及 `Tests/SMOKE-REAL-ENGINE.md` 真机验证说明；不含 `*.ps1` 执行器与 `smoke-runs/` 运行产物）。`Tools/` 与 `Tests/*.ps1` **仅在源码仓库中提供**（not included in the archive）：`Tools/stamp_uplugin.py` 由维护者在打包时执行，`ue_smoke_run.ps1` / `ue_probe_run.ps1` / `ue_common.ps1` 是维护者的一键真机执行器，二者均不随包分发；下文凡引用上述文件之处，均指源码仓库中的副本。发行包内的 `Tests/*.py` 自检可在解包后直接运行（第 19 项 `test_uplugin_metadata.py` 依赖 `Tools/`，请在源码检出中运行）。
+> **发行包（zip）内容**：解压后即 `UEMCPBridge/` 插件目录，含 `UEMCPBridge.uplugin`（打包时注入 `EngineVersion`，`Description` 保持引擎无关）、`Config/FilterPlugin.ini`（声明随插件分发的额外文件）、`Content/`（Python 桥接核心，全包唯一的 Python）、`Source/`（可选 C++ 模块 `UEMCPRuntime`）、`Resources/`（图标）与三份文档 `README.md` / `AI-USAGE-GUIDE.md` / `COMPAT-UE57.md`。
+>
+> **仅存在于源码仓库**（not included in the archive）：`Tools/`（`stamp_uplugin.py` 打包注入工具）、`Tests/`（41 个无编辑器自检 + 引擎冒烟/探针 + 真机验证说明文档）与维护者执行器 `Tests/*.ps1`。下文凡引用这些文件之处，均指源码仓库中的副本：<https://github.com/KyuuKyuuStone/UEMCP-OpenSource>。
+>
+> **MCP Server 不随插件分发**：Node 侧 `@uemcp/server` 是独立的免费软件包（Node.js ≥ 20），从项目的 GitHub Releases 下载后 `npm i -g ./uemcp-server-0.2.0.tgz` 安装；插件本体（编辑器内 HTTP JSON-RPC 桥接）可独立工作，任何 HTTP/stdio 客户端都能直接调用。
 
 ## 2. 启用与启动
 
@@ -290,21 +294,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File UEMCPBridge\Tests\ue_smoke_r
 powershell -NoProfile -ExecutionPolicy Bypass -File UEMCPBridge\Tests\ue_probe_run.ps1
 ```
 
-用法、每步证据与已知不可自动化项见 [`Tests/SMOKE-REAL-ENGINE.md`](Tests/SMOKE-REAL-ENGINE.md)（随发行包分发）。
+用法、每步证据与已知不可自动化项见源码仓库中的[真机验证说明](https://github.com/KyuuKyuuStone/UEMCP-OpenSource/blob/main/UEMCPBridge/Tests/SMOKE-REAL-ENGINE.md)。
 
-> 注：上述 `.ps1` 执行器（`ue_smoke_run.ps1` / `ue_probe_run.ps1` / `ue_common.ps1`）仅在源码仓库中提供（not included in the archive）——它们会启动编辑器、写入 `~/.uemcp` 与 `Saved/`，属维护者工具，不随包分发；发行包内只含 Python 自检脚本。
+> 注：上述自检脚本与 `.ps1` 执行器（`ue_smoke_run.ps1` / `ue_probe_run.ps1` / `ue_common.ps1`）**仅在源码仓库中提供**（not included in the archive）——它们会启动编辑器、写入 `~/.uemcp` 与 `Saved/`，属维护者工具，不随发行包分发。
 
 ## 11. 商标
 
 Unreal and Unreal Engine are trademarks or registered trademarks of Epic Games, Inc. in the United States and elsewhere. This project is an independent, community-developed tool and is not affiliated with, endorsed by, or sponsored by Epic Games, Inc.
 
-## 12. 许可（License）
-
-本项目代码以 MIT 许可发布：发行包内附带 MIT 全文（`UEMCPBridge/LICENSE`，与源码仓库根 `LICENSE` 完全一致），不是指针或摘要。
-
-MIT 许可仅覆盖本仓库中的项目代码，**不覆盖** Unreal Engine 引擎本身（受 Epic Games《Unreal Engine 最终用户许可协议》约束），也**不覆盖**你在自己工程中创建的资产与内容；把本插件放入你的工程时，请自行确认与适用许可的兼容性。
-
-## 13. 三个常见使用坑（升级与排错必读）
+## 12. 三个常见使用坑（升级与排错必读）
 
 业务团队两天真实试用中踩到、并为此浪费过排查时间的三个坑。升级或排错前先读：
 

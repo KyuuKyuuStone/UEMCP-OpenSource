@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """``pie.control`` state-machine self-check (no editor required).
 
 Stubs a minimal ``unreal`` module and asserts:

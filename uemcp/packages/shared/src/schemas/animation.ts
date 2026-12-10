@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 import { z } from "zod";
 
 /** ue_animation_inspect（animation.inspect，0.2.0 Batch 2）：动画资产只读 introspection。

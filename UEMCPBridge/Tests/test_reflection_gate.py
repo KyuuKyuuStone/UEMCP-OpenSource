@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """Reflection safety gate self-check (no editor required).
 
 0.1.7 safety patch (project feedback 2026-12, Datengxia UE 5.7 crashes):

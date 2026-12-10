@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 import { z } from "zod";
 
 /** ue_project_settings（project.settings，0.2.0 Batch 3 / P1-8）：工程配置只读 + 白名单安全写。

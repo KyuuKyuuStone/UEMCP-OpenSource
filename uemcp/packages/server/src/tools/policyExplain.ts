@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 /**
  * ue_policy_explain（2026-10-30 需求 #4，P1-4）：
  * 解释当前策略下每个工具的可见性——解决「--policy standard 下工具静默消失，

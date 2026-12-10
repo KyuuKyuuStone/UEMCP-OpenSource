@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 /**
  * ue_log_query（§log.query，2026-10-30 通用原语）：
  * 检索当前工程日志（只读）。用于替代「读文件 + grep + 猜哪份日志」的胶水。

@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 /**
  * ue_runtime_query（runtime.query，0.2.0）：PIE 运行时只读探针。
  * 读 live PlayWorld 的 actor/组件/UMG 状态，免去「C++ 打日志→打包→读 log」链。

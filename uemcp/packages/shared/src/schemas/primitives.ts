@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 /**
  * 通用原语输入 Schema（2026-10-30，P0-3 通用化改造）：
  * - ue_reflect：列出目标对象上可从 Python 调用的函数（只读）

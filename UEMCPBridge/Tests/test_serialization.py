@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """Regression test for DEFECT-2: FQuat serialization (no editor required).
 
 ``FTransform.rotation`` is an ``unreal.Quat`` (x/y/z/w); the previous

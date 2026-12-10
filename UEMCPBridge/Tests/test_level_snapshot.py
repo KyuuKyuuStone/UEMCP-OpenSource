@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """level.control snapshot/restore self-check (Batch 3, P2-13).
 
 Locks: snapshot saves the level + copies its .umap to Saved/UEMCP/snapshots;

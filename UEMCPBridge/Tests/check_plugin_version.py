@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """Plugin version drift guard (no editor required).
 
 ``pluginVersion`` used to stay at 0.1.0 across releases, so installing a new

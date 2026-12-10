@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """0.2.0 round-2 fix self-check (no editor required).
 
 Locks the D3RCFPS round-2 feedback fixes (UEMCP-0.2.0-修复验证与游戏交付.md):

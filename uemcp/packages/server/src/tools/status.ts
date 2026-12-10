@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 import { z } from "zod";
 import { StatusInput } from "@uemcp/shared";
 import { summarizeArgs } from "../audit.js";

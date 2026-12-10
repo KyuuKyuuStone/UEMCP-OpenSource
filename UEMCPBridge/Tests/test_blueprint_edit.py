@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """blueprint.edit self-check (Batch 4, P1-6).
 
 Locks: allowWrite + confirm double gate, C++ module requirement, loaded-blueprint

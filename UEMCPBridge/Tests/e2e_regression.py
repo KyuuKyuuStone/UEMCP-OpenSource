@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """R4 end-to-end regression: the full MCP-driven game-dev loop against a LIVE editor.
 
 Suggested by the RGB_3D_GAME field report (§4.4): start → create actor → save

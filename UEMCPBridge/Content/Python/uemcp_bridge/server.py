@@ -1,5 +1,4 @@
 # Copyright (c) 2026 KyuuKyuuStone.
-# SPDX-License-Identifier: MIT
 """Bridge HTTP server (architecture doc section 2.3 / 2.4 / 10.3).
 
 Endpoints (loopback only):

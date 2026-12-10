@@ -1,5 +1,4 @@
 // Copyright (c) 2026 KyuuKyuuStone.
-// SPDX-License-Identifier: MIT
 export const TOOL_NAMES = [
   "ue_editor_status",
   "ue_actor_query",
