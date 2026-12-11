@@ -131,6 +131,7 @@ function Verify-Package([string]$ZipPath, $VersionInfo) {
         foreach ($must in @('UEMCPBridge/UEMCPBridge.uplugin',
                             'UEMCPBridge/Config/FilterPlugin.ini',
                             'UEMCPBridge/README.md',
+                            'UEMCPBridge/README-EN.md',
                             'UEMCPBridge/AI-USAGE-GUIDE.md',
                             'UEMCPBridge/COMPAT-UE57.md',
                             'UEMCPBridge/Content/Python/uemcp_bridge/server.py',
@@ -144,7 +145,7 @@ function Verify-Package([string]$ZipPath, $VersionInfo) {
 
         # only engine-packaged folders plus the files FilterPlugin.ini declares may ship
         $allowedTop = @('Config', 'Content', 'Resources', 'Source')
-        $allowedFiles = @('UEMCPBridge.uplugin', 'README.md', 'AI-USAGE-GUIDE.md', 'COMPAT-UE57.md')
+        $allowedFiles = @('UEMCPBridge.uplugin', 'README.md', 'README-EN.md', 'AI-USAGE-GUIDE.md', 'COMPAT-UE57.md')
         foreach ($n in $names) {
             if (-not $n.StartsWith('UEMCPBridge/')) { throw "verification failed: entry outside the plugin folder: $n" }
             $rel = $n.Substring('UEMCPBridge/'.Length)
@@ -161,17 +162,19 @@ function Verify-Package([string]$ZipPath, $VersionInfo) {
         $strayPy = @($names | Where-Object { $_.EndsWith('.py') -and $_ -notlike 'UEMCPBridge/Content/Python/*' })
         if ($strayPy.Count -gt 0) { throw "verification failed: Python outside Content/Python: $($strayPy -join ', ')" }
 
-        # every .md referenced by the packaged README must ship in the package (anti dead-link).
+        # every .md referenced by the packaged READMEs must ship in the package (anti dead-link).
         # URLs are stripped first: a repository link may name a file that is intentionally
         # repo-only (e.g. Tests/SMOKE-REAL-ENGINE.md) without being a dead link in the package.
-        $readmeText = Read-ZipEntryText $Archive 'UEMCPBridge/README.md'
-        $readmeLocal = [regex]::Replace($readmeText, 'https?://\S+', '')
-        $mdRefs = [regex]::Matches($readmeLocal, '[A-Za-z0-9_.\-]+\.md') |
-            ForEach-Object { $_.Value } | Sort-Object -Unique
-        foreach ($md in $mdRefs) {
-            $hit = @($names | Where-Object { $_ -eq "UEMCPBridge/$md" -or $_ -like "*/$md" })
-            if ($hit.Count -eq 0) {
-                throw "verification failed: README references '$md' which is not in the package (dead link)"
+        foreach ($doc in @('UEMCPBridge/README.md', 'UEMCPBridge/README-EN.md')) {
+            $readmeText = Read-ZipEntryText $Archive $doc
+            $readmeLocal = [regex]::Replace($readmeText, 'https?://\S+', '')
+            $mdRefs = [regex]::Matches($readmeLocal, '[A-Za-z0-9_.\-]+\.md') |
+                ForEach-Object { $_.Value } | Sort-Object -Unique
+            foreach ($md in $mdRefs) {
+                $hit = @($names | Where-Object { $_ -eq "UEMCPBridge/$md" -or $_ -like "*/$md" })
+                if ($hit.Count -eq 0) {
+                    throw "verification failed: $doc references '$md' which is not in the package (dead link)"
+                }
             }
         }
 
@@ -283,6 +286,7 @@ try {
     New-Item -ItemType Directory -Path $commonPlugin -Force | Out-Null
 
     Copy-Item $pluginReadme (Join-Path $commonPlugin 'README.md')
+    Copy-Item (Join-Path $pluginDir 'README-EN.md') (Join-Path $commonPlugin 'README-EN.md')
     Copy-Item (Join-Path $pluginDir 'AI-USAGE-GUIDE.md') (Join-Path $commonPlugin 'AI-USAGE-GUIDE.md')
     Copy-Item $compatDoc    (Join-Path $commonPlugin 'COMPAT-UE57.md')
     Copy-Item (Join-Path $pluginDir 'Config') (Join-Path $commonPlugin 'Config') -Recurse
@@ -297,7 +301,7 @@ try {
             Remove-Item -Recurse -Force
     }
     Get-ChildItem $stagingRoot -Recurse -File -Force -Include '*.pyc', '*.pyo'  | Remove-Item -Force
-    Write-Host 'pack-bridge: staged common snapshot (README, AI-USAGE-GUIDE, COMPAT-UE57, Config/FilterPlugin.ini, Content/, Source/, Resources/)'
+    Write-Host 'pack-bridge: staged common snapshot (README, README-EN, AI-USAGE-GUIDE, COMPAT-UE57, Config/FilterPlugin.ini, Content/, Source/, Resources/)'
 
     # ---------------------------------------------------------------- build one package per version
     $manifests = @{}

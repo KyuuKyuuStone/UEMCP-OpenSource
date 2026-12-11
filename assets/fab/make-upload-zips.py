@@ -45,6 +45,7 @@ REQUIRED = (
     "UEMCPBridge/Source/UEMCPRuntime/UEMCPRuntime.Build.cs",
     "UEMCPBridge/Resources/Icon128.png",
     "UEMCPBridge/README.md",
+    "UEMCPBridge/README-EN.md",
     "UEMCPBridge/AI-USAGE-GUIDE.md",
     "UEMCPBridge/COMPAT-UE57.md",
 )

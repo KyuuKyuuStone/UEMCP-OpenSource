@@ -31,7 +31,7 @@ UEMCPBridge/
 └─ Tests/                           # 41 个无编辑器自检 + 引擎冒烟/探针
 ```
 
-> **发行包（zip）内容**：解压后即 `UEMCPBridge/` 插件目录，含 `UEMCPBridge.uplugin`（打包时注入 `EngineVersion`，`Description` 保持引擎无关）、`Config/FilterPlugin.ini`（声明随插件分发的额外文件）、`Content/`（Python 桥接核心，全包唯一的 Python）、`Source/`（可选 C++ 模块 `UEMCPRuntime`）、`Resources/`（图标）与三份文档 `README.md` / `AI-USAGE-GUIDE.md` / `COMPAT-UE57.md`。
+> **发行包（zip）内容**：解压后即 `UEMCPBridge/` 插件目录，含 `UEMCPBridge.uplugin`（打包时注入 `EngineVersion`，`Description` 保持引擎无关）、`Config/FilterPlugin.ini`（声明随插件分发的额外文件）、`Content/`（Python 桥接核心，全包唯一的 Python）、`Source/`（可选 C++ 模块 `UEMCPRuntime`，以及 `Source/ThirdParty/README.md`——声明本插件不分发任何第三方代码）、`Resources/`（图标）与四份文档 `README.md`（中文）/ `README-EN.md`（English）/ `AI-USAGE-GUIDE.md` / `COMPAT-UE57.md`。
 >
 > **仅存在于源码仓库**（not included in the archive）：`Tools/`（`stamp_uplugin.py` 打包注入工具）、`Tests/`（41 个无编辑器自检 + 引擎冒烟/探针 + 真机验证说明文档）与维护者执行器 `Tests/*.ps1`。下文凡引用这些文件之处，均指源码仓库中的副本：<https://github.com/KyuuKyuuStone/UEMCP-OpenSource>。
 >
