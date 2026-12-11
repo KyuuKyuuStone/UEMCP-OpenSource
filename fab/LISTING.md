@@ -202,11 +202,15 @@ Mod 截图 07–10 来源：第三方演示工程 `jieTuYongDe`（UE 5.7，地�
    UEMCPRuntime 已在本地 5.4.4 / 5.7.4 / 5.8.4 编译 + 活体验证。
 5. **TRC 整改记录**
    - 第一轮（2026-12-08）：① 补最新引擎 5.8 版本；② `.uplugin` 模块加 `PlatformAllowList:["Win64"]`；
-     ③ 全部源码/头文件加 `Copyright (c) 2026 KyuuKyuuStone` 版权头。→ 本轮已 Pass。
+     ③ 全部源码/头文件加 `Copyright (c) 2026 KyuuKyuuStone` 版权头。→ 第二轮已 Pass。
    - 第二轮（2026-12-10）：① 描述重排版并修正不实说法；② 去掉包内 `LICENSE` 与全部 SPDX 头、
      商品文本不再出现许可名称；③ 不再分发 `Tests/`（Python 只能在 `Content/Python`）与
      `Server/`（第三方内容须在明确标记目录）；④ 新增 `Config/FilterPlugin.ini` 声明随包文档；
-     ⑤ 剪掉 `Tests/.pytest_cache` 等本地缓存目录；⑥ 商品页写明必需的引擎插件。
+     ⑤ 剪掉 `Tests/.pytest_cache` 等本地缓存目录；⑥ 商品页写明必需的引擎插件。→ 第三轮已 Pass。
+   - 第三轮（2026-12-11）：① 随包文档补英文版 `README-EN.md`（审核要求文档必须有英文版）；
+     ② 新增 `Source/ThirdParty/README.md`——直接位于 `Source/` 下的明确标记目录，声明本插件
+     **不分发任何第三方代码**并列出由用户自行安装的外部依赖；两者均写入 `FilterPlugin.ini`
+     与打包自校验。第三方软件表单同步改为"不包含在商品文件内、由用户安装、不与插件链接"。
 6. 声明：独立社区工具，与 Epic 无关联（README 商标声明同文）。
 7. 提交审核（自动发布 → 确认）；审核问答备料见下节。
 
